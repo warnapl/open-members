@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 // next/font downloads fonts at build time and serves them from our own origin,
-// so visitors' browsers never contact Google (docs/standards.md, privacy).
+// so visitors' browsers never contact Google (.ai/specs/engineering-standards.md, security and privacy).
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin", "latin-ext"],

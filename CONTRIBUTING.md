@@ -13,13 +13,12 @@ Before we can merge your first pull request, you need to sign our CLA. A bot wil
 ## Set up
 
 1. Install Node.js 26 LTS (24.12 or newer works) and Docker Desktop.
-2. Run `npm install`, then `npx next telemetry disable`.
-3. Copy `.env.example` to `apps/web/.env.local`.
-4. Run `npm run dev` and open http://localhost:3000.
+2. Follow the commands in the [README](README.md#run-it-locally): `npm install`, `npm run env:init`, `npm run db:up`, `npm run db:migrate`, `npm run dev`.
+3. Run `npx next telemetry disable` once.
 
 ## Making a change
 
-1. Read the [standards](docs/standards.md) and the [architecture](docs/architecture.md). Dues rules belong in `packages/core` ([ADR-0002](docs/adr/0002-core-boundary.md)).
+1. Read the [standards](.ai/specs/engineering-standards.md) and the [architecture](docs/architecture.md). Dues rules belong in `packages/core` ([ADR-0002](docs/adr/0002-core-boundary.md)).
 2. Create a branch: `feat/…`, `fix/…` or `docs/…`.
 3. Write tests with your change. Never use real people's data in tests, screenshots or issues.
 4. Run `npm run check` before pushing.

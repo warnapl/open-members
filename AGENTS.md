@@ -1,8 +1,34 @@
 # Notes for coding agents
 
-- Read [docs/standards.md](docs/standards.md) and [docs/architecture.md](docs/architecture.md) before changing code. Decisions are recorded in [docs/adr](docs/adr).
-- Dues and settlement rules belong in `packages/core`, which must stay pure: no I/O, no clock, no dependencies ([ADR-0002](docs/adr/0002-core-boundary.md)). ESLint enforces this.
-- Next.js 16.4 differs from older versions. Read the bundled docs in `node_modules/next/dist/docs/` before writing Next.js code (see `apps/web/AGENTS.md`).
-- Every Server Action and page must call an authorization guard, and every query must filter by `organizationId`.
-- Pinned versions are deliberate (TypeScript 6, Prisma 7, ESLint 9). Do not upgrade majors without updating ADR-0001.
-- Run `npm run check` before finishing.
+**Read [.ai/specs/product-brief.md](.ai/specs/product-brief.md) first.** It describes what we are building, for whom, and what is out of scope for the MVP. It is the original product input, in Polish; quote it rather than paraphrase when scope is in question.
+
+**Then read [.ai/specs/engineering-standards.md](.ai/specs/engineering-standards.md) before changing anything.** It is the agreed architecture and coding conventions: repository layout, naming, server-side role and ownership checks, input validation, where dues logic belongs, and test placement. Decisions behind it are in [docs/adr](docs/adr).
+
+## Setup (from the repository root)
+
+```sh
+npm install           # installs dependencies and generates the Prisma client
+npm run env:init      # creates .env from .env.example if missing
+npm run db:up         # starts PostgreSQL 18 (Docker Compose service "postgres") and waits for health
+npm run db:migrate    # applies committed migrations
+npm run dev           # http://localhost:3000 ; health check at /healthz
+```
+
+Docker Desktop must be running for `db:up`.
+
+## Checks (run before finishing)
+
+```sh
+npm run check         # prettier --check, eslint, tsc (all workspaces), vitest
+npm run build         # next build
+```
+
+## Rules that are easy to miss
+
+- Dues and settlement rules belong in `packages/core`, which must stay pure: no I/O, no clock, no dependencies. ESLint enforces this.
+- Build domain features only from approved story specs in `.ai/specs/`.
+- Every Server Action and page calls an authorization guard. Every query filters by `organizationId`.
+- Next.js 16.4 differs from older versions. Read `node_modules/next/dist/docs/` before writing Next.js code (see `apps/web/AGENTS.md`).
+- To create a migration: `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. The root script does not forward `--name`, so Prisma would wait for an interactive prompt.
+- Never run `prisma migrate reset` or delete database volumes without the user's explicit consent.
+- Pinned versions are deliberate (TypeScript 6, Prisma 7, ESLint 9). Install Prisma only with an exact version. Do not upgrade majors without updating ADR-0001.

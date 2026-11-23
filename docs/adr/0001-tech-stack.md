@@ -45,10 +45,22 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **ESLint 9, not 10.** `eslint-plugin-react`, `eslint-plugin-jsx-a11y` and `eslint-plugin-import`, which `eslint-config-next` 16.4 uses, do not declare ESLint 10 support. npm flags ESLint 9 as no longer supported. The risk is acceptable for a development-only tool. Revisit monthly.
 - **Drizzle not chosen.** Drizzle ORM 1.0 is still a release candidate with breaking changes to its migration format.
 
+**Security overrides (root `package.json` `overrides`):**
+
+- `effect` is forced to `3.22.5`. `@prisma/config` 7.10.1, used only by the Prisma CLI at development time, pins `effect@3.20.0`. That version is affected by GHSA-7589-6fvf-x4pw, a high-severity ReDoS. Remove the override when Prisma ships a patched `@prisma/config`.
+
+**Setup decisions (2026-11-23, app skeleton):**
+
+- **One `.env` at the repository root** is read by Docker Compose, by the Prisma CLI (`prisma.config.ts`) and by Next.js (`next.config.ts`), using Node's `process.loadEnvFile`. Variables already in the environment win.
+- **The Prisma client is generated** with the `prisma-client` generator into `apps/web/src/generated/prisma`. It is git-ignored and regenerated on `npm install`.
+- **The Better Auth core tables** (users, sessions, accounts, verifications) form the first migration, mapped to snake_case. The schema was written from Better Auth 1.7.27's `getAuthTables()`, because the 1.7 CLI (`auth` package) needs the generated client to load the config. Public sign-up is disabled, and Better Auth telemetry is off explicitly (it is also off by default).
+- **All timestamps are `timestamptz`.**
+- **The local PostgreSQL image is pinned to `postgres:18.7`** (Debian, for full locale support), bound to `127.0.0.1`.
+
 **Next.js usage decisions:**
 
 - **Data Access Layer.** All data access goes through a server-only Data Access Layer that performs authorization and returns minimal DTOs, as recommended in the bundled Next.js 16.4 docs (`guides/data-security.md`). `proxy.ts` may only do optimistic redirects. It is never the security boundary.
-- **Server Actions are public endpoints.** They are reachable by direct POST, so every action authenticates, authorizes and validates its input itself (see [standards](../standards.md#authorization)).
+- **Server Actions are public endpoints.** They are reachable by direct POST, so every action authenticates, authorizes and validates its input itself (see [engineering standards](../../.ai/specs/engineering-standards.md#server-side-role-and-ownership-checks)).
 - **Cache Components stays enabled** (the 16.4 default). Session-dependent UI streams behind `<Suspense>`. If it costs more than about two hours of the capstone budget, disable `cacheComponents`. The app is almost entirely per-user and gains little from caching.
 - `forbidden()` and `unauthorized()` are still experimental in 16.4 and are not used.
 
@@ -73,8 +85,8 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - `typescript-eslint` supports TypeScript 7, `eslint-config-next` supports ESLint 10, or Prisma 8 reaches stable and Better Auth supports it.
 - Cache Components causes friction beyond the budget above.
 
-## Unverified assumptions
+## Assumptions and verification
 
-- Better Auth 1.7 works with Prisma 7.10 and PostgreSQL 18 as documented. This will be confirmed by the walking-skeleton integration test.
-- `postgres:18` image layout (volume at `/var/lib/postgresql`). This will be confirmed on first `npm run db:up`.
+- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: the route handler and configuration load, and public sign-up is rejected. Database-backed sign-in is **not yet verified**. It will be verified by the sign-in story's integration test.
+- `postgres:18` image layout (volume at `/var/lib/postgresql`): confirmed with `postgres:18.7` on 2026-11-23.
 - Stack Overflow 2026 figures come from a secondary source (Visual Studio Magazine).

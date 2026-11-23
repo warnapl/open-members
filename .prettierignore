@@ -7,3 +7,4 @@ apps/web/AGENTS.md
 **/dist/
 **/playwright-report/
 **/test-results/
+apps/web/src/generated/

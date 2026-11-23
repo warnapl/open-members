@@ -27,7 +27,7 @@ Under AGPL-3.0, a program that runs in the same process as AGPL code and is offe
 
 - The maintainer can sell the open code under commercial terms when needed.
 - A CLA adds friction for contributors. Some open-source contributors avoid projects that require one. Mitigations: a short, plain-language explanation in `CONTRIBUTING.md`, and the open-core promise above.
-- Dependencies of the open app must be AGPL-compatible. Dependencies of paid modules must allow proprietary use, so we prefer MIT, Apache-2.0, BSD and ISC (see [standards](../standards.md#dependencies-and-supply-chain)).
+- Dependencies of the open app must be AGPL-compatible. Dependencies of paid modules must allow proprietary use, so we prefer MIT, Apache-2.0, BSD and ISC (see [engineering standards](../../.ai/specs/engineering-standards.md#dependencies-and-supply-chain)).
 
 ## Open items
 

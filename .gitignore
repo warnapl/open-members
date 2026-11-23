@@ -22,3 +22,6 @@ test-results/
 .DS_Store
 *.pem
 npm-debug.log*
+
+# generated code
+apps/web/src/generated/

@@ -20,12 +20,12 @@ arguments in `SKILL.md`. Check these sections when an upgrade changes them.
 
 An id is a slug path with one, two, or three parts:
 
-| Item          | Id                                  | Title                                                          |
-| ------------- | ----------------------------------- | -------------------------------------------------------------- |
-| Epic          | `dues`                              | `[dues] Members' dues are tracked and settled`                 |
-| Story         | `dues/record-payment`               | `[dues/record-payment] Treasurer records a member's payment`   |
+| Item          | Id                                   | Title                                                         |
+| ------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Epic          | `dues`                               | `[dues] Members' dues are tracked and settled`                |
+| Story         | `dues/record-payment`                | `[dues/record-payment] Treasurer records a member's payment`  |
 | Story task    | `dues/record-payment/migrate-ledger` | `[dues/record-payment/migrate-ledger] Ledger table migration` |
-| Research task | `discovery/interview-treasurers`    | `[discovery/interview-treasurers] Interview three treasurers`  |
+| Research task | `discovery/interview-treasurers`     | `[discovery/interview-treasurers] Interview three treasurers` |
 
 - Each part is kebab-case, one to three words, matching `^[a-z0-9]+(-[a-z0-9]+)*$`.
   Choose words that name the outcome, not its position (no `part-2`, `first`, `misc`).
@@ -68,7 +68,7 @@ step 4 tree as `old/id → new/id`, and after confirmation do it in one step:
    `Story:`) lines. Child tasks get their ids rewritten under the new parent.
 2. Rewrite the checklists of both the old and the new epic.
 3. **comment-issue** on the item with the marker
-   `` 🤖 `om-backlog` — moved {old id} → {new id} ``.
+   ``🤖 `om-backlog` — moved {old id} → {new id}``.
 4. In `backlog.md`, keep the old id as a retired alias pointing at the same
    issue number, so a later run never files the old id again.
 
@@ -82,7 +82,7 @@ dependencies by id and resolve them to numbers when filing, in dependency order.
 
 - The research epic is `[discovery] …` with slug `discovery`. A legacy `E00`
   already mapped to this source is adopted into `discovery` through the move rule.
-- The parked epic for Scope *Later* items is `[later] …` with slug `later`.
+- The parked epic for Scope _Later_ items is `[later] …` with slug `later`.
 
 ## Arguments
 
@@ -94,8 +94,8 @@ dependencies by id and resolve them to numbers when filing, in dependency order.
 Replace the upstream table with:
 
 ```markdown
-| Id | Type | Issue | Title | Epic | Depends on | Adopted | Retired aliases |
-|---|---|---|---|---|---|---|---|
-| dues | epic | #12 | … | — | — | no | — |
-| dues/record-payment | story | #13 | … | #12 | — | no | members/record-payment |
+| Id                  | Type  | Issue | Title | Epic | Depends on | Adopted | Retired aliases        |
+| ------------------- | ----- | ----- | ----- | ---- | ---------- | ------- | ---------------------- |
+| dues                | epic  | #12   | …     | —    | —          | no      | —                      |
+| dues/record-payment | story | #13   | …     | #12  | —          | no      | members/record-payment |
 ```

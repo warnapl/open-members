@@ -15,6 +15,36 @@ function declaredTokens(marker: string): Set<string> {
   return new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
 }
 
+/** The `oklch(l c h)` value of `token` in the first block that follows `marker`. */
+function tokenColour(marker: string, token: string): [number, number, number] {
+  const block = css.slice(css.indexOf(marker));
+  const match = new RegExp(`${token}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`).exec(block);
+  if (!match) throw new Error(`${token} after "${marker}" is not an opaque oklch() colour`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/** WCAG 2 relative luminance of an oklch colour, via OKLab and linear sRGB (clamped to gamut). */
+function luminance([lightness, chroma, hue]: [number, number, number]): number {
+  const a = chroma * Math.cos((hue * Math.PI) / 180);
+  const b = chroma * Math.sin((hue * Math.PI) / 180);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+  const red = clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+  const green = clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+  const blue = clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(
+  foreground: [number, number, number],
+  background: [number, number, number],
+): number {
+  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((x, y) => y - x);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
 describe("design tokens in globals.css", () => {
   const light = declaredTokens(":root {");
   const dark = declaredTokens("@media (prefers-color-scheme: dark) {");
@@ -36,6 +66,17 @@ describe("design tokens in globals.css", () => {
   it("includes the status colours", () => {
     for (const status of ["--success", "--attention", "--destructive", "--muted-foreground"]) {
       expect(light).toContain(status);
+    }
+  });
+
+  it.each([
+    ["light", ":root {"],
+    ["dark", "@media (prefers-color-scheme: dark) {"],
+  ])("keeps status text readable on the page background in %s mode", (_mode, marker) => {
+    const background = tokenColour(marker, "--background");
+    for (const status of ["--success", "--attention", "--destructive", "--muted-foreground"]) {
+      const ratio = contrastRatio(tokenColour(marker, status), background);
+      expect(ratio, `${status} on --background`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

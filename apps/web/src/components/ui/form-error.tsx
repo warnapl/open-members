@@ -4,7 +4,8 @@
  *
  * The live region is always rendered, even when empty: screen readers announce a change
  * inside a region that already exists, but often miss a region that appears with its text.
- * The message is text, so colour is never the only signal.
+ * The message is text, so colour is never the only signal. There is no tinted background:
+ * destructive text on a destructive tint falls below 4.5:1 contrast in light mode.
  */
 function FormError({
   className,
@@ -22,7 +23,7 @@ function FormError({
       {...props}
     >
       {message ? (
-        <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-lg border border-destructive/50 px-3 py-2 text-sm text-destructive">
           {message}
         </p>
       ) : null}

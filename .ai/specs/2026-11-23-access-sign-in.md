@@ -1,6 +1,6 @@
 # Access: a Member signs in and lands in their own panel
 
-Status: **Draft for approval (revision 2).** Owner answers to Q1–Q12 were given on 2026-11-23. Revision 2 applies the [review of revision 1](../analysis/2026-11-23-access-sign-in-review.md). Domain implementation starts only after the owner approves this revision ([standards principle 7](engineering-standards.md#principles)).
+Status: **Approved by the owner on 2026-11-23 (revision 2).** Owner answers to Q1–Q12 were given on 2026-11-23. Revision 2 applies the [review of revision 1](../analysis/2026-11-23-access-sign-in-review.md).
 Story: [#11](https://github.com/warnapl/open-members/issues/11) `access/sign-in` · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Includes task [#12](https://github.com/warnapl/open-members/issues/12) `access/sign-in/org-membership-schema`
 Design authority: [product brief](product-brief.md) · [engineering standards](engineering-standards.md) · [ADR-0001](../../docs/adr/0001-tech-stack.md)
 

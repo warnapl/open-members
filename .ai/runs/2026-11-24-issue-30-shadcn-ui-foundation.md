@@ -57,9 +57,9 @@ Give `apps/web` a shadcn/ui base, with its own light and dark tokens and the inp
 
 ### Phase 2: adopt and guard
 
-- [ ] 2.1 Move the home page onto tokens
-- [ ] 2.2 Add web unit tests for components and tokens
-- [ ] 2.3 Record UI setup decisions in ADR-0001
+- [x] 2.1 Move the home page onto tokens — 9acb70ce
+- [x] 2.2 Add web unit tests for components and tokens — 34fc4f42
+- [x] 2.3 Record UI setup decisions in ADR-0001 — 381dc596
 
 ### Phase 3: validation
 

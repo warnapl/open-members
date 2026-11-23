@@ -1,1 +1,60 @@
-# open-members
+# Open Members
+
+Open Members is an open-source web app that lets clubs and associations keep their member register and settle annual membership dues, so each member can check for themselves when their dues are paid until.
+
+> **Status:** early development. The app skeleton runs. Domain features arrive story by story.
+
+## Run it locally
+
+You need [Node.js 26 LTS](https://nodejs.org/) (24.12 or newer works) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) running. The commands work the same in PowerShell, Git Bash, macOS and Linux. Run them from the repository root.
+
+```sh
+# 1. Install dependencies (this also generates the Prisma client)
+npm install
+
+# 2. Create your local .env from .env.example (never overwrites an existing .env)
+npm run env:init
+
+# 3. Start PostgreSQL 18 (Docker Compose service "postgres") and wait until it is healthy
+npm run db:up
+
+# 4. Apply database migrations
+npm run db:migrate
+
+# 5. Run the app at http://localhost:3000
+npm run dev
+```
+
+The starter page shows "Baza danych: połączona" (database connected) when everything works. `http://localhost:3000/healthz` returns `{"status":"ok","database":"ok"}`.
+
+Other useful commands:
+
+| Command                                                      | What it does                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `npm run check`                                              | Format check, lint, typecheck and unit tests                      |
+| `npm run build`                                              | Production build                                                  |
+| `npm run db:down`                                            | Stop PostgreSQL (data is kept in a Docker volume)                 |
+| `npm run db:migrate -w @open-members/web -- --name <change>` | Create a migration after changing `apps/web/prisma/schema.prisma` |
+
+## What is free
+
+Everything in this repository is open source under the **GNU AGPL-3.0**: the dues rules, the member panel, the board panel, CSV import, and the files you need to host it yourself.
+
+**Our promise:** the membership and dues workflow is free forever. Paid options (managed EU hosting, a mobile app, online payments, advanced reporting) add convenience, integrations and scale. They never take features away from the free app. See [ADR-0003](docs/adr/0003-open-core-licensing-and-cla.md).
+
+## Repository layout
+
+| Path                             | What it is                                                                                                                        |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/core`](packages/core) | `@open-members/core`: the dues rules as a pure TypeScript library ([ADR-0002](docs/adr/0002-core-boundary.md))                    |
+| [`apps/web`](apps/web)           | The Next.js web app, Prisma schema and migrations                                                                                 |
+| [`.ai/specs`](.ai/specs)         | [Product brief](.ai/specs/product-brief.md) (Polish), [engineering standards](.ai/specs/engineering-standards.md) and story specs |
+| [`docs`](docs)                   | [Architecture](docs/architecture.md), [ADRs](docs/adr), [hosting options](docs/hosting-options.md)                                |
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md). External contributions require signing a contributor licence agreement (CLA).
+
+## Licence
+
+[GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code.

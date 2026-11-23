@@ -1,0 +1,92 @@
+# ADR-0001: Technology stack
+
+- **Status:** Accepted
+- **Date:** 2026-11-23
+
+## Context
+
+Open Members is an open-source membership and dues app for Polish clubs and associations (20–500 members). The MVP is a self-hostable web app for one organisation. The North Star is a multi-organisation SaaS built on the same core. Constraints:
+
+- A 40-hour capstone budget for the MVP.
+- Server-side role and ownership checks that hold even when an operation is called directly.
+- A relational database with migrations and atomic transactions (a settlement is saved whole or not at all).
+- CSV import, automated tests and GitHub Actions CI.
+- Cheap, simple hosting for small organisations, with **all personal data kept in the EU** (see [hosting options](../hosting-options.md)).
+- A large potential contributor pool for the open-source project.
+
+Two stacks were compared: ASP.NET Core 10 (Razor Pages, Identity, EF Core) and TypeScript on Node.js (Next.js, Better Auth, Prisma). ASP.NET Core needed less integration work and changes less often. The TypeScript stack has a much larger contributor pool (Stack Overflow 2026: Node.js 46.4%, ASP.NET Core 19.9%), uses one language from database to UI, and lets a future mobile app and HTTP API share types and validation schemas.
+
+## Decision
+
+We use **TypeScript on Node.js**, managed with **npm workspaces**.
+
+| Concern                    | Choice                                                                                                               | Version (verified 2026-11-23)                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Runtime                    | Node.js LTS                                                                                                          | 26 in CI and Docker; >= 24.12 supported locally |
+| Language                   | TypeScript                                                                                                           | **6.0.x** (not 7, see below)                    |
+| App framework              | Next.js App Router, React Server Components, Server Actions                                                          | 16.4 / React 19.3                               |
+| Auth                       | Better Auth: email and password, organization plugin for per-organisation roles                                      | 1.7.x                                           |
+| Database                   | PostgreSQL                                                                                                           | 18                                              |
+| ORM and migrations         | Prisma ORM with `@prisma/adapter-pg`, Prisma Migrate                                                                 | **7.10.x** (not 8, see below)                   |
+| Validation                 | Zod at every input boundary; plain TypeScript invariants in the core                                                 | 4.x                                             |
+| CSV                        | `csv-parse`                                                                                                          | 7.x                                             |
+| Unit and integration tests | Vitest (projects), Testcontainers for PostgreSQL                                                                     | 5.x / 12.x                                      |
+| E2E tests                  | Playwright                                                                                                           | 1.65                                            |
+| Lint and format            | ESLint with `eslint-config-next` and type-aware `typescript-eslint`; Prettier                                        | 9.39 / 8.x / 3.x                                |
+| UI                         | Tailwind CSS, shadcn/ui components                                                                                   | 4.x                                             |
+| UI text                    | next-intl, Polish first                                                                                              | 4.x                                             |
+| CI                         | GitHub Actions, actions pinned to commit SHAs                                                                        |                                                 |
+| Distribution               | Docker image from Next.js `output: "standalone"`, amd64 and arm64, published to GHCR; `compose.yaml` with PostgreSQL |                                                 |
+
+**Pins held back on purpose:**
+
+- **TypeScript 6.0, not 7.0.** `typescript-eslint` 8.73 declares `typescript >=4.8.4 <6.1.0`. Its type-aware rules, such as `no-floating-promises`, matter for server code. Move to 7 when `typescript-eslint` supports it.
+- **Prisma 7.10, not 8.** The npm `latest` tag for `prisma` currently points to `8.0.0-rc.35`, a release candidate, and Better Auth 1.7 declares `prisma ^5 || ^6 || ^7`. Always install with an explicit version.
+- **ESLint 9, not 10.** `eslint-plugin-react`, `eslint-plugin-jsx-a11y` and `eslint-plugin-import`, which `eslint-config-next` 16.4 uses, do not declare ESLint 10 support. npm flags ESLint 9 as no longer supported. The risk is acceptable for a development-only tool. Revisit monthly.
+- **Drizzle not chosen.** Drizzle ORM 1.0 is still a release candidate with breaking changes to its migration format.
+
+**Security overrides (root `package.json` `overrides`):**
+
+- `effect` is forced to `3.22.5`. `@prisma/config` 7.10.1, used only by the Prisma CLI at development time, pins `effect@3.20.0`. That version is affected by GHSA-7589-6fvf-x4pw, a high-severity ReDoS. Remove the override when Prisma ships a patched `@prisma/config`.
+
+**Setup decisions (2026-11-23, app skeleton):**
+
+- **One `.env` at the repository root** is read by Docker Compose, by the Prisma CLI (`prisma.config.ts`) and by Next.js (`next.config.ts`), using Node's `process.loadEnvFile`. Variables already in the environment win.
+- **The Prisma client is generated** with the `prisma-client` generator into `apps/web/src/generated/prisma`. It is git-ignored and regenerated on `npm install`.
+- **The Better Auth core tables** (users, sessions, accounts, verifications) form the first migration, mapped to snake_case. The schema was written from Better Auth 1.7.27's `getAuthTables()`, because the 1.7 CLI (`auth` package) needs the generated client to load the config. Public sign-up is disabled, and Better Auth telemetry is off explicitly (it is also off by default).
+- **All timestamps are `timestamptz`.**
+- **The local PostgreSQL image is pinned to `postgres:18.7`** (Debian, for full locale support), bound to `127.0.0.1`.
+
+**Next.js usage decisions:**
+
+- **Data Access Layer.** All data access goes through a server-only Data Access Layer that performs authorization and returns minimal DTOs, as recommended in the bundled Next.js 16.4 docs (`guides/data-security.md`). `proxy.ts` may only do optimistic redirects. It is never the security boundary.
+- **Server Actions are public endpoints.** They are reachable by direct POST, so every action authenticates, authorizes and validates its input itself (see [engineering standards](../../.ai/specs/engineering-standards.md#server-side-role-and-ownership-checks)).
+- **Cache Components stays enabled** (the 16.4 default). Session-dependent UI streams behind `<Suspense>`. If it costs more than about two hours of the capstone budget, disable `cacheComponents`. The app is almost entirely per-user and gains little from caching.
+- `forbidden()` and `unauthorized()` are still experimental in 16.4 and are not used.
+
+## Consequences
+
+**Positive**
+
+- One language and type system from the database to the UI. A future HTTP API and mobile app can share Zod schemas and types.
+- The largest contributor pool and the widest choice of hosting.
+- Better Auth's organization plugin already models "one account, different roles in several organisations", which the SaaS stage needs.
+
+**Negative, accepted**
+
+- More integration work than an integrated framework: about 8–11 hours of setup instead of 5–7. Better Auth ships no UI, so we build the sign-in pages.
+- Faster-moving dependencies. Security patches must be applied promptly. React Server Components had a CVSS 10 remote code execution flaw (CVE-2025-55182, December 2025). Mitigations: Dependabot, exact pins, a release checklist, and a documented update path for self-hosters.
+- npm supply-chain risk. Mitigations: lockfile, `npm ci`, exact versions, a 7-day Dependabot cooldown, and review before adding any dependency.
+- JavaScript has no decimal type, so money is integer grosze everywhere (see [ADR-0002](0002-core-boundary.md)).
+- The maintainer knows TypeScript and Node.js but is new to Next.js. We accept the learning cost.
+
+## Revisit when
+
+- `typescript-eslint` supports TypeScript 7, `eslint-config-next` supports ESLint 10, or Prisma 8 reaches stable and Better Auth supports it.
+- Cache Components causes friction beyond the budget above.
+
+## Assumptions and verification
+
+- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: the route handler and configuration load, and public sign-up is rejected. Database-backed sign-in is **not yet verified**. It will be verified by the sign-in story's integration test.
+- `postgres:18` image layout (volume at `/var/lib/postgresql`): confirmed with `postgres:18.7` on 2026-11-23.
+- Stack Overflow 2026 figures come from a secondary source (Visual Studio Magazine).

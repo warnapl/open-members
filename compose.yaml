@@ -1,0 +1,23 @@
+# Local development database. Values come from .env (see .env.example).
+# The self-hosting compose file for the whole app will live in deploy/.
+name: open-members
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-openmembers}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openmembers-dev-password}
+      POSTGRES_DB: ${POSTGRES_DB:-openmembers}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

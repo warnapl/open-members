@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# builds and caches
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# env files: commit only the example
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# generated code
+apps/web/src/generated/

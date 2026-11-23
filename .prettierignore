@@ -1,0 +1,10 @@
+package-lock.json
+LICENSE
+**/LICENSE
+apps/web/AGENTS.md
+**/.next/
+**/coverage/
+**/dist/
+**/playwright-report/
+**/test-results/
+apps/web/src/generated/

@@ -44,12 +44,12 @@ Everything in this repository is open source under the **GNU AGPL-3.0**: the due
 
 ## Repository layout
 
-| Path                             | What it is                                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/core`](packages/core) | `@open-members/core`: the dues rules as a pure TypeScript library ([ADR-0002](docs/adr/0002-core-boundary.md))                    |
-| [`apps/web`](apps/web)           | The Next.js web app, Prisma schema and migrations                                                                                 |
-| [`.ai/specs`](.ai/specs)         | [Product brief](.ai/specs/product-brief.md) (Polish), [engineering standards](.ai/specs/engineering-standards.md) and story specs |
-| [`docs`](docs)                   | [Architecture](docs/architecture.md), [ADRs](docs/adr), [hosting options](docs/hosting-options.md)                                |
+| Path                             | What it is                                                                                                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/core`](packages/core) | `@open-members/core`: the dues rules as a pure TypeScript library ([ADR-0002](docs/adr/0002-core-boundary.md))                                              |
+| [`apps/web`](apps/web)           | The Next.js web app, Prisma schema and migrations                                                                                                           |
+| [`.ai/specs`](.ai/specs)         | [Product brief](.ai/specs/product-brief.md) (product interview in `research/`), [engineering standards](.ai/specs/engineering-standards.md) and story specs |
+| [`docs`](docs)                   | [Architecture](docs/architecture.md), [ADRs](docs/adr), [hosting options](docs/hosting-options.md)                                                          |
 
 ## Contributing
 

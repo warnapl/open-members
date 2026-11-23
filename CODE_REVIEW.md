@@ -74,7 +74,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 
 - Naming follows the table in the engineering standards: kebab-case files, `<verb><Noun>Action`, `<noun>Schema`, and snake_case tables via `@@map`.
 - Code, comments and docs are in English. UI text is in Polish.
-- The PR title is a Conventional Commit of at most 72 characters, with a scope from `core`, `web`, `db`, `auth`, `ci`, `deps` or `docs`.
+- The PR title is a Conventional Commit of at most 72 characters (Dependabot PRs are exempt from the length limit). The scope is optional; when present it is one of `core`, `web`, `db`, `auth`, `ci`, `deps` or `docs`, and it is omitted when it would repeat the type (write `ci: …`, not `ci(ci): …`).
 
 ## Validation gate
 

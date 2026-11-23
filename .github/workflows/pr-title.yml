@@ -18,13 +18,17 @@ jobs:
         env:
           # Passed through env, never interpolated into the script (prevents script injection).
           TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           pattern='^(feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: [^ ].*$'
           if ! printf '%s' "$TITLE" | grep -Eq "$pattern"; then
             echo "::error title=PR title is not a Conventional Commit::Use 'type(scope): description', for example 'feat(core): add dues ledger'. Types: feat, fix, docs, refactor, perf, test, build, ci, chore, style, revert. Scope is optional, lowercase kebab-case."
             exit 1
           fi
-          if [ "${#TITLE}" -gt 72 ]; then
+          # Dependabot generates titles such as "build(deps-dev): bump <pkg> from X to Y in the
+          # <group> group" that routinely exceed 72 characters and cannot be shortened by config.
+          # They still must match the Conventional Commit pattern above; only the length is waived.
+          if [ "${#TITLE}" -gt 72 ] && [ "$AUTHOR" != "dependabot[bot]" ]; then
             echo "::error title=PR title is too long::${#TITLE} characters; keep it at 72 or fewer, because it becomes the commit subject."
             exit 1
           fi

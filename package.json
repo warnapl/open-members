@@ -29,7 +29,7 @@
     "db:generate": "npm run db:generate -w @open-members/web"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.6",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "prettier": "3.10.1",

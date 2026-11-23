@@ -234,7 +234,7 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 
 - **Trunk-based.** Short-lived branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) are squash-merged into a protected `main` that requires green CI. The repository allows squash merges only.
 - **The PR title is the commit message.** On squash merge, GitHub uses the PR title as the commit subject on `main`, so every PR title must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
-  - Format: `type(scope): description`, at most 72 characters. The scope is optional and written in lowercase kebab-case. Add `!` before the colon for a breaking change, for example `feat(web)!: …`.
+  - Format: `type(scope): description`, at most 72 characters. The scope is optional and written in lowercase kebab-case. Add `!` before the colon for a breaking change, for example `feat(web)!: …`. Dependabot PRs are exempt from the 72-character limit (its generated titles, such as `build(deps-dev): bump … in the tooling group`, often exceed it), but must still match the format.
   - Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
   - Scopes: `core`, `web`, `db`, `auth`, `ci`, `deps`, `docs`.
   - The description is imperative and lowercase, with no trailing period: `feat(core): add dues ledger`, `fix(web): show 404 for other organisations' transfers`.

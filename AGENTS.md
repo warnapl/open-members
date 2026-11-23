@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-**Read [.ai/specs/product-brief.md](.ai/specs/product-brief.md) first.** It describes what we are building, for whom, and what is out of scope for the MVP. It is the original product input, in Polish; quote it rather than paraphrase when scope is in question.
+**Read [.ai/specs/product-brief.md](.ai/specs/product-brief.md) first.** It describes what we are building, for whom, and what is out of scope for the MVP. It is the single source of truth for scope; the product interview it cites is in [.ai/specs/research](.ai/specs/research). Quote the brief rather than paraphrase when scope is in question.
 
 **Then read [.ai/specs/engineering-standards.md](.ai/specs/engineering-standards.md) before changing anything.** It is the agreed architecture and coding conventions: repository layout, naming, server-side role and ownership checks, input validation, where dues logic belongs, and test placement. Decisions behind it are in [docs/adr](docs/adr).
 

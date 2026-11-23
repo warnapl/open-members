@@ -22,7 +22,7 @@ Pinned versions and the reasons for them are in [ADR-0001](../../docs/adr/0001-t
 
 ```text
 .ai/specs/                      specs for people and agents (this file; story specs)
-.github/workflows/ci.yml        CI: format, lint, typecheck, unit tests, migrations, build, smoke test, audit, secret scan
+.github/workflows/ci.yml        CI: format, lint, typecheck, unit tests, migrations, build, smoke test, dependency audit
 compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)
@@ -216,7 +216,7 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 - **Fixtures and sample CSV files are synthetic.** Never use real member data.
 - Coverage target: at least 90% branch coverage on core settlement and ledger code.
 - Integration and E2E tests need Docker. CI runs every level on every ready pull request once the level exists.
-- **CI skips draft pull requests** and runs when a draft is marked ready. A pull request that changes only documentation (`*.md`, `docs/`, `.ai/`, `.agents/`, `.claude/`) runs only the format check and the secret scan. Skips are job-level conditions, never `paths-ignore`, so every check still reports.
+- **CI skips draft pull requests** and runs when a draft is marked ready. A pull request that changes only documentation (`*.md`, `docs/`, `.ai/`, `.agents/`, `.claude/`) runs only the format check. Skips are job-level conditions, never `paths-ignore`, so every check still reports.
 
 ## Commands
 

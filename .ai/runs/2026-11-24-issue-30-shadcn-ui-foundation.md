@@ -47,6 +47,8 @@ Give `apps/web` a shadcn/ui base, with its own light and dark tokens and the inp
 
 ## Progress
 
+PR: #32
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: shadcn/ui foundation
@@ -63,4 +65,4 @@ Give `apps/web` a shadcn/ui base, with its own light and dark tokens and the inp
 
 ### Phase 3: validation
 
-- [ ] 3.1 Run the full gate and capture screenshots
+- [x] 3.1 Run the full gate and capture screenshots — gate green, screenshots on the PR

@@ -23,7 +23,7 @@ Before we can merge your first pull request, you need to sign our CLA. A bot wil
 3. Write tests with your change. Never use real people's data in tests, screenshots or issues.
 4. Run `npm run check` before pushing.
 5. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat: …`, `fix: …`).
-6. Open a small, focused pull request that explains the behaviour change.
+6. Open a small, focused pull request that explains the behaviour change. **Give it a Conventional Commit title**, such as `feat(core): add dues ledger`, at most 72 characters. Pull requests are squash-merged, so the title becomes the commit message on `main`, and CI checks it. The full rules are in the [standards](.ai/specs/engineering-standards.md#workflow).
 
 ## Adding a dependency
 

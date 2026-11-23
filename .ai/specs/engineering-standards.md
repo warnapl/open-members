@@ -232,8 +232,14 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 
 ## Workflow
 
-- **Trunk-based.** Short-lived branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) are squash-merged into a protected `main` that requires green CI.
-- **Conventional Commits.**
+- **Trunk-based.** Short-lived branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) are squash-merged into a protected `main` that requires green CI. The repository allows squash merges only.
+- **The PR title is the commit message.** On squash merge, GitHub uses the PR title as the commit subject on `main`, so every PR title must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
+  - Format: `type(scope): description`, at most 72 characters. The scope is optional and written in lowercase kebab-case. Add `!` before the colon for a breaking change, for example `feat(web)!: …`.
+  - Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
+  - Scopes: `core`, `web`, `db`, `auth`, `ci`, `deps`, `docs`.
+  - The description is imperative and lowercase, with no trailing period: `feat(core): add dues ledger`, `fix(web): show 404 for other organisations' transfers`.
+  - The `PR title` workflow (`.github/workflows/pr-title.yml`) checks this on every pull request, including after a title edit.
+- **Commits inside a PR** should follow the same format, but only the title is enforced, because only the title reaches `main`.
 - **Pull requests** are small, describe the behaviour change, and every external contributor must have signed the CLA ([ADR-0003](../../docs/adr/0003-open-core-licensing-and-cla.md)).
 - **Significant decisions get an ADR** in `docs/adr/NNNN-title.md`.
 - Run `npm run check` before pushing.

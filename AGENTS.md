@@ -30,5 +30,6 @@ npm run build         # next build
 - Every Server Action and page calls an authorization guard. Every query filters by `organizationId`.
 - Next.js 16.4 differs from older versions. Read `node_modules/next/dist/docs/` before writing Next.js code (see `apps/web/AGENTS.md`).
 - To create a migration: `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. The root script does not forward `--name`, so Prisma would wait for an interactive prompt.
+- PR titles must be Conventional Commits (`type(scope): description`, at most 72 characters). The title becomes the squash commit on `main`, and CI checks it.
 - Never run `prisma migrate reset` or delete database volumes without the user's explicit consent.
 - Pinned versions are deliberate (TypeScript 6, Prisma 7, ESLint 9). Install Prisma only with an exact version. Do not upgrade majors without updating ADR-0001.

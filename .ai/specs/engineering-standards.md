@@ -22,10 +22,11 @@ Pinned versions and the reasons for them are in [ADR-0001](../../docs/adr/0001-t
 
 ```text
 .ai/specs/                      specs for people and agents (this file; story specs)
-.github/workflows/ci.yml        CI: format, lint, typecheck, unit tests, migrations, build, smoke test
+.github/workflows/ci.yml        CI: format, lint, typecheck, unit tests, migrations, build, smoke test, dependency audit
 compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)
+scripts/ci/                     CI helpers with node:test tests (change-scope.mjs classifies docs-only PRs)
 packages/core/                  @open-members/core: dues and membership rules (ADR-0002)
   src/<concept>.ts                one concept per file
   src/<concept>.test.ts           its unit tests, next to it
@@ -214,21 +215,22 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 - Tests build data with small builder functions. Only E2E tests use the demo seed.
 - **Fixtures and sample CSV files are synthetic.** Never use real member data.
 - Coverage target: at least 90% branch coverage on core settlement and ledger code.
-- Integration and E2E tests need Docker. CI runs every level on every pull request once the level exists.
+- Integration and E2E tests need Docker. CI runs every level on every ready pull request once the level exists.
+- **CI skips draft pull requests** and runs when a draft is marked ready. A pull request that changes only documentation (`*.md`, `docs/`, `.ai/`, `.agents/`, `.claude/`) runs only the format check. Skips are job-level conditions, never `paths-ignore`, so every check still reports.
 
 ## Commands
 
-| Purpose                                                 | Command                                               |
-| ------------------------------------------------------- | ----------------------------------------------------- |
-| Install dependencies (also generates the Prisma client) | `npm install`                                         |
-| Create `.env` from `.env.example`                       | `npm run env:init`                                    |
-| Start PostgreSQL and wait until it is healthy           | `npm run db:up`                                       |
-| Apply migrations                                        | `npm run db:migrate`                                  |
-| Run the app at http://localhost:3000                    | `npm run dev`                                         |
-| Stop PostgreSQL (data is kept in a volume)              | `npm run db:down`                                     |
-| Everything CI checks before the build                   | `npm run check` (format, lint, typecheck, unit tests) |
-| Production build                                        | `npm run build`                                       |
-| Format files                                            | `npm run format`                                      |
+| Purpose                                                 | Command                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Install dependencies (also generates the Prisma client) | `npm install`                                                          |
+| Create `.env` from `.env.example`                       | `npm run env:init`                                                     |
+| Start PostgreSQL and wait until it is healthy           | `npm run db:up`                                                        |
+| Apply migrations                                        | `npm run db:migrate`                                                   |
+| Run the app at http://localhost:3000                    | `npm run dev`                                                          |
+| Stop PostgreSQL (data is kept in a volume)              | `npm run db:down`                                                      |
+| Everything CI checks before the build                   | `npm run check` (format, lint, typecheck, unit tests, CI script tests) |
+| Production build                                        | `npm run build`                                                        |
+| Format files                                            | `npm run format`                                                       |
 
 ## Workflow
 

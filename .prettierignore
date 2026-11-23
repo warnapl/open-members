@@ -8,3 +8,10 @@ apps/web/AGENTS.md
 **/playwright-report/
 **/test-results/
 apps/web/src/generated/
+
+# Vendored agent skills and the pipeline descriptors copied from them. Kept
+# byte-identical to upstream so om-apply-upgrade-notes can diff local edits.
+.agents/
+.claude/
+.ai/trackers/
+.ai/browsers/

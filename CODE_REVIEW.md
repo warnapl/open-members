@@ -1,0 +1,102 @@
+# Code review rules
+
+These are the review rules for Open Members. People and the `om-code-review` skill (and so `om-auto-review-pr`) apply them to every pull request. They summarise the rules a reviewer must check. The full conventions and their reasons are in [engineering standards](.ai/specs/engineering-standards.md), the [ADRs](docs/adr), and the [product brief](.ai/specs/product-brief.md). If this file disagrees with them, they win, and this file is fixed in the same pull request.
+
+## Review priorities
+
+Review in this order. A finding higher on the list outweighs any number of findings lower down.
+
+1. **Security and data isolation.** One organisation must never read or change another organisation's data. A member must never read or change another member's data.
+2. **Money correctness.** Amounts, allocations and the "paid until" date are exact.
+3. **Contracts.** Changes to the surfaces in [BACKWARD_COMPATIBILITY.md](BACKWARD_COMPATIBILITY.md) follow its required path.
+4. **Scope.** The change matches an approved story spec in `.ai/specs/` and builds nothing the product brief marks as later or out of scope.
+5. **Tests**, then readability and consistency.
+
+## Repository-specific checks
+
+### Authorization and organisation scoping (`apps/web`)
+
+- Every page, Server Action and route handler calls a guard from `src/server/guards.ts` (`requireMember()` / `requireBoard()`). The only exceptions are the public routes `/`, `/healthz`, `/sign-in` and `/api/auth/*`. A new public route is a **blocker** unless the PR justifies it.
+- Every Server Action is built with `memberAction(schema, handler)` or `boardAction(schema, handler)`. Every `actions.ts` starts with `"use server"`.
+- Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**.
+- A record from another organisation returns `notFound()`, never a 403 or an error that reveals it exists. A member calling a board action gets `{ ok: false, error: "auth.forbidden" }`.
+- Member panel routes (`/me/...`) never take an entity ID in the URL.
+- Hiding a button in the UI or redirecting in `proxy.ts` is not authorization. Look for the server-side check.
+- Queries return DTOs with only the fields the UI needs. Raw transfer titles must not reach a member.
+
+### Dues logic boundary (`packages/core`)
+
+- Dues, rates, transfers, allocations, the ledger and settlement decisions belong in `packages/core` ([ADR-0002](docs/adr/0002-core-boundary.md)). Dues rules written inline in a feature handler or component are a **major** finding.
+- The core stays pure: relative imports only, and no `fetch`, `process`, `console`, `new Date()`, `Date.now()` or `Math.random()`. ESLint enforces this. Reject any PR that disables those rules.
+- Expected business failures return `Result<T, ErrorCode>`. They are not thrown. Error codes follow `area.reason` (`settlement.sum_mismatch`).
+- Money is integer grosze, typed as `Money`, and named with a `Grosze` / `_grosze` suffix. Any floating-point arithmetic on money is a **blocker**.
+- Switches over unions are exhaustive.
+
+### Input validation
+
+- Server Action input, route handler bodies, search params, dynamic params, CSV rows and environment variables are parsed with Zod 4, never cast with `as`.
+- Only `src/server/env.ts` reads server secrets.
+- Form errors come back as typed results (`{ ok: false, fieldErrors }`). They are not thrown.
+
+### Database and migrations (`apps/web/prisma`)
+
+- A schema change comes with a migration created by `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. CI fails on schema/migration drift.
+- Never edit a migration already merged to `main`. Prefer one migration per PR.
+- Organisation-owned tables have `organization_id` and a unique `(organization_id, id)`. Child tables use composite foreign keys that include `organization_id`.
+- `CHECK` constraints that Prisma cannot model (for example `amount_grosze > 0`) are added to the migration SQL by hand.
+- Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.
+- Multi-row writes use `db.$transaction(...)`. Concurrent edits are guarded with a `version` column.
+- The Prisma client is imported only in `src/server/db.ts`.
+
+### Next.js 16.4 specifics
+
+- Check new Next.js code against `node_modules/next/dist/docs/`, not against older Next.js habits (see `apps/web/AGENTS.md`).
+- Server Components are the default. A Client Component needs a reason (interactivity) and minimal props.
+- With Cache Components enabled, request-time data streams behind `<Suspense>`, and a request-time route handler calls `connection()`.
+- `forbidden()` is experimental and is not used.
+- Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`.
+
+### Privacy and supply chain
+
+- Personal or financial data never appears in logs, test fixtures, sample CSVs, screenshots or issue text. Logs carry only IDs, counts and error names.
+- No runtime calls to third parties: no CDNs, analytics, remote fonts or telemetry.
+- A new dependency has an exact version, a licence from the allowed list (MIT, Apache-2.0, BSD, ISC, MPL-2.0; no GPL/AGPL), and a stated reason why the platform is not enough.
+- A major-version upgrade of a pinned tool (TypeScript, Prisma, ESLint, Next.js and others listed in [ADR-0001](docs/adr/0001-tech-stack.md)) updates that ADR in the same PR.
+- GitHub Actions are pinned to full commit SHAs.
+
+### Tests
+
+- Every dues rule has table-driven unit tests next to it (`<subject>.test.ts`).
+- Board pages and actions have authorization-matrix coverage: a member is refused and an anonymous user is redirected to sign-in. This applies once integration tests exist.
+- Test names describe behaviour, and test data is synthetic.
+
+### Conventions
+
+- Naming follows the table in the engineering standards: kebab-case files, `<verb><Noun>Action`, `<noun>Schema`, and snake_case tables via `@@map`.
+- Code, comments and docs are in English. UI text is in Polish.
+- The PR title is a Conventional Commit of at most 72 characters, with a scope from `core`, `web`, `db`, `auth`, `ci`, `deps` or `docs`.
+
+## Validation gate
+
+The PR passes these commands, in order (`.ai/agentic.config.json`):
+
+```sh
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+CI also applies the migrations to an empty database, checks schema drift, packs `@open-members/core`, and smoke-tests `/healthz`.
+
+## Severity
+
+| Severity    | Use for                                                                                                                                                                                                                            | Effect             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| **Blocker** | Missing guard or `organizationId` filter, cross-organisation or cross-member data leak, floating-point money, personal data in logs or fixtures, an edited merged migration, a broken protected contract without its required path | Request changes    |
+| **Major**   | Dues logic outside the core, unvalidated input, missing tests for a business rule, a missing transaction, out-of-spec scope                                                                                                        | Request changes    |
+| **Minor**   | Naming, structure or readability, a missing edge-case test with low risk                                                                                                                                                           | Comment; may merge |
+| **Nit**     | Style the formatter and linter do not catch                                                                                                                                                                                        | Optional           |
+
+Each finding names the file and line, the rule it breaks (link the standards section or ADR), the consequence, and the fix.

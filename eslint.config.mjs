@@ -14,6 +14,9 @@ export default defineConfig([
     "**/test-results/**",
     "**/next-env.d.ts",
     "apps/web/src/generated/**",
+    // Vendored agent skills (installed via skills-lock.json); kept identical to upstream.
+    ".agents/**",
+    ".claude/**",
   ]),
 
   ...nextVitals,

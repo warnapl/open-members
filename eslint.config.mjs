@@ -31,7 +31,8 @@ export default defineConfig([
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["packages/*/vitest.config.ts", "apps/*/vitest.config.ts"],
+          // apps/web's tsconfig already includes its vitest.config.ts.
+          allowDefaultProject: ["packages/*/vitest.config.ts"],
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -51,9 +51,9 @@ Give `apps/web` a shadcn/ui base, with its own light and dark tokens and the inp
 
 ### Phase 1: shadcn/ui foundation
 
-- [ ] 1.1 Initialize shadcn/ui and prune unused dependencies
-- [ ] 1.2 Replace starter tokens with light and dark shadcn tokens
-- [ ] 1.3 Add input, label, field and form error components
+- [x] 1.1 Initialize shadcn/ui and prune unused dependencies — 593409ad
+- [x] 1.2 Replace starter tokens with light and dark shadcn tokens — 5eb6b716
+- [x] 1.3 Add input, label, field and form error components — 0b2ad588
 
 ### Phase 2: adopt and guard
 

@@ -72,12 +72,17 @@ describe("design tokens in globals.css", () => {
   it.each([
     ["light", ":root {"],
     ["dark", "@media (prefers-color-scheme: dark) {"],
-  ])("keeps status text readable on the page background in %s mode", (_mode, marker) => {
+  ])("keeps status and primary text readable in %s mode", (_mode, marker) => {
     const background = tokenColour(marker, "--background");
-    for (const status of ["--success", "--attention", "--destructive", "--muted-foreground"]) {
-      const ratio = contrastRatio(tokenColour(marker, status), background);
-      expect(ratio, `${status} on --background`).toBeGreaterThanOrEqual(4.5);
+    const primary = tokenColour(marker, "--primary");
+    // --primary is also text: the button "link" variant uses text-primary.
+    const textColours = ["--success", "--attention", "--destructive", "--muted-foreground"];
+    for (const token of [...textColours, "--primary"]) {
+      const ratio = contrastRatio(tokenColour(marker, token), background);
+      expect(ratio, `${token} on --background`).toBeGreaterThanOrEqual(4.5);
     }
+    const buttonText = contrastRatio(tokenColour(marker, "--primary-foreground"), primary);
+    expect(buttonText, "--primary-foreground on --primary").toBeGreaterThanOrEqual(4.5);
   });
 
   it("uses the Geist font loaded in the root layout", () => {

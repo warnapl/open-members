@@ -1,12 +1,18 @@
 @import "tailwindcss";
 
 /*
- * Design tokens: the shadcn/ui set (base-nova style, neutral base colour) plus status colours.
- * Components use the Tailwind names (bg-primary, text-muted-foreground, text-success),
- * never raw colour values.
+ * Design tokens: shadcn/ui preset b1Gx2Y6a8 (luma style, zinc base colour, cyan theme)
+ * plus status colours. Components use the Tailwind names (bg-primary, text-muted-foreground,
+ * text-success), never raw colour values.
  *
- * Dark mode follows the operating system (prefers-color-scheme), which is also what
- * Tailwind's default `dark:` variant uses. Nothing in the app sets a `.dark` class.
+ * Differences from the preset, on purpose:
+ * - Font: Geist (loaded in layout.tsx), not the preset's Inter.
+ * - Dark --primary and --primary-foreground: the preset's dark cyan (0.45) is 2.74:1 as text
+ *   on the dark background, so dark mode uses the preset's own lighter cyan pair from its
+ *   dark sidebar palette.
+ * - Dark mode follows the operating system (prefers-color-scheme), which is also what
+ *   Tailwind's default `dark:` variant uses. Nothing in the app sets a `.dark` class.
+ * - No sidebar or chart tokens until a component needs them.
  */
 
 @theme inline {
@@ -36,33 +42,37 @@
   --color-success: var(--success);
   --color-attention: var(--attention);
 
+  /* The luma style rounds buttons and inputs with rounded-2xl to rounded-4xl. */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
   --radius: 0.625rem;
 
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.52 0.105 223.128);
+  --primary-foreground: oklch(0.984 0.019 200.873);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.52 0.105 223.128);
+  --accent-foreground: oklch(0.984 0.019 200.873);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
 
   /* Proposed in #30, pending confirmation in review. Text contrast on --background is at least 4.5:1. */
   --success: oklch(0.527 0.154 150.069);
@@ -71,24 +81,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
+    --background: oklch(0.141 0.005 285.823);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: oklch(0.21 0.006 285.885);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --popover: oklch(0.21 0.006 285.885);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
+    --primary: oklch(0.715 0.143 215.221);
+    --primary-foreground: oklch(0.302 0.056 229.695);
+    --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.274 0.006 286.033);
+    --muted-foreground: oklch(0.705 0.015 286.067);
+    --accent: oklch(0.45 0.085 224.283);
+    --accent-foreground: oklch(0.984 0.019 200.873);
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --ring: oklch(0.552 0.016 285.938);
 
     --success: oklch(0.792 0.209 151.711);
     --attention: oklch(0.828 0.189 84.429);

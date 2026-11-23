@@ -23,7 +23,7 @@ function FormError({
       {...props}
     >
       {message ? (
-        <p className="rounded-lg border border-destructive/50 px-3 py-2 text-sm text-destructive">
+        <p className="rounded-2xl border border-destructive/50 px-3 py-2 text-sm text-destructive">
           {message}
         </p>
       ) : null}

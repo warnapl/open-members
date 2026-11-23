@@ -66,7 +66,8 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 
 **UI setup decisions (2026-11-24, #30):**
 
-- **shadcn/ui `base-nova` style, neutral base colour.** It is the shadcn CLI 4.23 default. Its components are built on **Base UI** (`@base-ui/react`, MIT), so every later shadcn component uses Base UI, not Radix. Switching later means re-adding components.
+- **shadcn/ui preset `b1Gx2Y6a8`, chosen by the maintainer:** `base-luma` style, zinc base colour, cyan theme. Re-apply it with `npx shadcn@4.23.0 init --preset b1Gx2Y6a8` from `apps/web`, then restore the deviations below. Its components are built on **Base UI** (`@base-ui/react`, MIT), so every later shadcn component uses Base UI, not Radix. Switching later means re-adding components.
+- **Deviations from the preset:** the font stays Geist (the preset uses Inter). In dark mode, `--primary` and `--primary-foreground` use the preset's lighter cyan pair from its dark sidebar palette: the preset's dark primary is 2.74:1 as text on the dark background. A unit test holds status text, primary text and button text to at least 4.5:1 in both modes.
 - **Runtime dependencies added:** `@base-ui/react` (button and input primitives), `class-variance-authority` (component variants, Apache-2.0) and `cn` (class merging, MIT, no dependencies; shadcn's replacement for `clsx` with `tailwind-merge`). The `shadcn` CLI is not a dependency. Run it pinned, `npx shadcn@4.23.0 add <component>`, from `apps/web`.
 - **Not added until a component needs them:** `lucide-react` (icons), `tw-animate-css` and `shadcn/tailwind.css` (animations and `data-open`-style variants for overlays).
 - **Dark mode follows the operating system** (`prefers-color-scheme`), as Tailwind's default `dark:` variant does. There is no theme toggle and no `.dark` class.

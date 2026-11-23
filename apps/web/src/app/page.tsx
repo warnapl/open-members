@@ -18,20 +18,20 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-6 py-20">
       <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+        <p className="text-sm font-medium uppercase tracking-wide text-attention">
           Wersja rozwojowa
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">Open Members</h1>
-        <p className="text-lg text-zinc-600 dark:text-zinc-400">
+        <p className="text-lg text-muted-foreground">
           Kartoteka członków i rozliczanie składek dla klubów i stowarzyszeń.
         </p>
       </header>
 
       <section aria-labelledby="status-heading" className="flex flex-col gap-3">
-        <h2 id="status-heading" className="text-sm font-semibold text-zinc-500">
+        <h2 id="status-heading" className="text-sm font-semibold text-muted-foreground">
           Stan systemu
         </h2>
-        <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="rounded-lg border p-4">
           <Suspense fallback={<StatusRow label="Baza danych" value="sprawdzanie…" tone="muted" />}>
             <DatabaseStatusRow />
           </Suspense>
@@ -39,17 +39,14 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="upcoming-heading" className="flex flex-col gap-3">
-        <h2 id="upcoming-heading" className="text-sm font-semibold text-zinc-500">
+        <h2 id="upcoming-heading" className="text-sm font-semibold text-muted-foreground">
           W przygotowaniu
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           {upcoming.map((item) => (
-            <li
-              key={item.title}
-              className="rounded-lg border border-dashed border-zinc-300 p-4 dark:border-zinc-700"
-            >
+            <li key={item.title} className="rounded-lg border border-dashed p-4">
               <p className="font-medium">{item.title}</p>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{item.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
             </li>
           ))}
         </ul>
@@ -78,9 +75,9 @@ function StatusRow({
   tone: "ok" | "error" | "muted";
 }) {
   const toneClass = {
-    ok: "text-emerald-700 dark:text-emerald-400",
-    error: "text-red-700 dark:text-red-400",
-    muted: "text-zinc-500",
+    ok: "text-success",
+    error: "text-destructive",
+    muted: "text-muted-foreground",
   }[tone];
 
   return (

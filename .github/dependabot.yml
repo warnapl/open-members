@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Supply-chain hygiene: let new releases age a week before we adopt them.
+    cooldown:
+      default-days: 7
+    groups:
+      next-and-react:
+        patterns:
+          ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+      tooling:
+        patterns: ["eslint", "typescript", "typescript-eslint", "prettier", "vitest", "@types/node"]
+    ignore:
+      # Held back on purpose (ADR-0001): typescript-eslint does not support TypeScript 7 yet,
+      # and eslint-config-next's plugins do not declare ESLint 10 support yet.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

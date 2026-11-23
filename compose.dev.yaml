@@ -1,0 +1,22 @@
+# Local development database only. The self-hosting compose file comes with the first release.
+name: open-members-dev
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: openmembers
+      POSTGRES_PASSWORD: openmembers
+      POSTGRES_DB: openmembers
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openmembers -d openmembers"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

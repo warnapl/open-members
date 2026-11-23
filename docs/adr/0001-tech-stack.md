@@ -64,6 +64,15 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **Cache Components stays enabled** (the 16.4 default). Session-dependent UI streams behind `<Suspense>`. If it costs more than about two hours of the capstone budget, disable `cacheComponents`. The app is almost entirely per-user and gains little from caching.
 - `forbidden()` and `unauthorized()` are still experimental in 16.4 and are not used.
 
+**UI setup decisions (2026-11-24, #30):**
+
+- **shadcn/ui `base-nova` style, neutral base colour.** It is the shadcn CLI 4.23 default. Its components are built on **Base UI** (`@base-ui/react`, MIT), so every later shadcn component uses Base UI, not Radix. Switching later means re-adding components.
+- **Runtime dependencies added:** `@base-ui/react` (button and input primitives), `class-variance-authority` (component variants, Apache-2.0) and `cn` (class merging, MIT, no dependencies; shadcn's replacement for `clsx` with `tailwind-merge`). The `shadcn` CLI is not a dependency. Run it pinned, `npx shadcn@4.23.0 add <component>`, from `apps/web`.
+- **Not added until a component needs them:** `lucide-react` (icons), `tw-animate-css` and `shadcn/tailwind.css` (animations and `data-open`-style variants for overlays).
+- **Dark mode follows the operating system** (`prefers-color-scheme`), as Tailwind's default `dark:` variant does. There is no theme toggle and no `.dark` class.
+- **Status colours** are `success` and `attention` tokens, with `destructive` for errors and `muted-foreground` for muted text. Their values were proposed in #30 for confirmation in review.
+- **Copied components may be edited.** `label` and `field` dropped `"use client"` so form errors render without JavaScript, and `field` keeps only the parts a form needs.
+
 ## Consequences
 
 **Positive**

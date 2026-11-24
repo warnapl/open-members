@@ -105,3 +105,78 @@ The system SHALL end the session on sign-out.
 - THEN the session row is deleted, the cookie is cleared, they land on `/sign-in`, and replaying the old cookie on `/me` redirects to `/sign-in`
 
 Source: .ai/specs/2026-11-23-access-sign-in.md
+
+## Requirement: Operator actions require the Operator role
+
+The system SHALL refuse every Operator action called by a signed-in Member without the Operator role in the configured Organization with `auth.forbidden`, and SHALL change no data.
+
+### Scenario: Member posts to an Operator action directly
+
+- WHEN a Member of the configured Organization calls an Operator action with valid input, without using the UI
+- THEN the result is `{ ok: false, error: "auth.forbidden" }` and no row changes
+
+### Scenario: Operator elsewhere, Member here
+
+- WHEN an account that is an Operator in another Organization but only a Member in the configured one calls an Operator action
+- THEN the result is `auth.forbidden` and no row changes
+
+Source: .ai/specs/2026-11-23-access-operator-only.md
+
+## Requirement: Actions require a membership session
+
+The system SHALL refuse every Member or Operator action from a caller without a valid session, or without a member profile in the configured Organization, with `auth.unauthenticated`, and SHALL change no data.
+
+### Scenario: Anonymous or expired session
+
+- WHEN an action is called with no session cookie, an expired session or an ended session
+- THEN the result is `{ ok: false, error: "auth.unauthenticated" }` and no row changes
+
+Source: .ai/specs/2026-11-23-access-operator-only.md
+
+## Requirement: Operator operations stay in the Operator's Organization
+
+The system SHALL return only the configured Organization's data from Operator reads, SHALL refuse Operator writes that target another Organization's records with the same result as for a record that does not exist, and SHALL ignore any Organization selector supplied in action input.
+
+### Scenario: Operator reads
+
+- WHEN the Operator of Organization A runs an Operator query while Organization B holds data
+- THEN exactly A's expected rows are returned, with no id or value from B
+
+### Scenario: Operator writes to another Organization's record
+
+- WHEN the Operator of A calls an Operator action naming a record of B
+- THEN the result is the same `<area>.not_found` as for a well-formed id that does not exist, and nothing is written in either Organization
+
+### Scenario: Operator sends an Organization selector
+
+- WHEN the Operator of A calls an Operator action with valid A input plus `organizationId` set to B
+- THEN the outcome is the same as without the field: A's record changes and B is unchanged
+
+Source: .ai/specs/2026-11-23-access-operator-only.md
+
+## Requirement: Unguarded entry points fail the checks
+
+The system's test suite SHALL fail in any of these cases:
+
+- a Server Action export is not built by `memberAction` or `operatorAction`, except `signInAction` and `signOutAction`;
+- a `memberAction` is not on the allow-list;
+- an `actions.ts` lacks `"use server"`, or `"use server"` appears elsewhere;
+- a page, a route handler or a data-loading panel layout is not classified with its guard;
+- an `operatorAction` is missing from the authorization registry.
+
+### Scenario: Contributor wraps an Operator action in memberAction
+
+- WHEN a `features/x/actions.ts` exports `memberAction("xAction", …)` that is not on the allow-list
+- THEN `npm run check` fails and names the export
+
+### Scenario: Contributor adds an unwrapped action
+
+- WHEN a `features/x/actions.ts` exports a plain async function
+- THEN `npm run check` fails and names the export
+
+### Scenario: Contributor adds an Operator page without the guard
+
+- WHEN `app/(operator)/operator/x/page.tsx` does not call `requireOperator()`
+- THEN `npm run check` fails and names the file
+
+Source: .ai/specs/2026-11-23-access-operator-only.md

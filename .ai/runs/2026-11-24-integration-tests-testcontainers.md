@@ -41,6 +41,6 @@ Add the integration-test level that the engineering standards and the sign-in sp
 
 ### Phase 1: Integration test infrastructure
 
-- [ ] 1.1 Add Testcontainers, the integration Vitest project and its setup
-- [ ] 1.2 Add User and credential Account builders and the smoke test
-- [ ] 1.3 Add the CI job and update the docs
+- [x] 1.1 Add Testcontainers, the integration Vitest project and its setup — 2fefb72e
+- [x] 1.2 Add User and credential Account builders and the smoke test — 2bf3caac
+- [x] 1.3 Add the CI job and update the docs — bf1cd5b0

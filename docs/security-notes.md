@@ -1,0 +1,81 @@
+# Security notes
+
+What this repository enables for coding agents and CI, and where each secret is stored. Values are never written here, only locations and variable names. The policy itself is in [engineering-standards.md, "Security and privacy"](../.ai/specs/engineering-standards.md#security-and-privacy-eu-gdpr): secrets live only in `.env` (git-ignored) or the deployment environment.
+
+## Enabled tools and permissions
+
+### Coding agents
+
+The repository configures only what is listed here. Each developer's own agent settings (`~/.claude/settings.json`, `~/.codex/config.toml`) decide everything else, including the permission mode, the Codex sandbox and approval policy, and any MCP servers.
+
+| Agent       | Committed config        | What it enables                                                                                                                                                                                      |
+| ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `.claude/settings.json` | One `PreToolUse` hook on `Read` that denies `.env` ([agent-hooks.md](agent-hooks.md)). No `permissions` allow, ask or deny rules, no `defaultMode`, no MCP servers (there is no `.mcp.json`).        |
+| Claude Code | `.claude/skills/`       | 74 vendored skills, copies of `.agents/skills/` pinned in `skills-lock.json`. None declares `allowed-tools`, so no skill pre-approves a tool.                                                        |
+| Codex       | `.codex/hooks.json`     | One `PreToolUse` hook on shell commands (`Bash`) that denies commands naming `.env`. Runs only in a trusted project after the hook is trusted in `/hooks`. There is no project `.codex/config.toml`. |
+| Codex       | `.agents/skills/`       | The same 74 skills.                                                                                                                                                                                  |
+
+Built-in tools are not restricted by the repository. With default settings both agents can read and edit files in the checkout and run shell commands, subject to their approval prompts. A Codex `workspace-write` sandbox limits writes, not reads. The hook is the only repository-level control on reading secrets, and [agent-hooks.md](agent-hooks.md#uncovered-read-paths) lists the read paths it does not cover.
+
+### GitHub Actions
+
+| Workflow                         | `GITHUB_TOKEN` permissions | Notes                                                                                                            |
+| -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`       | `contents: read`           | Triggers on `push` to `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
+| `.github/workflows/pr-title.yml` | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.   |
+| `.github/dependabot.yml`         | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.    |
+
+No workflow references `secrets.*` or `vars.*`.
+
+### Local services
+
+- `compose.yaml` publishes PostgreSQL on `127.0.0.1` only, so it is not reachable from the network.
+- The app makes no third-party calls at runtime, and Better Auth telemetry is off (engineering standards).
+
+## Secret storage
+
+### Local development
+
+**Location:** `.env` at the repository root. `npm run env:init` creates it from `.env.example`. Git ignores `.env` and `.env.*`, except `.env.example`, which holds safe local values only. Docker Compose, the Prisma CLI (`apps/web/prisma.config.ts`) and Next.js (`apps/web/next.config.ts`) all read this one file, and variables already set in the environment take precedence. The agent hooks deny reads of it.
+
+| Variable                                        | Secret                   | Used by                                            |
+| ----------------------------------------------- | ------------------------ | -------------------------------------------------- |
+| `POSTGRES_PASSWORD`                             | Yes                      | Docker Compose (local database)                    |
+| `DATABASE_URL`                                  | Yes, embeds the password | Prisma CLI, Next.js (`apps/web/src/server/env.ts`) |
+| `BETTER_AUTH_SECRET`                            | Yes                      | Next.js (Better Auth session signing)              |
+| `OPEN_MEMBERS_DEMO_PASSWORD`                    | Yes                      | Demo seed (`npm run db:seed`), local only          |
+| `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PORT` | No                       | Docker Compose                                     |
+| `BETTER_AUTH_URL`                               | No                       | Next.js                                            |
+| `OPEN_MEMBERS_ORG_SLUG`                         | No                       | Next.js, demo seed                                 |
+| `OPEN_MEMBERS_TRUST_PROXY`                      | No                       | Next.js (sign-in throttle)                         |
+| `OPEN_MEMBERS_ALLOW_DEMO_SEED`                  | No                       | Demo seed, local only                              |
+
+The database itself lives in the Docker volume `open-members_postgres-data`. Agent and GitHub CLI credentials live in each developer's user profile (for example `~/.claude`, `~/.codex/auth.json`), outside the repository and outside the hook's scope.
+
+**Integration tests** do not read `.env` for credentials. `apps/web/tests/integration/support/test-database.ts` sets `DATABASE_URL` to a Testcontainers database and `BETTER_AUTH_SECRET` to a fixed test-only value in the test process.
+
+### CI
+
+**Location:** plain text in `.github/workflows/ci.yml`. These are throwaway values for a database that exists only for the length of the job, and they are used nowhere else. CI uses no GitHub Actions secrets.
+
+| Variable                                                              | Where in `ci.yml`                                           |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`, `BETTER_AUTH_SECRET`                                  | Workflow-level `env`                                        |
+| `BETTER_AUTH_URL`, `OPEN_MEMBERS_ORG_SLUG`, `NEXT_TELEMETRY_DISABLED` | Workflow-level `env` (not secret)                           |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                   | `database-build` job, `postgres` service `env`              |
+| `GITHUB_TOKEN`                                                        | Provided by GitHub; scoped by each workflow's `permissions` |
+
+The integration job starts its own PostgreSQL through Testcontainers with test-only credentials, as above.
+
+### Deployment
+
+**Location:** the hosting platform's environment variables or secret settings. There is no deployment yet. [hosting-options.md](hosting-options.md) plans a container image that is configured only through environment variables, with deployment files to come in `deploy/`. Nothing deployment-related is stored in the repository.
+
+| Variable                                                     | Secret | Notes                                                                               |
+| ------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                               | Yes    | The production database connection string                                           |
+| `BETTER_AUTH_SECRET`                                         | Yes    | At least 32 random characters, generated per deployment (command in `.env.example`) |
+| `BETTER_AUTH_URL`                                            | No     | Public URL of the deployment                                                        |
+| `OPEN_MEMBERS_ORG_SLUG`                                      | No     | The one Organization the deployment serves                                          |
+| `OPEN_MEMBERS_TRUST_PROXY`                                   | No     | `1` only behind a reverse proxy that overwrites `X-Forwarded-For`                   |
+| `OPEN_MEMBERS_ALLOW_DEMO_SEED`, `OPEN_MEMBERS_DEMO_PASSWORD` | —      | Never set on a deployment: they create demo accounts with a known password          |

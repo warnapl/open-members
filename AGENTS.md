@@ -34,4 +34,5 @@ npm run test:integration  # integration tests on PostgreSQL via Testcontainers (
 - PR titles must be Conventional Commits (`type(scope): description`, at most 72 characters). The title becomes the squash commit on `main`, and CI checks it.
 - CI skips draft PRs: green CI on a draft means nothing ran. Run `npm run check` locally while drafting, and mark the PR ready to get CI. A PR that changes only documentation (`*.md`, `docs/`, `.ai/`, `.agents/`, `.claude/`) runs only the format check; the rules are in `scripts/ci/change-scope.mjs`.
 - Never run `prisma migrate reset` or delete database volumes without the user's explicit consent.
+- Never read `.env`. A `PreToolUse` hook blocks it for Claude Code and Codex; if a read is denied, ask the user for the non-secret value you need instead of working around it. See [docs/agent-hooks.md](docs/agent-hooks.md) and [docs/security-notes.md](docs/security-notes.md).
 - Pinned versions are deliberate (TypeScript 6, Prisma 7, ESLint 9). Install Prisma only with an exact version. Do not upgrade majors without updating ADR-0001.

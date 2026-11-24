@@ -3,6 +3,7 @@
 Source doc: .ai/specs/2026-11-23-access-operator-only.md
 Issue: #13 (story), closed by this PR
 Upstream: #11 merged as c05fe441 (PR #34)
+Status: complete
 
 ## Goal
 
@@ -96,6 +97,8 @@ The Delta has only ADDED requirements, so no characterization steps are needed. 
 
 ## Progress
 
+PR: #36
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Wrappers
@@ -115,4 +118,4 @@ The Delta has only ADDED requirements, so no characterization steps are needed. 
 
 ### Phase 4: Archive and QA
 
-- [ ] 4.1 Archive the Delta and run the full gate with manual QA
+- [x] 4.1 Archive the Delta and run the full gate with manual QA — c49702fe

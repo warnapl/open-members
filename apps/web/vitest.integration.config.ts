@@ -16,7 +16,10 @@ export default defineConfig({
     include: ["tests/integration/**/*.int.test.ts"],
     environment: "node",
     globalSetup: ["tests/integration/support/global-setup.ts"],
-    setupFiles: ["tests/integration/support/test-database.ts"],
+    setupFiles: [
+      "tests/integration/support/test-database.ts",
+      "tests/integration/support/next-request.ts",
+    ],
     // Starting the container and applying migrations happens once per run.
     hookTimeout: 120_000,
     testTimeout: 30_000,

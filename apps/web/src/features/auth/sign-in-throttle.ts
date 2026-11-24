@@ -8,11 +8,11 @@
  *   password.
  * - Per client IP (only when a trusted proxy supplies it): after `ipLimit` failures within
  *   the window, across any emails.
- * - At most `maxKeys` entries; when full, the oldest is evicted. Expired entries are
- *   dropped on access. State resets on restart (accepted for a single self-hosted MVP).
+ * - A verification in progress temporarily reserves capacity against both limits.
+ * - The failure history and active reservations are separately capped at `maxKeys`.
+ *   Failure entries expire on access and the oldest is evicted when the history is full.
+ *   State resets on restart (accepted for a single self-hosted MVP).
  */
-
-export type ThrottleKeyType = "email" | "ip";
 
 export interface ThrottleSubject {
   email: string;
@@ -20,13 +20,11 @@ export interface ThrottleSubject {
   ip: string | null;
 }
 
-export type ThrottleDecision = { allowed: true } | { allowed: false; keyType: ThrottleKeyType };
+export type AttemptOutcome = "success" | "invalid_credentials" | "unavailable";
 
-export interface SignInThrottle {
-  check(subject: ThrottleSubject): ThrottleDecision;
-  recordFailure(subject: ThrottleSubject): void;
-  recordSuccess(subject: ThrottleSubject): void;
-}
+export type ThrottleDecision =
+  | { allowed: true; finish(outcome: AttemptOutcome): void }
+  | { allowed: false; reason: "email" | "ip" | "capacity" };
 
 export interface SignInThrottleOptions {
   now?: () => number;
@@ -51,14 +49,11 @@ export function createSignInThrottle({
   emailLimit = 5,
   ipLimit = 20,
   maxKeys = 10_000,
-}: SignInThrottleOptions = {}): SignInThrottle {
+}: SignInThrottleOptions = {}) {
   // Insertion order doubles as age order, so the first key is the oldest.
   const entries = new Map<string, Entry>();
-
-  const keysOf = (subject: ThrottleSubject) => ({
-    email: `email:${normalizeEmail(subject.email)}`,
-    ip: subject.ip === null ? null : `ip:${subject.ip}`,
-  });
+  // A reservation must stay live even if the corresponding failure entry expires or is evicted.
+  const inFlight = new Map<string, number>();
 
   function live(key: string): Entry | undefined {
     const entry = entries.get(key);
@@ -82,26 +77,39 @@ export function createSignInThrottle({
     entries.set(key, { failures: 1, windowStart: now() });
   }
 
-  return {
-    check(subject) {
-      const keys = keysOf(subject);
-      if ((live(keys.email)?.failures ?? 0) >= emailLimit) {
-        return { allowed: false, keyType: "email" };
-      }
-      if (keys.ip !== null && (live(keys.ip)?.failures ?? 0) >= ipLimit) {
-        return { allowed: false, keyType: "ip" };
-      }
-      return { allowed: true };
-    },
-    recordFailure(subject) {
-      const keys = keysOf(subject);
-      addFailure(keys.email);
-      if (keys.ip !== null) addFailure(keys.ip);
-    },
-    recordSuccess(subject) {
-      entries.delete(keysOf(subject).email);
-    },
-  };
+  function usedCapacity(key: string): number {
+    return (live(key)?.failures ?? 0) + (inFlight.get(key) ?? 0);
+  }
+
+  function start({ email, ip }: ThrottleSubject): ThrottleDecision {
+    const emailKey = `email:${normalizeEmail(email)}`;
+    const ipKey = ip === null ? null : `ip:${ip}`;
+    if (usedCapacity(emailKey) >= emailLimit) return { allowed: false, reason: "email" };
+    if (ipKey !== null && usedCapacity(ipKey) >= ipLimit) return { allowed: false, reason: "ip" };
+
+    const keys = ipKey === null ? [emailKey] : [emailKey, ipKey];
+    const newKeys = keys.filter((key) => !inFlight.has(key)).length;
+    if (inFlight.size + newKeys > maxKeys) return { allowed: false, reason: "capacity" };
+    for (const key of keys) inFlight.set(key, (inFlight.get(key) ?? 0) + 1);
+
+    let finished = false;
+    return {
+      allowed: true,
+      finish(outcome) {
+        if (finished) return;
+        finished = true;
+        for (const key of keys) {
+          const remaining = (inFlight.get(key) ?? 1) - 1;
+          if (remaining === 0) inFlight.delete(key);
+          else inFlight.set(key, remaining);
+          if (outcome === "invalid_credentials") addFailure(key);
+        }
+        if (outcome === "success") entries.delete(emailKey);
+      },
+    };
+  }
+
+  return { start };
 }
 
 /**

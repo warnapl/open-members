@@ -1,10 +1,13 @@
 // signInAction and signOutAction against a real database (sign-in spec, Verification plan).
 // This closes ADR-0001's verification debt for database-backed sign-in.
+import { APIError } from "better-auth/api";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { inject } from "vitest";
 import { signInAction, signOutAction } from "@/features/auth/actions";
+import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
+import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { requireMember, requireOperator } from "@/server/guards";
 import { buildConfiguredOrganization, buildMember } from "./builders/organizations";
@@ -99,12 +102,35 @@ describe("signInAction", () => {
       error: "auth.invalid_input",
       fieldErrors: { email: ["Podaj adres e-mail."], password: ["Podaj hasło."] },
     });
+    await expect(
+      signIn(member.user.email, "x".repeat(MAX_SIGN_IN_PASSWORD_LENGTH + 1)),
+    ).resolves.toMatchObject({
+      error: "auth.invalid_input",
+      fieldErrors: { password: ["Hasło jest za długie."] },
+    });
     for (let attempt = 0; attempt < 6; attempt += 1) {
       await expect(signIn("not-an-email", member.password)).resolves.toMatchObject({
         error: "auth.invalid_input",
         fieldErrors: { email: ["Podaj poprawny adres e-mail."] },
       });
     }
+
+    await expect(redirectTarget(signIn(member.user.email, member.password))).resolves.toBe("/me");
+  });
+
+  it("reports session creation failures without charging the credential throttle", async () => {
+    const member = await buildMember(orgId);
+    const signInEmail = vi.spyOn(auth.api, "signInEmail");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      signInEmail.mockRejectedValueOnce(
+        APIError.from("UNAUTHORIZED", auth.$ERROR_CODES.FAILED_TO_CREATE_SESSION),
+      );
+      await expect(signIn(member.user.email, member.password)).resolves.toMatchObject({
+        error: "auth.unavailable",
+      });
+    }
+    signInEmail.mockRestore();
 
     await expect(redirectTarget(signIn(member.user.email, member.password))).resolves.toBe("/me");
   });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SIGN_IN_PASSWORD_LENGTH } from "./password-policy";
 
 // Field messages describe the input only. They never reveal whether an account exists.
 export const signInInputSchema = z.object({
@@ -10,8 +11,7 @@ export const signInInputSchema = z.object({
   password: z
     .string({ error: "Podaj hasło." })
     .min(1, "Podaj hasło.")
-    // Bounds the work a single request can cause (hashing); real passwords are far shorter.
-    .max(1024, "Hasło jest za długie."),
+    .max(MAX_SIGN_IN_PASSWORD_LENGTH, "Hasło jest za długie."),
 });
 
 export type SignInInput = z.infer<typeof signInInputSchema>;

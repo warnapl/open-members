@@ -2,6 +2,7 @@
 // (prisma/seed.ts). Off by default; never run it against a deployment.
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import { MAX_SIGN_IN_PASSWORD_LENGTH } from "../src/features/auth/password-policy";
 import type { PrismaClient } from "../src/generated/prisma/client";
 
 export const DEMO_ORGANIZATION = { slug: "klub-gumowej-kaczki", name: "Klub Gumowej Kaczki" };
@@ -55,6 +56,11 @@ export function readSeedConfig(env: Record<string, string | undefined>): SeedCon
   const password = env.OPEN_MEMBERS_DEMO_PASSWORD ?? "";
   if (password.length === 0) {
     throw new Error("seed.no_password: set OPEN_MEMBERS_DEMO_PASSWORD for the demo accounts.");
+  }
+  if (password.length > MAX_SIGN_IN_PASSWORD_LENGTH) {
+    throw new Error(
+      `seed.password_too_long: use at most ${MAX_SIGN_IN_PASSWORD_LENGTH} characters.`,
+    );
   }
   return { password };
 }
@@ -128,7 +134,7 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
       if (!user) throw new SeedConflictError("number");
       // The email exists but is unlinked, linked elsewhere, or has no credential account.
       const credential = user.accounts.find((account) => account.accountId === user.id);
-      if (!profile || profile.userId !== user.id || !credential || user.name !== name) {
+      if (!profile || profile.userId !== user.id || !credential?.password || user.name !== name) {
         throw new SeedConflictError("email");
       }
       // Linked, but the profile's values differ (for example the role).

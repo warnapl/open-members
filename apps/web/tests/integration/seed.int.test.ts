@@ -6,6 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { signInAction } from "@/features/auth/actions";
+import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
 import { db } from "@/server/db";
 import { findMemberProfile } from "@/server/org-context";
@@ -55,6 +56,18 @@ afterAll(async () => {
 });
 
 describe("preconditions", () => {
+  it("rejects a demo password the sign-in endpoint cannot accept", () => {
+    const maxLengthPassword = "x".repeat(MAX_SIGN_IN_PASSWORD_LENGTH);
+    const env = {
+      OPEN_MEMBERS_ALLOW_DEMO_SEED: "1",
+      OPEN_MEMBERS_DEMO_PASSWORD: maxLengthPassword,
+    };
+    expect(readSeedConfig(env)).toEqual({ password: maxLengthPassword });
+    expect(() =>
+      readSeedConfig({ ...env, OPEN_MEMBERS_DEMO_PASSWORD: maxLengthPassword + "x" }),
+    ).toThrow("seed.password_too_long");
+  });
+
   it("refuses without the opt-in or without a password", () => {
     expect(() => readSeedConfig({ OPEN_MEMBERS_DEMO_PASSWORD: "x" })).toThrow("seed.not_allowed");
     expect(() =>
@@ -134,6 +147,18 @@ describe("runDemoSeed", () => {
     expect(String((failure as Error).message)).not.toContain(ewa.email);
     expect(await db.organization.count()).toBe(0);
     expect(await db.user.count()).toBe(1);
+  });
+
+  it("rejects a linked credential account without a password and preserves its rows", async () => {
+    await runDemoSeed(db, config);
+    await db.account.updateMany({
+      where: { user: { email: operator.email } },
+      data: { password: null },
+    });
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).rejects.toMatchObject({ keyType: "email" });
+    expect(await snapshot()).toEqual(before);
   });
 
   it("rolls everything back when the third person conflicts", async () => {

@@ -17,9 +17,9 @@ export interface SessionIdentity {
   userId: string;
 }
 
-const readSession = cache(async (): Promise<SessionIdentity | null> => {
+const readSession = cache(async (requestHeaders: Headers): Promise<SessionIdentity | null> => {
   // Validates the session cookie against the sessions table (expired or deleted → null).
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({ headers: requestHeaders });
   return session ? { userId: session.user.id } : null;
 });
 
@@ -32,7 +32,7 @@ const loadOrgContext = cache(async (userId: string): Promise<OrgContext | null> 
 
 /** Requires a valid session; otherwise redirects to `/sign-in`. */
 export async function requireSession(): Promise<SessionIdentity> {
-  const identity = await readSession();
+  const identity = await readSession(await headers());
   if (!identity) redirect("/sign-in");
   return identity;
 }
@@ -43,9 +43,10 @@ export async function requireSession(): Promise<SessionIdentity> {
  * submitting it answers `auth.unavailable` (spec, E11).
  */
 export async function redirectIfSignedIn(): Promise<void> {
+  const requestHeaders = await headers();
   let signedIn = false;
   try {
-    signedIn = (await readSession()) !== null;
+    signedIn = (await readSession(requestHeaders)) !== null;
   } catch (error) {
     console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
   }

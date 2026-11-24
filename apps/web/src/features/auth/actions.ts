@@ -10,13 +10,10 @@ import { z } from "zod";
 import { auth } from "@/server/auth";
 import { serverEnv } from "@/server/env";
 import { signInInputSchema, type SignInState } from "./schemas";
-import { clientIp, createSignInThrottle } from "./sign-in-throttle";
+import { clientIp, createSignInThrottle, type AttemptOutcome } from "./sign-in-throttle";
 
 // In-process state, reset on restart (spec, Risks).
 const throttle = createSignInThrottle();
-
-// Better Auth answers wrong, unknown or malformed credentials with these statuses.
-const CREDENTIAL_FAILURES = new Set(["UNAUTHORIZED", "BAD_REQUEST", "FORBIDDEN"]);
 
 export async function signInAction(
   _previous: SignInState,
@@ -44,26 +41,32 @@ export async function signInAction(
     ip: clientIp(requestHeaders.get("x-forwarded-for"), serverEnv().OPEN_MEMBERS_TRUST_PROXY),
   };
 
-  const decision = throttle.check(subject);
+  const decision = throttle.start(subject);
   if (!decision.allowed) {
     // Never log the email or IP address (spec, domain rule 7).
-    console.warn("auth.throttled", decision.keyType);
+    console.warn("auth.throttled", decision.reason);
     return { status: "error", error: "auth.throttled", email: typedEmail };
   }
 
+  let outcome: AttemptOutcome = "unavailable";
   try {
     // Sets the session cookie through the nextCookies plugin.
     await auth.api.signInEmail({ body: parsed.data, headers: requestHeaders });
+    outcome = "success";
   } catch (error) {
-    if (isAPIError(error) && CREDENTIAL_FAILURES.has(String(error.status))) {
-      throttle.recordFailure(subject);
+    if (
+      isAPIError(error) &&
+      error.body?.code === auth.$ERROR_CODES.INVALID_EMAIL_OR_PASSWORD.code
+    ) {
+      outcome = "invalid_credentials";
       return { status: "error", error: "auth.invalid_credentials", email: typedEmail };
     }
     console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
     return { status: "error", error: "auth.unavailable", email: typedEmail };
+  } finally {
+    decision.finish(outcome);
   }
 
-  throttle.recordSuccess(subject);
   // Sign-in always lands on the Member panel home; there is no return-to URL (Q6).
   redirect("/me");
 }

@@ -9,8 +9,8 @@ import { signInAction } from "../actions";
 import { initialSignInState, signInErrorMessages } from "../schemas";
 
 /**
- * Email and password form. It posts to `signInAction`, so it also works without
- * JavaScript (progressive enhancement). There is deliberately no sign-up or
+ * Email and password form. It can submit to `signInAction` before hydration.
+ * Streamed errors and panel content require JavaScript. There is no sign-up or
  * "forgot password" link: accounts come from the demo seed (spec, Q7).
  */
 export function SignInForm() {

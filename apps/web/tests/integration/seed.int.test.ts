@@ -1,0 +1,194 @@
+// The demo seed contract (sign-in spec). This test exercises the seed itself, so it is
+// the one integration test that uses the demo data instead of builders.
+import { execFile } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { promisify } from "node:util";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { signInAction } from "@/features/auth/actions";
+import { initialSignInState } from "@/features/auth/schemas";
+import { db } from "@/server/db";
+import { findMemberProfile } from "@/server/org-context";
+import {
+  DEMO_ORGANIZATION,
+  DEMO_PEOPLE,
+  readSeedConfig,
+  runDemoSeed,
+  SeedConflictError,
+} from "../../prisma/demo-seed";
+import { buildMemberProfile, buildOrganization } from "./builders/organizations";
+import { buildUser } from "./builders/users";
+import { redirectTarget, testRequest } from "./support/next-request";
+
+const config = { password: "seed-test-password" };
+const [ewa, kuba, operator] = DEMO_PEOPLE;
+const webRoot = path.resolve(import.meta.dirname, "../..");
+const jitiCli = path.join(
+  path.dirname(createRequire(import.meta.url).resolve("jiti/package.json")),
+  "lib/jiti-cli.mjs",
+);
+
+async function emptyDatabase(): Promise<void> {
+  await db.session.deleteMany();
+  await db.memberProfile.deleteMany();
+  await db.account.deleteMany();
+  await db.user.deleteMany();
+  await db.organization.deleteMany();
+}
+
+async function snapshot() {
+  return {
+    organizations: await db.organization.findMany({ orderBy: { slug: "asc" } }),
+    users: await db.user.findMany({ orderBy: { email: "asc" } }),
+    accounts: await db.account.findMany({ orderBy: { id: "asc" } }),
+    profiles: await db.memberProfile.findMany({ orderBy: { membershipNumber: "asc" } }),
+  };
+}
+
+beforeEach(async () => {
+  testRequest.reset();
+  await emptyDatabase();
+});
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("preconditions", () => {
+  it("refuses without the opt-in or without a password", () => {
+    expect(() => readSeedConfig({ OPEN_MEMBERS_DEMO_PASSWORD: "x" })).toThrow("seed.not_allowed");
+    expect(() =>
+      readSeedConfig({ OPEN_MEMBERS_ALLOW_DEMO_SEED: "true", OPEN_MEMBERS_DEMO_PASSWORD: "x" }),
+    ).toThrow("seed.not_allowed");
+    expect(() => readSeedConfig({ OPEN_MEMBERS_ALLOW_DEMO_SEED: "1" })).toThrow("seed.no_password");
+    expect(() =>
+      readSeedConfig({ OPEN_MEMBERS_ALLOW_DEMO_SEED: "1", OPEN_MEMBERS_DEMO_PASSWORD: "" }),
+    ).toThrow("seed.no_password");
+  });
+
+  it("exits non-zero before connecting when the opt-in is missing", async () => {
+    // `npm run db:seed` runs this CLI; the database URL points nowhere on purpose.
+    const result: unknown = await promisify(execFile)(
+      process.execPath,
+      [jitiCli, "prisma/seed.ts"],
+      {
+        cwd: webRoot,
+        env: {
+          ...process.env,
+          DATABASE_URL: "postgresql://nobody:nothing@127.0.0.1:1/none",
+          OPEN_MEMBERS_ALLOW_DEMO_SEED: "",
+          OPEN_MEMBERS_DEMO_PASSWORD: "",
+        },
+      },
+    ).catch((error: unknown) => error);
+
+    expect(result).toMatchObject({ code: 1 });
+    expect((result as { stderr: string }).stderr.trim()).toBe(
+      "seed.not_allowed: set OPEN_MEMBERS_ALLOW_DEMO_SEED=1 to seed a local demo database.",
+    );
+  });
+});
+
+describe("runDemoSeed", () => {
+  it("creates the demo Organization and its three people on an empty database", async () => {
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 3, verified: 0 });
+
+    const { organizations, users, accounts, profiles } = await snapshot();
+    expect(organizations).toMatchObject([DEMO_ORGANIZATION]);
+    expect(users.map((user) => [user.email, user.name])).toEqual(
+      [ewa, kuba, operator]
+        .map((person) => [person.email, `${person.firstName} ${person.lastName}`])
+        .sort(),
+    );
+    expect(accounts).toHaveLength(3);
+    for (const account of accounts) {
+      expect(account).toMatchObject({ providerId: "credential", accountId: account.userId });
+    }
+    expect(profiles.map((profile) => [profile.membershipNumber, profile.role])).toEqual([
+      [1, "member"],
+      [2, "member"],
+      [3, "operator"],
+    ]);
+    expect(profiles.every((profile) => profile.organizationId === organizations[0]?.id)).toBe(true);
+  });
+
+  it("leaves every value, link and password hash unchanged on a rerun", async () => {
+    await runDemoSeed(db, config);
+    const first = await snapshot();
+
+    await expect(runDemoSeed(db, { password: "a-different-password" })).resolves.toEqual({
+      created: 0,
+      verified: 3,
+    });
+
+    expect(await snapshot()).toEqual(first);
+  });
+
+  it("aborts with nothing written when Ewa's email already exists unlinked", async () => {
+    await buildUser({ email: ewa.email, name: `${ewa.firstName} ${ewa.lastName}` });
+
+    const failure = await runDemoSeed(db, config).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(SeedConflictError);
+    expect(failure).toMatchObject({ keyType: "email", message: "seed.conflict: email" });
+    expect(String((failure as Error).message)).not.toContain(ewa.email);
+    expect(await db.organization.count()).toBe(0);
+    expect(await db.user.count()).toBe(1);
+  });
+
+  it("rolls everything back when the third person conflicts", async () => {
+    await buildUser({ email: operator.email });
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: email");
+
+    expect(await db.organization.count()).toBe(0);
+    expect(await db.memberProfile.count()).toBe(0);
+    expect(await db.user.count()).toBe(1);
+  });
+
+  it("aborts when a demo number belongs to someone else", async () => {
+    const organization = await buildOrganization(DEMO_ORGANIZATION);
+    await buildMemberProfile(organization.id, { membershipNumber: 2, userId: null });
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: number");
+    expect(await db.user.count()).toBe(0);
+  });
+
+  it("aborts instead of changing a demo person's role", async () => {
+    await runDemoSeed(db, config);
+    await db.memberProfile.updateMany({ where: { membershipNumber: 3 }, data: { role: "member" } });
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: number");
+    expect(await db.memberProfile.count({ where: { role: "operator" } })).toBe(0);
+  });
+
+  it("aborts when the slug belongs to an Organization with another name", async () => {
+    await buildOrganization({ slug: DEMO_ORGANIZATION.slug, name: "Inny Klub" });
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: slug");
+    expect(await db.user.count()).toBe(0);
+  });
+});
+
+describe("seeded accounts", () => {
+  it("let Ewa and the Operator sign in, and the Operator holds the operator role", async () => {
+    await runDemoSeed(db, config);
+    const organization = await db.organization.findUniqueOrThrow({
+      where: { slug: DEMO_ORGANIZATION.slug },
+    });
+
+    for (const person of [ewa, operator]) {
+      testRequest.reset();
+      const form = new FormData();
+      form.set("email", person.email);
+      form.set("password", config.password);
+
+      await expect(redirectTarget(signInAction(initialSignInState, form))).resolves.toBe("/me");
+
+      const user = await db.user.findUniqueOrThrow({ where: { email: person.email } });
+      await expect(findMemberProfile(organization.id, user.id)).resolves.toMatchObject({
+        role: person.role,
+      });
+    }
+  });
+});

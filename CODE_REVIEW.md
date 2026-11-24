@@ -46,7 +46,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - `CHECK` constraints that Prisma cannot model (for example `amount_grosze > 0`) are added to the migration SQL by hand.
 - Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.
 - Multi-row writes use `db.$transaction(...)`. Concurrent edits are guarded with a `version` column.
-- The Prisma client is imported only in `src/server/db.ts`.
+- The Prisma client is imported only in `src/server/db.ts`, and in the demo seed runner `prisma/seed.ts`, which runs outside Next.js.
 
 ### Next.js 16.4 specifics
 

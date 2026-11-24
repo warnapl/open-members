@@ -52,6 +52,8 @@ The spec's Delta has only ADDED requirements, so no characterization steps are n
 
 ## Progress
 
+PR: #34
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Decisions and data
@@ -73,5 +75,5 @@ The spec's Delta has only ADDED requirements, so no characterization steps are n
 
 ### Phase 4: Seed and archive
 
-- [ ] 4.1 Add the demo seed and the local demo setup
-- [ ] 4.2 Archive the Delta and run manual QA
+- [x] 4.1 Add the demo seed and the local demo setup — ed07e815
+- [x] 4.2 Archive the Delta and run manual QA — a9816e40

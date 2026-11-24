@@ -41,6 +41,7 @@ A task is done when `npm run check` and `npm run build` pass, `npm run test:inte
 - Carry the task through to done. Do not stop to announce the next step, offer to continue, or list choices that do not block the work.
 - Stop and ask when the work needs a scope or product decision that the brief and an approved spec do not settle, or an architecture or stack decision (including a new dependency). Present it in chat and wait for approval before creating files.
 - Other agents work in parallel worktrees on this machine. They share the one PostgreSQL container and its volume (Compose project `open-members`). Stop the dev servers and background jobs you started. Never stop or reset a container or process you did not start.
+- Never read `.env`. A `PreToolUse` hook blocks it for Claude Code and Codex; if a read is denied, ask the user for the non-secret value you need instead of working around it. See [docs/agent-hooks.md](docs/agent-hooks.md) and [docs/security-notes.md](docs/security-notes.md).
 
 ## Subagents
 

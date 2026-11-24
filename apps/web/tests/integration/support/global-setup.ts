@@ -28,9 +28,11 @@ async function startPostgres(): Promise<StartedPostgreSqlContainer> {
       .withPassword("openmembers-test-password")
       .start();
   } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
-      "Integration tests need a running Docker daemon (Docker Desktop on Windows and macOS). " +
-        "Start Docker and run `npm run test:integration` again.",
+      `Could not start ${POSTGRES_IMAGE} with Testcontainers: ${reason}\n` +
+        "Integration tests need a running Docker daemon (Docker Desktop on Windows and macOS) " +
+        "and access to the image registry.",
       { cause: error },
     );
   }

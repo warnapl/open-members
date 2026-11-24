@@ -64,3 +64,8 @@ export async function buildMember(
   });
   return { ...account, profile };
 }
+
+/** Inserts the Organization that `OPEN_MEMBERS_ORG_SLUG` names for this test run. */
+export async function buildConfiguredOrganization(): Promise<OrganizationRow> {
+  return buildOrganization({ slug: process.env.OPEN_MEMBERS_ORG_SLUG, name: "Klub Testowy" });
+}

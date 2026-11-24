@@ -5,9 +5,30 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: z.url(),
+  // The one Organization this deployment serves (MVP). Never falls back to "any organization".
+  OPEN_MEMBERS_ORG_SLUG: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "OPEN_MEMBERS_ORG_SLUG must be a lowercase kebab-case slug"),
+  // "1" only behind a reverse proxy that overwrites x-forwarded-for. Off by default.
+  OPEN_MEMBERS_TRUST_PROXY: z
+    .enum(["0", "1"], { message: 'OPEN_MEMBERS_TRUST_PROXY must be "0" or "1"' })
+    .default("0")
+    .transform((value) => value === "1"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/** Parses server configuration, listing every problem by variable name (never by value). */
+export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
+  const result = serverEnvSchema.safeParse(source);
+  if (!result.success) {
+    const problems = result.error.issues.map(
+      (issue) => `${issue.path.join(".")}: ${issue.message}`,
+    );
+    throw new Error(`Invalid server environment. See .env.example.\n${problems.join("\n")}`);
+  }
+  return result.data;
+}
 
 let cached: ServerEnv | undefined;
 
@@ -16,15 +37,6 @@ let cached: ServerEnv | undefined;
  * building the app does not require production secrets.
  */
 export function serverEnv(): ServerEnv {
-  if (!cached) {
-    const result = serverEnvSchema.safeParse(process.env);
-    if (!result.success) {
-      const problems = result.error.issues.map(
-        (issue) => `${issue.path.join(".")}: ${issue.message}`,
-      );
-      throw new Error(`Invalid server environment. See .env.example.\n${problems.join("\n")}`);
-    }
-    cached = result.data;
-  }
+  cached ??= parseServerEnv(process.env);
   return cached;
 }

@@ -102,7 +102,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 
 ## Assumptions and verification
 
-- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: the route handler and configuration load, and public sign-up is rejected. Database-backed sign-in is **not yet verified**. It will be verified by the sign-in story's integration test.
+- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: database-backed sign-in and sign-out through the server API, with the session cookie set and cleared by `nextCookies`, are verified by `apps/web/tests/integration/sign-in.int.test.ts` (2026-11-24, #11). The HTTP route handler is removed (see the auth amendments above).
 - `postgres:18` image layout (volume at `/var/lib/postgresql`): confirmed with `postgres:18.7` on 2026-11-23.
 - Testcontainers 12.2 (`@testcontainers/postgresql`, pinned exactly) with `postgres:18.7` and Vitest 5: starts the container, applies the committed migrations with `prisma migrate deploy`, and gives each test file its own database copied from a migrated template. Confirmed locally (Docker Desktop on Windows) on 2026-11-24.
 - Stack Overflow 2026 figures come from a secondary source (Visual Studio Magazine).

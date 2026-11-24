@@ -16,10 +16,15 @@ Review in this order. A finding higher on the list outweighs any number of findi
 
 ### Authorization and organisation scoping (`apps/web`)
 
-- Every page, Server Action and route handler calls a guard from `src/server/guards.ts` (`requireMember()` / `requireOperator()`). The only exceptions are the public routes `/`, `/healthz` and `/sign-in`, and the session-only `/no-membership` (`requireSession()`). A new public route is a **blocker** unless the PR justifies it.
-- Every Server Action is built with `memberAction(schema, handler)` or `operatorAction(schema, handler)`, except the two hand-written `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. A new route under `src/app/api/auth` is a **blocker**: the Better Auth HTTP surface is closed. Every `actions.ts` starts with `"use server"`.
+- Every page and route handler calls a guard from `src/server/guards.ts` (`requireMember()` / `requireOperator()`). The only exceptions are the public routes `/`, `/healthz` and `/sign-in`, and the session-only `/no-membership` (`requireNoMembership()`). A new public route is a **blocker** unless the PR justifies it.
+- A page calls its guard before it reads any protected data. The static check proves the call exists, not its order.
+- Every Server Action is built with `memberAction(name, schema, handler)` or `operatorAction(name, schema, handler)` from `src/server/action-wrappers.ts`, with the export name as the string literal. The only exceptions are the two hand-written `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. A new route under `src/app/api/auth` is a **blocker**: the Better Auth HTTP surface is closed. Every `actions.ts` starts with `"use server"`, and `"use server"` appears nowhere else.
+- A new `memberAction` needs an entry in `memberActionAllowList` (`src/server/enforcement.ts`) naming the story that approved it. An Operator operation wrapped in `memberAction` is a **blocker**.
 - Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**.
-- A record from another organisation returns `notFound()`, never a 403 or an error that reveals it exists. A member calling an Operator action gets `{ ok: false, error: "auth.forbidden" }`.
+- Lookups use `(ctx.organizationId, id)`. No action schema declares `organizationId` or another Organization selector.
+- A page answers a record from another organisation with `notFound()`. An action answers it with `{ ok: false, error: "<area>.not_found" }`, the same result as for a missing id, and never calls `notFound()`. Neither answer is a 403 or an error that reveals the record exists.
+- Pages redirect: an anonymous visitor goes to `/sign-in`, an account without a profile to `/no-membership`, and a member opening an Operator page to `/me`. Actions never redirect a refusal. They return `{ ok: false, error: "auth.unauthenticated" }` without a session or profile, and `{ ok: false, error: "auth.forbidden" }` to a member calling an Operator action.
+- Every new Operator action **and** query is registered in `apps/web/tests/integration/authorization/operator-registry.ts`. The matrix test catches a missing action. A missing query passes silently, so check it here.
 - Member panel routes (`/me/...`) never take an entity ID in the URL.
 - Hiding a button in the UI or redirecting in `proxy.ts` is not authorization. Look for the server-side check.
 - Queries return DTOs with only the fields the UI needs. Raw transfer titles must not reach a member.
@@ -36,7 +41,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 
 - Server Action input, route handler bodies, search params, dynamic params, CSV rows and environment variables are parsed with Zod 4, never cast with `as`.
 - Only `src/server/env.ts` reads server secrets.
-- Form errors come back as typed results (`{ ok: false, fieldErrors }`). They are not thrown.
+- Form errors come back as typed results (`{ ok: false, formErrors, fieldErrors }`). They are not thrown.
 
 ### Database and migrations (`apps/web/prisma`)
 
@@ -67,7 +72,8 @@ Review in this order. A finding higher on the list outweighs any number of findi
 ### Tests
 
 - Every dues rule has table-driven unit tests next to it (`<subject>.test.ts`).
-- Board pages and actions have authorization-matrix coverage: a member is refused and an anonymous user is redirected to sign-in. This applies once integration tests exist.
+- Operator pages and actions have authorization-matrix coverage. A member is refused and an anonymous user is sent to sign-in for pages, or gets `auth.unauthenticated` for actions. Every Operator action and query is in the registry, so the matrix also proves that the Operator of one Organization never reads or changes another's data.
+- `src/server/enforcement.test.ts` stays green. Never weaken the checks to make a new file pass. Fix the file, or extend the allow-lists with a reason.
 - Test names describe behaviour, and test data is synthetic.
 
 ### Conventions

@@ -34,7 +34,7 @@ flowchart TB
 
 ## Request flow (settling a transfer)
 
-1. An Operator submits the settlement form. The Server Action `settleTransferAction` is created with `operatorAction(schema, handler)`.
+1. An Operator submits the settlement form. The Server Action `settleTransferAction` is created with `operatorAction("settleTransferAction", schema, handler)`.
 2. The wrapper loads the session and the `OrgContext`, checks the `operator` role, and parses the input with Zod.
 3. The feature handler loads the transfer, the members involved, the rates and existing allocations, all filtered by `organizationId`.
 4. The core settles the transfer: it validates the allocations (full amount, same organisation, valid years) and returns the new allocations and a `TransferSettled` event, or an error code.

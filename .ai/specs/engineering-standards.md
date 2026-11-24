@@ -61,7 +61,7 @@ docs/                           architecture, ADRs, hosting options
 | Error codes              | `area.reason`, reason in snake_case                              | `settlement.sum_mismatch`                         |
 | Unit tests               | `<subject>.test.ts` next to the subject                          | `dues-ledger.test.ts`                             |
 | Integration tests        | `<subject>.int.test.ts`                                          | `settle-transfer.int.test.ts`                     |
-| E2E tests                | `<journey>.spec.ts`                                              | `board-settles-import.spec.ts`                    |
+| E2E tests                | `<journey>.spec.ts`                                              | `operator-settles-import.spec.ts`                 |
 | Prisma models and fields | PascalCase singular models, camelCase fields                     | `model MemberProfile`, `organizationId`           |
 | Tables and columns       | snake_case, plural tables, via `@@map` and `@map`                | `member_profiles.organization_id`                 |
 | Money fields             | suffix `Grosze` in code, `_grosze` in SQL                        | `amountGrosze`, `amount_grosze`                   |
@@ -78,18 +78,19 @@ URLs are lowercase kebab-case. Route groups separate the panels without changing
 src/app/
   page.tsx                                         /             starter page (system status)
   healthz/route.ts                                 /healthz      health check, no auth
-  api/auth/[...all]/route.ts                       /api/auth/*   Better Auth handler
-  (auth)/sign-in/page.tsx                          /sign-in                  (story spec)
-  (member)/me/page.tsx                             /me           member card (story spec)
+  (auth)/sign-in/page.tsx                          /sign-in      sign-in form, public
+  (auth)/no-membership/page.tsx                    /no-membership  account without a member profile, session only
+  (member)/me/page.tsx                             /me           Member panel home
   (member)/me/payments/page.tsx                    /me/payments              (story spec)
-  (board)/board/members/page.tsx                   /board/members            (story spec)
-  (board)/board/members/[memberId]/page.tsx                                  (story spec)
-  (board)/board/transfers/page.tsx                 transfer register         (story spec)
-  (board)/board/transfers/new/page.tsx                                       (story spec)
-  (board)/board/transfers/import/page.tsx          CSV import                (story spec)
-  (board)/board/transfers/[transferId]/edit/page.tsx                         (story spec)
-  (board)/board/transfers/[transferId]/settle/page.tsx                       (story spec)
-  (board)/board/rates/page.tsx                                               (story spec)
+  (operator)/operator/page.tsx                     /operator     Operator panel home
+  (operator)/operator/members/page.tsx             /operator/members         (story spec)
+  (operator)/operator/members/[memberId]/page.tsx                            (story spec)
+  (operator)/operator/transfers/page.tsx           transfer register         (story spec)
+  (operator)/operator/transfers/new/page.tsx                                 (story spec)
+  (operator)/operator/transfers/import/page.tsx    CSV import                (story spec)
+  (operator)/operator/transfers/[transferId]/edit/page.tsx                   (story spec)
+  (operator)/operator/transfers/[transferId]/settle/page.tsx                 (story spec)
+  (operator)/operator/rates/page.tsx                                         (story spec)
 ```
 
 - **The member panel never takes an ID in the URL.** It always shows the signed-in member's own data, so nobody can read someone else's data by editing a URL.
@@ -141,13 +142,16 @@ A piece of code belongs in the core only if all three answers are yes:
 ## Server-side role and ownership checks
 
 - **Authentication:** Better Auth sessions in HTTP-only cookies, configured in `src/server/auth.ts`.
-  - Email and password sign-in only, and **public sign-up is disabled**: accounts are created by the board or the demo seed.
+  - Email and password sign-in only, and **public sign-up is disabled**. In the MVP, accounts come only from the demo seed; Operator provisioning is parked under #10.
+  - **Better Auth is used only through its server API** (`auth.api.*`) from our own code. Its HTTP router is not mounted, so no Better Auth endpoint is reachable over HTTP. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
+  - Sessions are created and ended only by `signInAction` and `signOutAction` in `src/features/auth/actions.ts`.
   - Better Auth telemetry is off.
-- **Roles are per organisation.** `member` and `board`, added with the organisation story. A board member is also a member and keeps their own `/me` panel.
-- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireMember()` and `requireBoard()`.
-  - Each returns an `OrgContext` (`organizationId`, `userId`, `memberId`, `role`) loaded fresh for each request, so a role change applies immediately.
-- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz`, `/sign-in` and `/api/auth/*`.
-- **Server Actions are public POST endpoints.** Build each one with `memberAction(schema, handler)` or `boardAction(schema, handler)`.
+- **Roles are per organisation.** `member` and `operator` (the `OrgRole` enum on `MemberProfile`; our own tables, not the Better Auth organization plugin). An Operator is also a Member and keeps their own `/me` panel.
+- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `requireMember()` and `requireOperator()`.
+  - `requireMember()` and `requireOperator()` return an `OrgContext` (`organizationId`, `userId`, `memberId`, `role`) loaded fresh for each request, so a role change applies immediately.
+- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/no-membership` is session-only: it calls `requireSession()` and needs no member profile.
+- **Server Actions are public POST endpoints.** Build each one with `memberAction(schema, handler)` or `operatorAction(schema, handler)`.
+  - The only exceptions are `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. They are hand-written, and the enforcement test allow-lists exactly these two exports. There is no general public wrapper.
   - The wrapper authenticates, authorizes, parses the input with Zod, and tags the action.
   - A test imports every `actions.ts` and fails if an export was not built by a wrapper.
 - `proxy.ts`, if added, does optimistic redirects only. It is never relied on for security.
@@ -155,10 +159,10 @@ A piece of code belongs in the core only if all three answers are yes:
   - Every data function takes `OrgContext` first and filters by `ctx.organizationId`.
   - Member queries also filter by `ctx.memberId`.
   - A record from another organisation returns `notFound()`, which does not reveal that it exists.
-  - A member opening a board page is redirected to `/me`.
-  - A member calling a board action gets `{ ok: false, error: "auth.forbidden" }`.
+  - A member opening an Operator page is redirected to `/me`.
+  - A member calling an Operator action gets `{ ok: false, error: "auth.forbidden" }`.
   - `forbidden()` is experimental in Next.js 16.4 and is not used.
-- **DTOs, not rows.** Queries return only the fields the UI needs. Raw transfer titles are visible to the board only. A member sees only the amount allocated to their own dues.
+- **DTOs, not rows.** Queries return only the fields the UI needs. Raw transfer titles are visible to Operators only. A member sees only the amount allocated to their own dues.
 - **The database enforces organisation consistency too.** Child tables reference parents through composite foreign keys that include `organization_id`.
 
 ## Input validation
@@ -180,7 +184,7 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 ## Data and migrations
 
 - **Prisma 7.10 is pinned.** Never install `prisma` without an exact version: its npm `latest` tag points to a release candidate.
-- **The Prisma client is generated** to `apps/web/src/generated/prisma` by `postinstall` and `npm run db:generate`. Import it as `@/generated/prisma/client`, and only from `src/server/db.ts`.
+- **The Prisma client is generated** to `apps/web/src/generated/prisma` by `postinstall` and `npm run db:generate`. Import it as `@/generated/prisma/client`, and only from `src/server/db.ts`. The one exception is the demo seed runner `apps/web/prisma/seed.ts`, which runs outside Next.js (like `prisma.config.ts`).
 - **Primary keys:**
   - Domain tables use UUID v7 (`@id @default(uuid(7)) @db.Uuid`), and human-facing numbers get their own column.
   - Auth tables follow Better Auth's schema, with text IDs generated by Better Auth.
@@ -208,10 +212,10 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 | Unit (core) | `packages/core/src/**/*.test.ts`, next to the code | Vitest                                  | Every dues rule, as table-driven tests; the two-organisation rejection test                                                                               |
 | Unit (app)  | `apps/web/src/**/*.test.ts`                        | Vitest                                  | Pure helpers: CSV row mapping, error-code messages                                                                                                        |
 | Integration | `apps/web/tests/integration/**/*.int.test.ts`      | Vitest + Testcontainers (PostgreSQL 18) | Feature handlers against a real database; authorization matrix; migrations on an empty database; composite foreign keys rejecting cross-organisation data |
-| E2E         | `apps/web/e2e/**/*.spec.ts`                        | Playwright                              | Smoke journeys: member sees card; board imports CSV and settles; member sees updated history                                                              |
+| E2E         | `apps/web/e2e/**/*.spec.ts`                        | Playwright                              | Smoke journeys: member sees card; Operator imports CSV and settles; member sees updated history                                                           |
 
 - Name tests by behaviour, for example `it("covers the oldest unpaid year first")`.
-- **Authorization matrix:** for every board page and action, a member is refused and an anonymous user is sent to sign-in.
+- **Authorization matrix:** for every Operator page and action, a member is refused and an anonymous user is sent to sign-in.
 - Tests build data with small builder functions. Only E2E tests use the demo seed.
 - **Fixtures and sample CSV files are synthetic.** Never use real member data.
 - Coverage target: at least 90% branch coverage on core settlement and ledger code.

@@ -16,15 +16,16 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false) @map("email_verified")
-  image         String?
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  sessions      Session[]
-  accounts      Account[]
+  id             String          @id
+  name           String
+  email          String          @unique
+  emailVerified  Boolean         @default(false) @map("email_verified")
+  image          String?
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions       Session[]
+  accounts       Account[]
+  memberProfiles MemberProfile[]
 
   @@map("users")
 }
@@ -74,4 +75,52 @@ model Verification {
 
   @@index([identifier])
   @@map("verifications")
+}
+
+// ---------------------------------------------------------------------------
+// Organizations and membership (sign-in story #11, task #12). An account (User) is
+// separate from membership: a MemberProfile belongs to exactly one Organization and holds
+// the role there. Our own tables, not the Better Auth organization plugin (ADR-0001).
+// CHECK constraints are hand-written in the add_organization_membership migration.
+// ---------------------------------------------------------------------------
+
+enum OrgRole {
+  member
+  operator
+
+  @@map("org_role")
+}
+
+model Organization {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  slug      String          @unique
+  name      String
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members   MemberProfile[]
+
+  @@map("organizations")
+}
+
+model MemberProfile {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  // Better Auth text id. Null means a member without an account; no session can use it.
+  userId           String?      @map("user_id")
+  user             User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role             OrgRole      @default(member)
+  // Positive, no upper bound (spec Q12). Shown padded to at least four digits.
+  membershipNumber Int          @map("membership_number")
+  firstName        String       @map("first_name")
+  lastName         String       @map("last_name")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Target for later composite foreign keys that include organization_id.
+  @@unique([organizationId, id])
+  @@unique([organizationId, membershipNumber])
+  // One profile per account per Organization.
+  @@unique([organizationId, userId])
+  @@map("member_profiles")
 }

@@ -25,3 +25,6 @@ databaseUrl.pathname = `/${databaseName}`;
 process.env.DATABASE_URL = databaseUrl.toString();
 process.env.BETTER_AUTH_SECRET = "integration-test-secret-not-used-anywhere-else-0123456789";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";
+// The configured Organization's slug; `buildConfiguredOrganization()` creates its row.
+process.env.OPEN_MEMBERS_ORG_SLUG = "klub-testowy";
+process.env.OPEN_MEMBERS_TRUST_PROXY = "0";

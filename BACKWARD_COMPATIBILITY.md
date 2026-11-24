@@ -25,18 +25,19 @@ Self-hosters run `npm run db:migrate:deploy` against databases that hold real da
 
 **Where:** `.env.example`, `apps/web/src/server/env.ts`
 
-Current variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the `POSTGRES_*` variables used by Docker Compose.
+Current variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OPEN_MEMBERS_ORG_SLUG` (required), `OPEN_MEMBERS_TRUST_PROXY` (optional), and the `POSTGRES_*` variables used by Docker Compose. `OPEN_MEMBERS_ALLOW_DEMO_SEED` and `OPEN_MEMBERS_DEMO_PASSWORD` are read only by the demo seed and are never set on a deployment.
 
 - **Breaking:** renaming or removing a variable, making an optional one required, or changing its format or meaning.
 - **Required path:** read the old name as a fallback for at least one release, and log a deprecation warning that names the variable but never its value. Update `.env.example`, and add an upgrade note for self-hosters.
 
 ### 3. HTTP endpoints
 
-| Route                                            | Contract                                                                                                                                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /healthz`                                   | Unauthenticated. Returns `200` with `{ "status": "ok", "database": "ok" }` when healthy, or `503` with `"status": "degraded"`. Hosting probes and the CI smoke test rely on it. |
-| `/api/auth/*`                                    | Better Auth handler. The paths and cookie behaviour are Better Auth's.                                                                                                          |
-| Page URLs (`/`, `/sign-in`, `/me`, `/board/...`) | Members bookmark them and organisations link to them.                                                                                                                           |
+| Route                                                                 | Contract                                                                                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /healthz`                                                        | Unauthenticated. Returns `200` with `{ "status": "ok", "database": "ok" }` when healthy, or `503` with `"status": "degraded"`. Hosting probes and the CI smoke test rely on it. |
+| Page URLs (`/`, `/sign-in`, `/no-membership`, `/me`, `/operator/...`) | Members bookmark them and organisations link to them.                                                                                                                           |
+
+There is no `/api/auth/*` route. Better Auth's HTTP handler was removed by the sign-in story (#11, spec decision Q10), and sign-in and sign-out happen only through Server Actions. The session cookie's name and behaviour are Better Auth's.
 
 - **Breaking:** changing the `/healthz` path, status codes or existing JSON fields; renaming or removing a page URL; changing a future `api/v1/` route or response shape.
 - **Required path:** you may add JSON fields to `/healthz`. Do not rename or remove existing ones. A moved page keeps a redirect from the old URL. A versioned API change goes in a new version (`api/v2/`).
@@ -61,7 +62,7 @@ The app maps them to Polish messages, and tests assert them.
 
 ### 6. Local development and self-hosting tooling
 
-**Where:** root `package.json` scripts (`dev`, `build`, `check`, `db:up`, `db:migrate`, `db:migrate:deploy`, `env:init`), `compose.yaml` (service `postgres`), and the standalone server output (`apps/web/.next/standalone/apps/web/server.js`)
+**Where:** root `package.json` scripts (`dev`, `build`, `check`, `test:integration`, `db:up`, `db:migrate`, `db:migrate:deploy`, `db:seed`, `env:init`), `compose.yaml` (service `postgres`), and the standalone server output (`apps/web/.next/standalone/apps/web/server.js`)
 
 The README, CONTRIBUTING, CI and hosting docs rely on these.
 

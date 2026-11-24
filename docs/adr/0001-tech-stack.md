@@ -20,23 +20,23 @@ Two stacks were compared: ASP.NET Core 10 (Razor Pages, Identity, EF Core) and T
 
 We use **TypeScript on Node.js**, managed with **npm workspaces**.
 
-| Concern                    | Choice                                                                                                               | Version (verified 2026-11-23)                   |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Runtime                    | Node.js LTS                                                                                                          | 26 in CI and Docker; >= 24.12 supported locally |
-| Language                   | TypeScript                                                                                                           | **6.0.x** (not 7, see below)                    |
-| App framework              | Next.js App Router, React Server Components, Server Actions                                                          | 16.4 / React 19.3                               |
-| Auth                       | Better Auth: email and password, organization plugin for per-organisation roles                                      | 1.7.x                                           |
-| Database                   | PostgreSQL                                                                                                           | 18                                              |
-| ORM and migrations         | Prisma ORM with `@prisma/adapter-pg`, Prisma Migrate                                                                 | **7.10.x** (not 8, see below)                   |
-| Validation                 | Zod at every input boundary; plain TypeScript invariants in the core                                                 | 4.x                                             |
-| CSV                        | `csv-parse`                                                                                                          | 7.x                                             |
-| Unit and integration tests | Vitest (projects), Testcontainers for PostgreSQL                                                                     | 5.x / 12.x                                      |
-| E2E tests                  | Playwright                                                                                                           | 1.65                                            |
-| Lint and format            | ESLint with `eslint-config-next` and type-aware `typescript-eslint`; Prettier                                        | 9.39 / 8.x / 3.x                                |
-| UI                         | Tailwind CSS, shadcn/ui components                                                                                   | 4.x                                             |
-| UI text                    | next-intl, Polish first                                                                                              | 4.x                                             |
-| CI                         | GitHub Actions, actions pinned to commit SHAs                                                                        |                                                 |
-| Distribution               | Docker image from Next.js `output: "standalone"`, amd64 and arm64, published to GHCR; `compose.yaml` with PostgreSQL |                                                 |
+| Concern                    | Choice                                                                                                                  | Version (verified 2026-11-23)                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Runtime                    | Node.js LTS                                                                                                             | 26 in CI and Docker; >= 24.12 supported locally |
+| Language                   | TypeScript                                                                                                              | **6.0.x** (not 7, see below)                    |
+| App framework              | Next.js App Router, React Server Components, Server Actions                                                             | 16.4 / React 19.3                               |
+| Auth                       | Better Auth: email and password, through its server API only (no HTTP route); our own tables for per-organisation roles | 1.7.x                                           |
+| Database                   | PostgreSQL                                                                                                              | 18                                              |
+| ORM and migrations         | Prisma ORM with `@prisma/adapter-pg`, Prisma Migrate                                                                    | **7.10.x** (not 8, see below)                   |
+| Validation                 | Zod at every input boundary; plain TypeScript invariants in the core                                                    | 4.x                                             |
+| CSV                        | `csv-parse`                                                                                                             | 7.x                                             |
+| Unit and integration tests | Vitest (projects), Testcontainers for PostgreSQL                                                                        | 5.x / 12.x                                      |
+| E2E tests                  | Playwright                                                                                                              | 1.65                                            |
+| Lint and format            | ESLint with `eslint-config-next` and type-aware `typescript-eslint`; Prettier                                           | 9.39 / 8.x / 3.x                                |
+| UI                         | Tailwind CSS, shadcn/ui components                                                                                      | 4.x                                             |
+| UI text                    | next-intl, Polish first                                                                                                 | 4.x                                             |
+| CI                         | GitHub Actions, actions pinned to commit SHAs                                                                           |                                                 |
+| Distribution               | Docker image from Next.js `output: "standalone"`, amd64 and arm64, published to GHCR; `compose.yaml` with PostgreSQL    |                                                 |
 
 **Pins held back on purpose:**
 
@@ -74,13 +74,18 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **Status colours** are `success` and `attention` tokens, with `destructive` for errors and `muted-foreground` for muted text. Their values were proposed in #30 for confirmation in review.
 - **Copied components may be edited.** `label` and `field` dropped `"use client"` so form errors render without JavaScript, and `field` keeps only the parts a form needs.
 
+**Auth amendments (2026-11-23, sign-in story #11, approved by the owner; [spec](../../.ai/specs/2026-11-23-access-sign-in.md#-resolved-decisions-owner-2026-11-23)):**
+
+- **No Better Auth organization plugin (Q2).** Organizations, member profiles and the per-organisation role (`member` or `operator`) are our own `Organization` and `MemberProfile` tables. They follow the standards: UUID v7 keys and composite `organization_id` foreign keys, which the plugin's schema does not.
+- **No Better Auth HTTP route (Q10).** The `/api/auth/[...all]` catch-all is removed. Our code calls Better Auth only through its server API (`auth.api.*`), from the two Server Actions `signInAction` and `signOutAction`. That closes the account-changing endpoints (user update, email change, account deletion), which the read-only profile forbids. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
+
 ## Consequences
 
 **Positive**
 
 - One language and type system from the database to the UI. A future HTTP API and mobile app can share Zod schemas and types.
 - The largest contributor pool and the widest choice of hosting.
-- Better Auth's organization plugin already models "one account, different roles in several organisations", which the SaaS stage needs.
+- Our own `Organization` and `MemberProfile` tables model "one account, different roles in several organisations", which the SaaS stage needs, with UUID v7 keys and composite `organization_id` foreign keys.
 
 **Negative, accepted**
 
@@ -97,7 +102,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 
 ## Assumptions and verification
 
-- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: the route handler and configuration load, and public sign-up is rejected. Database-backed sign-in is **not yet verified**. It will be verified by the sign-in story's integration test.
+- Better Auth 1.7 with Prisma 7.10 and PostgreSQL 18: database-backed sign-in and sign-out through the server API, with the session cookie set and cleared by `nextCookies`, are verified by `apps/web/tests/integration/sign-in.int.test.ts` (2026-11-24, #11). The HTTP route handler is removed (see the auth amendments above).
 - `postgres:18` image layout (volume at `/var/lib/postgresql`): confirmed with `postgres:18.7` on 2026-11-23.
 - Testcontainers 12.2 (`@testcontainers/postgresql`, pinned exactly) with `postgres:18.7` and Vitest 5: starts the container, applies the committed migrations with `prisma migrate deploy`, and gives each test file its own database copied from a migrated template. Confirmed locally (Docker Desktop on Windows) on 2026-11-24.
 - Stack Overflow 2026 figures come from a secondary source (Visual Studio Magazine).

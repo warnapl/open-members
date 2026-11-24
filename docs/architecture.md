@@ -6,7 +6,7 @@ Open Members is a **ready-to-run web app** with a **pure domain core**. Paid opt
 flowchart TB
   subgraph OSS["Open source: AGPL-3.0, this repository"]
     direction TB
-    WEB["apps/web: Next.js app<br/>/me member panel · /board board panel<br/>Better Auth · org context · CSV import"]
+    WEB["apps/web: Next.js app<br/>/me Member panel · /operator Operator panel<br/>Better Auth · org context · CSV import"]
     SRV["apps/web/src/server<br/>Data Access Layer · Prisma + PostgreSQL · migrations"]
     CORE["packages/core: @open-members/core<br/>Member · Transfer + Allocation · RateSchedule<br/>DuesLedger · AllocationSuggester · RateCorrectionPolicy<br/>no I/O · no dependencies"]
     DIST["Distribution<br/>Docker image (GHCR) · compose.yaml · demo data · docs"]
@@ -34,8 +34,8 @@ flowchart TB
 
 ## Request flow (settling a transfer)
 
-1. A board member submits the settlement form. The Server Action `settleTransferAction` is created with `boardAction(schema, handler)`.
-2. The wrapper loads the session and the `OrgContext`, checks the `board` role, and parses the input with Zod.
+1. An Operator submits the settlement form. The Server Action `settleTransferAction` is created with `operatorAction(schema, handler)`.
+2. The wrapper loads the session and the `OrgContext`, checks the `operator` role, and parses the input with Zod.
 3. The feature handler loads the transfer, the members involved, the rates and existing allocations, all filtered by `organizationId`.
 4. The core settles the transfer: it validates the allocations (full amount, same organisation, valid years) and returns the new allocations and a `TransferSettled` event, or an error code.
 5. The handler saves the allocations in one transaction, with an optimistic version check on the transfer.

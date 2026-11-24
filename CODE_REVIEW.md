@@ -16,10 +16,10 @@ Review in this order. A finding higher on the list outweighs any number of findi
 
 ### Authorization and organisation scoping (`apps/web`)
 
-- Every page, Server Action and route handler calls a guard from `src/server/guards.ts` (`requireMember()` / `requireBoard()`). The only exceptions are the public routes `/`, `/healthz`, `/sign-in` and `/api/auth/*`. A new public route is a **blocker** unless the PR justifies it.
-- Every Server Action is built with `memberAction(schema, handler)` or `boardAction(schema, handler)`. Every `actions.ts` starts with `"use server"`.
+- Every page, Server Action and route handler calls a guard from `src/server/guards.ts` (`requireMember()` / `requireOperator()`). The only exceptions are the public routes `/`, `/healthz` and `/sign-in`, and the session-only `/no-membership` (`requireSession()`). A new public route is a **blocker** unless the PR justifies it.
+- Every Server Action is built with `memberAction(schema, handler)` or `operatorAction(schema, handler)`, except the two hand-written `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. A new route under `src/app/api/auth` is a **blocker**: the Better Auth HTTP surface is closed. Every `actions.ts` starts with `"use server"`.
 - Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**.
-- A record from another organisation returns `notFound()`, never a 403 or an error that reveals it exists. A member calling a board action gets `{ ok: false, error: "auth.forbidden" }`.
+- A record from another organisation returns `notFound()`, never a 403 or an error that reveals it exists. A member calling an Operator action gets `{ ok: false, error: "auth.forbidden" }`.
 - Member panel routes (`/me/...`) never take an entity ID in the URL.
 - Hiding a button in the UI or redirecting in `proxy.ts` is not authorization. Look for the server-side check.
 - Queries return DTOs with only the fields the UI needs. Raw transfer titles must not reach a member.
@@ -46,7 +46,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - `CHECK` constraints that Prisma cannot model (for example `amount_grosze > 0`) are added to the migration SQL by hand.
 - Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.
 - Multi-row writes use `db.$transaction(...)`. Concurrent edits are guarded with a `version` column.
-- The Prisma client is imported only in `src/server/db.ts`.
+- The Prisma client is imported only in `src/server/db.ts`, and in the demo seed runner `prisma/seed.ts`, which runs outside Next.js.
 
 ### Next.js 16.4 specifics
 

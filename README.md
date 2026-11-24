@@ -27,6 +27,21 @@ npm run dev
 
 The starter page shows "Baza danych: połączona" (database connected) when everything works. `http://localhost:3000/healthz` returns `{"status":"ok","database":"ok"}`.
 
+An `.env` created before the sign-in story lacks `OPEN_MEMBERS_ORG_SLUG`. Add `OPEN_MEMBERS_ORG_SLUG=klub-gumowej-kaczki` from `.env.example`, or the app stops with "Invalid server environment".
+
+### Local demo: sign in
+
+There is no public sign-up. Accounts come from a demo seed, which is **off by default** and is only for a local database:
+
+1. In your `.env`, set `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and choose a password in `OPEN_MEMBERS_DEMO_PASSWORD`. Never set either on a deployment.
+2. Run `npm run db:seed`. It creates the Organization "Klub Gumowej Kaczki" (`klub-gumowej-kaczki`) with two Members and one Operator, all using that password:
+   - `ewa@klub-gumowej-kaczki.example` (Member #1)
+   - `kuba@klub-gumowej-kaczki.example` (Member #2)
+   - `skarbnik@klub-gumowej-kaczki.example` (Operator #3)
+3. Sign in at `http://localhost:3000/sign-in`.
+
+Running the seed again only checks the demo rows. It never resets passwords or roles, and it stops with `seed.conflict` if existing rows disagree. To remove the demo accounts, run `DELETE FROM users WHERE email LIKE '%@klub-gumowej-kaczki.example';` after deleting their member profiles.
+
 Other useful commands:
 
 | Command                                                      | What it does                                                      |
@@ -34,6 +49,7 @@ Other useful commands:
 | `npm run check`                                              | Format check, lint, typecheck and unit tests                      |
 | `npm run test:integration`                                   | Integration tests against PostgreSQL in Docker (Testcontainers)   |
 | `npm run build`                                              | Production build                                                  |
+| `npm run db:seed`                                            | Seed the local demo Organization (needs the opt-in, see above)    |
 | `npm run db:down`                                            | Stop PostgreSQL (data is kept in a Docker volume)                 |
 | `npm run db:migrate -w @open-members/web -- --name <change>` | Create a migration after changing `apps/web/prisma/schema.prisma` |
 

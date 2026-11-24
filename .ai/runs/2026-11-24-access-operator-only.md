@@ -52,6 +52,8 @@ These come from the spec's Out of scope:
 
 This run moves that call into the page file and classifies the page by `requireNoMembership`. The behaviour is unchanged and the guard is stronger than the spec asks for, so this run does not stop to revise the spec. The PR records the difference for the owner.
 
+**Owner decision (2026-11-24):** `requireNoMembership()` on `/no-membership` is accepted. The spec's Q5 table now says so.
+
 ## Implementation Plan
 
 ### Phase 1: Wrappers

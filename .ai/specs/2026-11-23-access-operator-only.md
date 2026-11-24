@@ -167,7 +167,7 @@ All checks parse source files with the TypeScript compiler API, which is already
   | `app/(operator)/**/page.tsx`                                                   | Imports `requireOperator` from `@/server/guards` and calls it |
   | `app/(member)/**/page.tsx`                                                     | Imports and calls `requireMember`                             |
   | `app/(auth)/sign-in/page.tsx`                                                  | Calls `redirectIfSignedIn`                                    |
-  | `app/(auth)/no-membership/page.tsx`                                            | Calls `requireSession`                                        |
+  | `app/(auth)/no-membership/page.tsx`                                            | Calls `requireNoMembership` (owner, 2026-11-24)               |
   | Public allow-list: `app/page.tsx`, `app/healthz/route.ts`                      | Listed by path in the test                                    |
   | Anything else, including any other `(auth)` page and any `route.ts` in a group | Fails as unclassified                                         |
 

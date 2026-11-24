@@ -61,8 +61,8 @@ The spec's Delta has only ADDED requirements, so no characterization steps are n
 
 ### Phase 2: Organization context and guards
 
-- [ ] 2.1 Add the organization env settings and org-context
-- [ ] 2.2 Add the guards and their integration tests
+- [x] 2.1 Add the organization env settings and org-context — dc43f577
+- [x] 2.2 Add the guards and their integration tests — 922db282
 
 ### Phase 3: Sign-in, sign-out, closed HTTP surface and shells
 

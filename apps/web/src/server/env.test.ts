@@ -23,6 +23,9 @@ describe("parseServerEnv", () => {
     expect(
       parseServerEnv({ ...valid, OPEN_MEMBERS_TRUST_PROXY: "0" }).OPEN_MEMBERS_TRUST_PROXY,
     ).toBe(false);
+    expect(
+      parseServerEnv({ ...valid, OPEN_MEMBERS_TRUST_PROXY: "" }).OPEN_MEMBERS_TRUST_PROXY,
+    ).toBe(false);
     expect(() => parseServerEnv({ ...valid, OPEN_MEMBERS_TRUST_PROXY: "true" })).toThrow(
       /OPEN_MEMBERS_TRUST_PROXY/,
     );

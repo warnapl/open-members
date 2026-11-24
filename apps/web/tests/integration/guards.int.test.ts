@@ -1,5 +1,6 @@
 // Guard rows of the sign-in spec's role and ownership matrix, plus E5a, E5b and E10.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import {
   redirectIfSignedIn,
@@ -181,5 +182,16 @@ describe("redirectIfSignedIn", () => {
     await signedInMember();
 
     await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/me");
+  });
+
+  it("shows the form when the session cannot be checked, logging only the error name", async () => {
+    await signedInMember();
+    const failure = vi.spyOn(auth.api, "getSession").mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(redirectIfSignedIn()).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledExactlyOnceWith("auth.unavailable", "Error");
+    failure.mockRestore();
+    log.mockRestore();
   });
 });

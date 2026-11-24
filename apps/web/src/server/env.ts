@@ -10,10 +10,14 @@ const serverEnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "OPEN_MEMBERS_ORG_SLUG must be a lowercase kebab-case slug"),
   // "1" only behind a reverse proxy that overwrites x-forwarded-for. Off by default.
-  OPEN_MEMBERS_TRUST_PROXY: z
-    .enum(["0", "1"], { message: 'OPEN_MEMBERS_TRUST_PROXY must be "0" or "1"' })
-    .default("0")
-    .transform((value) => value === "1"),
+  // An empty value (an uncommented `OPEN_MEMBERS_TRUST_PROXY=` line) counts as unset.
+  OPEN_MEMBERS_TRUST_PROXY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .enum(["0", "1"], { message: 'OPEN_MEMBERS_TRUST_PROXY must be "0" or "1"' })
+      .default("0")
+      .transform((value) => value === "1"),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

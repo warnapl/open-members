@@ -37,9 +37,19 @@ export async function requireSession(): Promise<SessionIdentity> {
   return identity;
 }
 
-/** For `/sign-in`: an existing session goes to `/me` instead of seeing the form again. */
+/**
+ * For `/sign-in`: an existing session goes to `/me` instead of seeing the form again. If
+ * the session cannot be checked (database down), the form is shown: that fails safe, and
+ * submitting it answers `auth.unavailable` (spec, E11).
+ */
 export async function redirectIfSignedIn(): Promise<void> {
-  if (await readSession()) redirect("/me");
+  let signedIn = false;
+  try {
+    signedIn = (await readSession()) !== null;
+  } catch (error) {
+    console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
+  }
+  if (signedIn) redirect("/me");
 }
 
 /**

@@ -21,6 +21,7 @@ Docker Desktop must be running for `db:up`.
 ```sh
 npm run check         # prettier --check, eslint, tsc (all workspaces), vitest, CI script tests
 npm run build         # next build
+npm run test:integration  # integration tests on PostgreSQL via Testcontainers (needs Docker)
 ```
 
 ## Rules that are easy to miss

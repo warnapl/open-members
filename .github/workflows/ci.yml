@@ -122,6 +122,23 @@ jobs:
         if: failure()
         run: cat server.log || true
 
+  integration:
+    name: Integration tests
+    needs: changes
+    if: ${{ !cancelled() && !github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.application != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Testcontainers starts its own postgres:18.7 on the runner's Docker and applies
+      # the committed migrations; it does not use the database service above.
+      - run: npm run test:integration
+
   dependency-audit:
     name: Dependency audit
     needs: changes

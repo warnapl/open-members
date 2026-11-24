@@ -1,8 +1,11 @@
-// /no-membership is session-only (sign-in spec, Q4 and the role and ownership matrix).
+// /no-membership is session-only (sign-in spec, Q4 and the role and ownership matrix). The
+// page calls requireNoMembership() before it renders the notice; enforcement.test.ts checks
+// that the page file calls it.
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NoMembershipNotice } from "@/features/auth/components/no-membership-notice";
 import { db } from "@/server/db";
+import { requireNoMembership } from "@/server/guards";
 import {
   buildConfiguredOrganization,
   buildMember,
@@ -28,21 +31,22 @@ afterAll(async () => {
 
 describe("/no-membership", () => {
   it("sends a visitor without a session to /sign-in", async () => {
-    await expect(redirectTarget(NoMembershipNotice())).resolves.toBe("/sign-in");
+    await expect(redirectTarget(requireNoMembership())).resolves.toBe("/sign-in");
   });
 
   it("sends a Member to /me", async () => {
     const member = await buildMember(orgId);
     await signInAs(member.user.email, member.password);
 
-    await expect(redirectTarget(NoMembershipNotice())).resolves.toBe("/me");
+    await expect(redirectTarget(requireNoMembership())).resolves.toBe("/me");
   });
 
   it("shows an account without a profile the notice and sign-out only", async () => {
     const { user, password } = await buildUserWithPassword({ name: "Bez Profilu" });
     await signInAs(user.email, password);
 
-    const html = renderToStaticMarkup(await NoMembershipNotice());
+    await requireNoMembership();
+    const html = renderToStaticMarkup(NoMembershipNotice());
 
     expect(html).toContain(
       "Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się z zarządem.",
@@ -58,7 +62,8 @@ describe("/no-membership", () => {
     const outsider = await buildMember((await buildOrganization()).id);
     await signInAs(outsider.user.email, outsider.password);
 
-    const html = renderToStaticMarkup(await NoMembershipNotice());
+    await requireNoMembership();
+    const html = renderToStaticMarkup(NoMembershipNotice());
 
     expect(html).toContain("Brak członkostwa");
   });

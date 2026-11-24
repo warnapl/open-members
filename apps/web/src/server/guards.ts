@@ -30,11 +30,35 @@ const loadOrgContext = cache(async (userId: string): Promise<OrgContext | null> 
   return { organizationId: organization.id, userId, memberId: profile.id, role: profile.role };
 });
 
+/** The request's signed-in account, or null. Never redirects. */
+async function currentSession(): Promise<SessionIdentity | null> {
+  return readSession(await headers());
+}
+
 /** Requires a valid session; otherwise redirects to `/sign-in`. */
 export async function requireSession(): Promise<SessionIdentity> {
-  const identity = await readSession(await headers());
+  const identity = await currentSession();
   if (!identity) redirect("/sign-in");
   return identity;
+}
+
+/**
+ * The caller's context without redirecting, for the action wrappers (operator-only spec,
+ * section 1). `userId` on `no_profile` is internal: it names the account in the refusal
+ * log and never reaches an action's result. A missing configured Organization or an
+ * unreachable database throws; those are not refusals.
+ */
+export type OrgContextResult =
+  | { ok: true; ctx: OrgContext }
+  | { ok: false; reason: "no_session" }
+  | { ok: false; reason: "no_profile"; userId: string };
+
+export async function resolveOrgContext(): Promise<OrgContextResult> {
+  const identity = await currentSession();
+  if (!identity) return { ok: false, reason: "no_session" };
+  const ctx = await loadOrgContext(identity.userId);
+  if (!ctx) return { ok: false, reason: "no_profile", userId: identity.userId };
+  return { ok: true, ctx };
 }
 
 /**
@@ -59,10 +83,9 @@ export async function redirectIfSignedIn(): Promise<void> {
  * the session's account only, so no request parameter can select another member.
  */
 export async function requireMember(): Promise<OrgContext> {
-  const { userId } = await requireSession();
-  const context = await loadOrgContext(userId);
-  if (!context) redirect("/no-membership");
-  return context;
+  const result = await resolveOrgContext();
+  if (!result.ok) redirect(result.reason === "no_session" ? "/sign-in" : "/no-membership");
+  return result.ctx;
 }
 
 /** Requires the Operator role in the configured Organization; a Member goes to `/me`. */

@@ -147,18 +147,34 @@ A piece of code belongs in the core only if all three answers are yes:
   - Sessions are created and ended only by `signInAction` and `signOutAction` in `src/features/auth/actions.ts`.
   - Better Auth telemetry is off.
 - **Roles are per organisation.** `member` and `operator` (the `OrgRole` enum on `MemberProfile`; our own tables, not the Better Auth organization plugin). An Operator is also a Member and keeps their own `/me` panel.
-- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `requireMember()` and `requireOperator()`.
+- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
   - `requireMember()` and `requireOperator()` return an `OrgContext` (`organizationId`, `userId`, `memberId`, `role`) loaded fresh for each request, so a role change applies immediately.
-- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/no-membership` is session-only: it calls `requireSession()` and needs no member profile.
-- **Server Actions are public POST endpoints.** Build each one with `memberAction(schema, handler)` or `operatorAction(schema, handler)`.
+  - `resolveOrgContext()` returns `{ ok: true, ctx }` or `{ ok: false, reason: "no_session" | "no_profile" }` instead of redirecting. The action wrappers use it. A missing configured Organization or an unreachable database throws.
+- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/no-membership` is session-only: its page calls `requireNoMembership()`, which needs a session and sends a member to `/me`.
+- **Server Actions are public POST endpoints.** Build each one with `memberAction(name, schema, handler)` or `operatorAction(name, schema, handler)` from `src/server/action-wrappers.ts`, as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`. The name is the export name, as a string literal.
   - The only exceptions are `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. They are hand-written, and the enforcement test allow-lists exactly these two exports. There is no general public wrapper.
-  - The wrapper authenticates, authorizes, parses the input with Zod, and tags the action.
-  - A test imports every `actions.ts` and fails if an export was not built by a wrapper.
+  - The wrapped action runs these steps in this order:
+    1. It resolves the caller and returns `{ ok: false, error: "auth.unauthenticated" }` when there is no valid session or no member profile in the configured Organization.
+    2. `operatorAction` only: it returns `{ ok: false, error: "auth.forbidden" }` to a member without the Operator role.
+    3. It picks the input. It accepts `(input)`, from a plain `<form action>` or a direct call, and `(prevState, input)`, from `useActionState`. Any other number of arguments returns `{ ok: false, error: "action.invalid_call" }`.
+    4. It parses the input with the Zod schema. A failure returns `{ ok: false, formErrors, fieldErrors }` from `z.flattenError`.
+    5. It runs the handler and returns its result.
+  - The checks run before parsing, so a refused caller learns nothing about the input shape. The wrapper does not catch handler exceptions, so `redirect()` and programming errors propagate.
+  - Each refusal is logged as `{ event, action, userId? }`, with the error code, the action name and the account id only. `userId` is omitted when there is no session.
+  - **Enforcement is static.** `src/server/enforcement.test.ts` parses source files with the TypeScript compiler API and never imports them. It fails when any of the following holds:
+    - an `actions.ts` export is not built by a wrapper imported from `@/server/action-wrappers`, or its name literal differs from the export name;
+    - a `memberAction` is not on `memberActionAllowList` in `src/server/enforcement.ts`;
+    - an `actions.ts` lacks `"use server"`, or `"use server"` appears anywhere else in `src/`;
+    - a `page.tsx` or `route.ts` is not classified with its guard: `(operator)` pages call `requireOperator()`, `(member)` pages call `requireMember()`, the `(auth)` pages are listed by path, and the public pages and routes are allow-listed;
+    - a `(member)` or `(operator)` layout imports a `features/**/queries` module without calling its group's guard.
 - `proxy.ts`, if added, does optimistic redirects only. It is never relied on for security.
 - **Ownership:**
   - Every data function takes `OrgContext` first and filters by `ctx.organizationId`.
   - Member queries also filter by `ctx.memberId`.
-  - A record from another organisation returns `notFound()`, which does not reveal that it exists.
+  - The Organization comes from `ctx` only. No action schema declares `organizationId` or any other Organization selector. `z.object` strips unknown keys, so a client-supplied one never reaches the handler.
+  - Lookups use `(ctx.organizationId, id)`, so another organisation's id and a missing id take the same path.
+  - A page answers another organisation's record with `notFound()`.
+  - An action answers it with `{ ok: false, error: "<area>.not_found" }`, the same result as for a missing id. Actions never call `notFound()`.
   - A member opening an Operator page is redirected to `/me`.
   - A member calling an Operator action gets `{ ok: false, error: "auth.forbidden" }`.
   - `forbidden()` is experimental in Next.js 16.4 and is not used.
@@ -179,7 +195,7 @@ Three layers. Each layer guards what it owns.
    - `NOT NULL`, unique `(organization_id, membership_number)`, and composite foreign keys.
    - `CHECK (amount_grosze > 0)`. Prisma does not model CHECK constraints, so add them to the migration SQL by hand.
 
-Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors }`. They are never thrown.
+Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldErrors }`. Root-level issues, such as a cross-field rule, go to `formErrors`. They are never thrown.
 
 ## Data and migrations
 
@@ -216,6 +232,10 @@ Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors
 
 - Name tests by behaviour, for example `it("covers the oldest unpaid year first")`.
 - **Authorization matrix:** for every Operator page and action, a member is refused and an anonymous user is sent to sign-in.
+  - Every Operator action and query is registered in `apps/web/tests/integration/authorization/operator-registry.ts`, keyed by `module#export`. `authorization-matrix.int.test.ts` runs each entry against two Organizations.
+  - Refused callers must leave a snapshot of every application table unchanged. Only `sessions` and `verifications` are excluded.
+  - The Operator of A must read exactly A's rows. A target in B must give the same `<area>.not_found` as a missing id.
+  - A missing `operatorAction` registration fails the test. Query registration is checked in review.
 - Tests build data with small builder functions. Only E2E tests use the demo seed.
 - **Fixtures and sample CSV files are synthetic.** Never use real member data.
 - Coverage target: at least 90% branch coverage on core settlement and ledger code.

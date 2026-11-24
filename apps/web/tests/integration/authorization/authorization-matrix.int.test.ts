@@ -1,0 +1,246 @@
+// The authorization matrix (operator-only spec, section 4, and the role and ownership
+// matrix): every registry entry for every caller, scoped reads and writes for the Operator
+// of A, and registry completeness against the static scan of `src/features`.
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "@/server/db";
+import {
+  findUnguardedExports,
+  findUnregisteredOperatorActions,
+  readSourceTree,
+} from "@/server/enforcement";
+import { requireOperator } from "@/server/guards";
+import { redirectTarget, testRequest } from "../support/next-request";
+import { signInAs } from "../support/sessions";
+import { fixtureMemberEchoAction } from "./fixtures";
+import {
+  operatorOperations,
+  type ActionOperation,
+  type OperatorOperation,
+} from "./operator-registry";
+import {
+  encode,
+  expectRefused,
+  expectScopedRead,
+  expectScopedWrite,
+  type Encoding,
+} from "./probes";
+import { buildWorld, type World } from "./world";
+
+const appRoot = path.resolve(import.meta.dirname, "../../..");
+
+interface Caller {
+  name: string;
+  signIn(world: World): Promise<void>;
+  /** The `operatorAction` refusal, or null when the caller may run Operator actions. */
+  operatorActionRefusal: "auth.unauthenticated" | "auth.forbidden" | null;
+  /** Where an `(operator)` page sends the caller, or null when it renders. */
+  operatorPageRedirect: "/sign-in" | "/no-membership" | "/me" | null;
+  /** The caller's member id in A, which a `memberAction` sees, or null when it refuses. */
+  memberIdInA(world: World): string | null;
+}
+
+const signIn = (account: { user: { email: string }; password: string }) =>
+  signInAs(account.user.email, account.password);
+
+const callers: Caller[] = [
+  {
+    name: "an anonymous visitor",
+    signIn: async () => {},
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/sign-in",
+    memberIdInA: () => null,
+  },
+  {
+    name: "the Operator of A with an expired session",
+    async signIn(world) {
+      await signIn(world.a.operator);
+      await db.session.updateMany({
+        where: { userId: world.a.operator.user.id },
+        data: { expiresAt: new Date(Date.now() - 60_000) },
+      });
+    },
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/sign-in",
+    memberIdInA: () => null,
+  },
+  {
+    name: "the Operator of A with an ended session",
+    async signIn(world) {
+      await signIn(world.a.operator);
+      await db.session.deleteMany({ where: { userId: world.a.operator.user.id } });
+    },
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/sign-in",
+    memberIdInA: () => null,
+  },
+  {
+    name: "an account without a profile",
+    signIn: (world) => signIn(world.accountWithoutProfile),
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/no-membership",
+    memberIdInA: () => null,
+  },
+  {
+    name: "an Operator of B without a profile in A",
+    signIn: (world) => signIn(world.operatorOfBWithoutA),
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/no-membership",
+    memberIdInA: () => null,
+  },
+  {
+    name: "a Member of A",
+    signIn: (world) => signIn(world.a.member),
+    operatorActionRefusal: "auth.forbidden",
+    operatorPageRedirect: "/me",
+    memberIdInA: (world) => world.a.member.profile.id,
+  },
+  {
+    name: "an Operator of B who is a Member of A",
+    signIn: (world) => signIn(world.operatorOfBMemberOfA),
+    operatorActionRefusal: "auth.forbidden",
+    operatorPageRedirect: "/me",
+    memberIdInA: (world) => world.operatorOfBMemberOfA.profileInA.id,
+  },
+  {
+    name: "the Operator of A",
+    signIn: (world) => signIn(world.a.operator),
+    operatorActionRefusal: null,
+    operatorPageRedirect: null,
+    memberIdInA: (world) => world.a.operator.profile.id,
+  },
+];
+const refusedCallers = callers.filter((caller) => caller.operatorActionRefusal !== null);
+
+let world: World;
+
+beforeEach(async () => {
+  testRequest.reset();
+  vi.restoreAllMocks();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  world = await buildWorld();
+});
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+function encodings(operation: ActionOperation): Encoding[] {
+  return operation.formData ? ["object", "FormData"] : ["object"];
+}
+
+/** Every input shape a refused caller tries: valid, with `organizationId`, a B target. */
+function refusedCallerInputs(operation: ActionOperation) {
+  return encodings(operation).flatMap((encoding) => {
+    const valid = operation.validInput(world);
+    const inputs = [valid, { ...valid, organizationId: world.b.id }];
+    if (operation.crossOrgTargetInput) inputs.push(operation.crossOrgTargetInput(world));
+    return inputs.map((input) => encode(input, encoding));
+  });
+}
+
+describe.each(operatorOperations.map((operation) => [operation.key, operation] as const))(
+  "%s",
+  (_, operation: OperatorOperation) => {
+    it.each(refusedCallers)("refuses $name and changes nothing", async (caller) => {
+      await caller.signIn(world);
+
+      if (operation.kind === "action") {
+        for (const input of refusedCallerInputs(operation)) {
+          await expectRefused(() => operation.action(input), {
+            ok: false,
+            error: caller.operatorActionRefusal,
+          });
+        }
+      } else {
+        // A query is reachable only through an `(operator)` page, whose guard redirects.
+        await expectRefused(() => redirectTarget(requireOperator()), caller.operatorPageRedirect);
+      }
+    });
+
+    if (operation.kind === "query") {
+      it("returns exactly A's rows to the Operator of A", async () => {
+        await signIn(world.a.operator);
+
+        await expectScopedRead(operation, world, await requireOperator());
+      });
+      return;
+    }
+
+    describe.each(encodings(operation))("the Operator of A, input as %s", (encoding) => {
+      it("applies valid A input and leaves B unchanged", async () => {
+        await signIn(world.a.operator);
+        await expectScopedWrite(operation, world, "valid A input", encoding);
+      });
+
+      it("ignores an organizationId of B", async () => {
+        await signIn(world.a.operator);
+        await expectScopedWrite(operation, world, "organizationId of B", encoding);
+      });
+
+      it.runIf(operation.crossOrgTargetInput)(
+        "answers a target in B as a missing one and writes nothing",
+        async () => {
+          await signIn(world.a.operator);
+          await expectScopedWrite(operation, world, "target in B", encoding);
+        },
+      );
+    });
+  },
+);
+
+describe("memberAction (Q3)", () => {
+  it.each(callers)("answers $name", async (caller) => {
+    await caller.signIn(world);
+    const memberId = caller.memberIdInA(world);
+
+    if (memberId === null) {
+      await expectRefused(() => fixtureMemberEchoAction({}), {
+        ok: false,
+        error: "auth.unauthenticated",
+      });
+    } else {
+      await expect(fixtureMemberEchoAction({})).resolves.toEqual({ ok: true, data: { memberId } });
+    }
+  });
+});
+
+describe("the Operator registry", () => {
+  it("has an entry for every operatorAction in src/features", () => {
+    const { problems, operatorActionKeys } = findUnguardedExports(readSourceTree(appRoot));
+
+    expect(problems).toEqual([]);
+    expect(
+      findUnregisteredOperatorActions(
+        operatorActionKeys,
+        operatorOperations.map((operation) => operation.key),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keys each entry by the module and export it holds", async () => {
+    const keys = operatorOperations.map((operation) => operation.key);
+    expect(new Set(keys).size).toBe(keys.length);
+
+    for (const operation of operatorOperations) {
+      const [modulePath = "", exportName = ""] = operation.key.split("#");
+      const loaded = (await import(pathToFileURL(path.join(appRoot, modulePath)).href)) as Record<
+        string,
+        unknown
+      >;
+      expect(loaded[exportName], operation.key).toBeTypeOf("function");
+      if (operation.kind === "action")
+        expect(loaded[exportName], operation.key).toBe(operation.action);
+    }
+  });
+
+  it("gives a target-taking action both target inputs", () => {
+    for (const operation of operatorOperations) {
+      if (operation.kind !== "action") continue;
+      expect(Boolean(operation.crossOrgTargetInput), operation.key).toBe(
+        Boolean(operation.missingTargetInput),
+      );
+    }
+  });
+});

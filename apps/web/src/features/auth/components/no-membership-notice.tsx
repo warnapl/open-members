@@ -1,12 +1,11 @@
-import { requireNoMembership } from "@/server/guards";
 import { SignOutButton } from "./sign-out-button";
 
 /**
  * Shown to a signed-in account without a member profile in the configured Organization
- * (spec, Q4). No data, only sign-out. A member is sent to `/me` instead.
+ * (spec, Q4). No data, only sign-out. The page calls `requireNoMembership()` first, so a
+ * visitor without a session goes to `/sign-in` and a Member to `/me`.
  */
-export async function NoMembershipNotice() {
-  await requireNoMembership();
+export function NoMembershipNotice() {
   return (
     <section aria-labelledby="no-membership-heading" className="flex flex-col gap-6">
       <h1 id="no-membership-heading" className="text-2xl font-semibold tracking-tight">

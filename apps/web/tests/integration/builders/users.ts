@@ -31,6 +31,15 @@ export async function buildUser(overrides: UserOverrides = {}): Promise<UserRow>
   });
 }
 
+// Hashing is deliberately slow; the default password is hashed once per test file.
+let defaultPasswordHash: Promise<string> | undefined;
+
+function passwordHash(password: string): Promise<string> {
+  if (password !== TEST_PASSWORD) return hashPassword(password);
+  defaultPasswordHash ??= hashPassword(TEST_PASSWORD);
+  return defaultPasswordHash;
+}
+
 /**
  * Inserts the credential `Account` Better Auth uses for email and password sign-in:
  * provider `credential`, account id equal to the user id, and the password hashed with
@@ -46,7 +55,7 @@ export async function buildCredentialAccount(
       accountId: userId,
       providerId: "credential",
       userId,
-      password: await hashPassword(password),
+      password: await passwordHash(password),
     },
   });
 }

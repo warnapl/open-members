@@ -1,26 +1,51 @@
 # Open Members product brief
 
+- Date: 2026-11-24 (refresh; first written 2026-11-23)
+- Mode: own (no users yet; the existing code and approved specs constrain the work but do not show demand); Owner: Damian Tarnacki (product owner); Pass: full
+- Evidence basis: the original product brief [PB], one product interview with the project initiator [INT], and the product owner's account of the treasurer's spreadsheet given on 2026-11-24 [INT-2]. Whether the initiator and the product owner are the same person, and whether the 2026-11-24 account is first hand, is not recorded, so the two accounts may not be independent. Scope rests mainly on the product owner's decisions. The most consequential untested belief for Key flows is A01.
+- Coverage: 61 claims — 60 sourced (interview 17, data 0, document 43, product 0, benchmark 0), 0 synthetic, 1 assumed; 0 entries on the collection plan
+- Synthetic hypotheses outside Coverage: 0
+- Definition of Ready signed by: Damian Tarnacki (product owner), for the MVP scope filed as the backlog on 2026-11-23, and for F1's readiness for spec writing by approving this refresh on 2026-11-24; ready for: writing the revised #15 story spec for F1. F1 is not ready for implementation until that spec is approved.
+- Sources: [research/interviews/wywiad-produktowy.md](research/interviews/wywiad-produktowy.md), [research/interviews/2026-11-24-treasurer-spreadsheet.md](research/interviews/2026-11-24-treasurer-spreadsheet.md), [research/decisions/](research/decisions/), [backlog.md](backlog.md), issues #15–#17, #19, #20, #22–#24 and the #15 story spec on PR #37
+
+## Decision summary
+
+On 2026-11-24 the product owner decided to add Key flows to this brief one flow at a time, operator flows first, starting with F1: an Operator adds a Transfer by hand (decision 11). All choices below are agreed by the product owner (decisions 11–20).
+
+According to the product owner, the treasurer today types each payment as an amount into a spreadsheet cell for one Member and one dues year, with the transfer date in a cell comment. According to one account, the treasurer usually knows from the title and the sender whom a transfer is for (see [Key flows](#key-flows)).
+
+F1 now lets the Operator settle the Transfer in the same flow, picking the Members by hand from a list of all Members, or save it unsettled and settle it later (decisions 12 and 15). A Transfer gains a required Sender (decision 14). A suggested best match and search in the Member picker come after the MVP (decisions 15 and 17). The product owner reopened the approved #15 story spec because, in their words, the add-only flow "is not great" (decision 13). The product owner's reason for the change is that today there is no clear list of transfers still to be settled, and cell comments make it hard to see what was already recorded (see [Key flows](#key-flows)). That supports a register of unsettled Transfers; that settling inside the add form saves effort is the product owner's judgement, not an observation. The build order is #15, #17, then #24, and #15 ships first without the settle step (decision 18).
+
+The belief most likely to change this design is A01: that an Operator usually knows whom a Transfer is for while entering it. It rests on one account. If it is false, the settle step is mostly skipped. The Operator loses little, because the step is optional, but the project still pays for the delay to #15 and the settle work F1 pulls forward, out of a budget of about 40 hours. How the treasurer receives transfers today, one at a time or in a batch, is still unknown; the product owner chose to design for single Transfers first (decision 20). The CSV import keeps at most the Sender's name from „Dane kontrahenta”, never the address (decision 19).
+
+Next: revise the #15 story spec for F1 (owner: product owner), using decisions 11–18 and 20. Issue #15 and [backlog.md](backlog.md) still describe the add-only spec; the product owner is the only developer for now, so nobody else will pick it up before the revision. Flows F2–F5 come in later passes of this brief.
+
+## Sources and tags
+
 The product brief: the single source of truth for what the MVP is. Claims carry a source tag:
 
 - **[PB]** the original product brief. It was written in Polish; its content now lives only in this file.
 - **[INT]** the product interview, [research/interviews/wywiad-produktowy.md](research/interviews/wywiad-produktowy.md). Its references give the interview's section heading.
-- **Decided (date)** a product decision by the product owner, recorded in Open decisions.
+- **[INT-2]** the product owner's account of how the treasurer records dues and of bank CSV exports, given on 2026-11-24: [research/interviews/2026-11-24-treasurer-spreadsheet.md](research/interviews/2026-11-24-treasurer-spreadsheet.md).
+- **Decided (date)** a product decision by the product owner, recorded in Open decisions. Decisions from 11 on also have a record in [research/decisions/](research/decisions/).
+- **[ASSUMPTION]** an unverified belief, listed in Riskiest assumptions.
 
 When this brief and the interview disagree, the product owner decides and this file is updated.
 
 ## Terms
 
-| Term                  | Meaning                                                                                                                              | Polish term             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| **Member**            | A regular member of the club. Uses the Member panel only.                                                                            | członek                 |
-| **Operator**          | A board member (for example the treasurer). Is also a Member, keeps their own Member panel, and also has the Operator panel.         | zarząd, osoba z zarządu |
-| **Organization**      | One club or association. All data belongs to exactly one Organization.                                                               | organizacja             |
-| **Dues year**         | The dues period: one calendar year.                                                                                                  | okres składkowy, rok    |
-| **Rate**              | The full dues amount for one dues year. It can differ between years.                                                                 | stawka                  |
-| **Transfer**          | One incoming bank transfer, entered by hand or imported as one CSV row. Has a date, an amount and a title.                           | przelew                 |
-| **Allocation**        | A part of one Transfer's amount assigned to one Member for one dues year. It may cover only part of that year's Rate.                | przypisanie             |
-| **Settlement**        | Saving the complete set of Allocations for one Transfer. A Transfer is **unsettled** until then.                                     | rozliczenie             |
-| **Paid-through date** | The last day of the latest dues year that is fully paid with no unpaid year before it. Shown to the Member as „Składka opłacona do”. | „Składka opłacona do”   |
+| Term                  | Meaning                                                                                                                                                | Polish term                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| **Member**            | A regular member of the club. Uses the Member panel only.                                                                                              | członek                     |
+| **Operator**          | A board member (for example the treasurer). Is also a Member, keeps their own Member panel, and also has the Operator panel.                           | zarząd, osoba z zarządu     |
+| **Organization**      | One club or association. All data belongs to exactly one Organization.                                                                                 | organizacja                 |
+| **Dues year**         | The dues period: one calendar year.                                                                                                                    | okres składkowy, rok        |
+| **Rate**              | The full dues amount for one dues year. It can differ between years.                                                                                   | stawka                      |
+| **Transfer**          | One incoming bank transfer, entered by hand or imported as one CSV row. Has a date, an amount, a title and a Sender [Decided 2026-11-24, decision 14]. | przelew                     |
+| **Sender**            | Who sent a Transfer, as the bank shows it. Required. Visible to Operators only, never logged [Decided 2026-11-24, decision 14].                        | nadawca, „Dane kontrahenta” |
+| **Allocation**        | A part of one Transfer's amount assigned to one Member for one dues year. It may cover only part of that year's Rate.                                  | przypisanie                 |
+| **Settlement**        | Saving the complete set of Allocations for one Transfer. A Transfer is **unsettled** until then.                                                       | rozliczenie                 |
+| **Paid-through date** | The last day of the latest dues year that is fully paid with no unpaid year before it. Shown to the Member as „Składka opłacona do”.                   | „Składka opłacona do”       |
 
 Use these terms as written. Do not use "payment", "assignment" or "paid until" for these concepts. The engineering standards and code use `operator` for the Operator role (aligned by the sign-in story, #11). They still use "paid until" for the paid-through date; aligning that is separate work.
 
@@ -63,7 +88,8 @@ Two browser panels. [PB]
 **Operator panel**
 
 - A simple members list showing each Member's paid dues years. Only Operators can view it.
-- Add a Transfer by hand, or import a simple CSV with date, amount and title, one row per Transfer. An imported Transfer is unsettled until an Operator settles it.
+- Add a Transfer by hand, or import a bank CSV export, one row per Transfer. An imported Transfer is unsettled until an Operator settles it. The columns read are in decision 19. [Decided 2026-11-24, decision 19]
+- When adding a Transfer by hand, the Operator can settle it in the same flow, or save it unsettled and settle it later. [Decided 2026-11-24, decision 12; see Key flows, F1]
 - Browse the Transfer register, correct and delete entries, and settle Transfers.
 - A Member's history updates when the Settlement is saved.
 
@@ -75,6 +101,44 @@ Two browser panels. [PB]
 **Self-hosting**
 
 - The release includes setup instructions, the register of one fictional Organization, and demo accounts.
+
+## Key flows
+
+Flows are added one at a time, operator flows first (decision 11). Steps refer to the rules in [Confirmed dues rules](#confirmed-dues-rules) and the decisions in [Open decisions](#open-decisions).
+
+### Today: how the treasurer records dues
+
+- Each Member has a row in the treasurer's spreadsheet, with a column for each dues year. For a given year the treasurer types the amount into that Member's cell and writes the transfer date in a comment on the cell. The product owner called this "not the best". [INT-2]
+- The product owner does not want the product to copy this layout. [INT-2]
+- The board assigns amounts according to arrangements with the payer; the title is a hint and the register decides. [INT, "Czy jeden przelew może obejmować kilka lat albo kilku członków?"]
+- With the spreadsheet there is no clear list of transfers still to be settled, and cell comments are hard to maintain and to use for seeing what was already recorded or imported. [INT-2]
+- The treasurer usually can tell from the transfer title and the sender whom a transfer is for. This rests on one account; how often they cannot is not known (A01). [INT-2]
+- Answering a Member's question about their dues is described under [Problem today](#problem-and-audiences).
+
+### F1. An Operator adds a Transfer by hand and can settle it in the same flow
+
+The product owner reopened the approved #15 story spec to design this flow (decision 13). These steps are the agreed outline; screens and wording belong to the revised spec. #15 ships steps 1–3 first; steps 4–6 follow with #17 and #24 (decision 18).
+
+1. In the Operator panel, the Operator opens the form to add a Transfer. [PB]
+2. They enter the date, the amount, the title and the Sender. [Decided 2026-11-24, decision 14]
+3. They either save the Transfer unsettled, to settle it later, or go on to settle it. [Decided 2026-11-24, decision 12]
+4. To settle it, they pick one or more Members by hand from a list of all Members. For each Member the form proposes an Allocation for the oldest unpaid dues year (rule 4), which the Operator can change (planned in #24); they can split the amount across Members and dues years (rule 2). [Decided 2026-11-24, decision 15]
+5. The Settlement can be saved only when its Allocations add up to the whole amount (rule 3), and they are saved together or not at all (rule 8). The Transfer is then settled, and the Members' histories and paid-through dates follow. [PB]
+6. A Transfer saved unsettled is settled later in the separate settle flow (#17), which is not yet written here. [Decided 2026-11-24, decision 12]
+
+If a Settlement started here is refused, the Transfer is still saved, unsettled (decision 16). The Member list has no search in the MVP (decision 17).
+
+### Later flow ideas
+
+Decided as work after the MVP:
+
+- The app suggests the best match from the title and the Sender (decision 15).
+- Search in the Member picker (decision 17).
+
+A proposal by the product owner, not scheduled and not decided:
+
+- The Operator selects several unsettled Transfers and settles them to one Member at once. A Settlement is currently defined for one Transfer (see [Terms](#terms)), so this needs its own decision.
+- Flows F2–F5 (settle a Transfer, import a CSV, correct or delete a Transfer, the members list) are written in later passes (decision 11).
 
 ## Confirmed dues rules
 
@@ -123,7 +187,7 @@ From [INT, "Jaki przykład pasuje do prezentacji?"] and [PB].
 
 ## Open decisions
 
-Listed as in the sources. Do not resolve them in code; they need a spec or a product decision. Decisions 1–3, 8 and 9 were answered by the product owner on 2026-11-23; the answers below are product decisions, not research findings.
+Listed as in the sources. Do not resolve them in code; they need a spec or a product decision. Decisions 1–3, 8 and 9 were answered by the product owner on 2026-11-23, and decisions 11–20 on 2026-11-24; the answers below are product decisions, not research findings.
 
 **To settle in the MVP specification** [PB]
 
@@ -152,3 +216,42 @@ Listed as in the sources. Do not resolve them in code; they need a spec or a pro
 **Process**
 
 10. **Decided (2026-11-23):** backlog epics and stories are refined through `om-auto-fix-issue`'s feature route, which writes the approved story spec required by engineering standard 7 before implementation.
+
+**Key flows** (product owner, 2026-11-24; decisions 11–15 here, 16–20 below; records in [research/decisions/](research/decisions/))
+
+11. **Decided (2026-11-24):** Key flows are added one at a time, operator flows first, starting with F1, adding a Transfer by hand. F1 was the agent's recommendation as the simplest flow. [d11](research/decisions/d11-key-flows-one-at-a-time.md)
+12. **Decided (2026-11-24):** when adding a Transfer by hand, the Operator can settle it in the same flow. The step is optional: the Transfer can be saved unsettled and settled later. The idea is the product owner's, to need fewer clicks. Making the step optional was the agent's recommendation, because amounts follow arrangements with the payer and CSV-imported Transfers need a separate settle flow anyway. [d12](research/decisions/d12-match-while-adding-optional.md)
+13. **Decided (2026-11-24):** the approved #15 story spec (PR #37, add-only) is reopened to design F1 with the settle step. The product owner's reason: "I realised that the flow is not great afterwards". The alternative, recommended by the agent, was to build #15 as approved and add the step with #17. [d13](research/decisions/d13-reopen-issue-15-spec.md)
+14. **Decided (2026-11-24):** a Transfer has a required Sender, because the treasurer matches by title and sender. The agent first proposed it as optional; the product owner made it required when reviewing the draft, before this brief was written. A counterparty account number is not part of a Transfer. [d14](research/decisions/d14-transfer-sender.md)
+15. **Decided (2026-11-24):** in the first version of F1 the Operator picks the Members by hand from a list of all Members. Suggesting the best match is later work, given the MVP's time budget. Agent's recommendation, narrowed by the product owner. [d15](research/decisions/d15-manual-member-selection.md)
+
+**Settled for the revised #15 spec** (product owner, 2026-11-24)
+
+16. When the Operator settles while adding and the Settlement is refused, is the Transfer saved unsettled, or is nothing saved? Rule 8 covers the Allocations, not the Transfer itself.
+    - **Decided (2026-11-24):** the Transfer is still saved, unsettled. [d16](research/decisions/d16-transfer-saved-when-settlement-refused.md)
+17. How does the Operator find a Member in a list of all Members, when the market hypothesis is up to 500 Members and search and filters are out of scope for the MVP? An answer that adds search or filtering also needs a product owner decision superseding that exclusion in [Out of scope for the MVP](#out-of-scope-for-the-mvp).
+    - **Decided (2026-11-24):** the MVP picker has no search; the exclusion in [Out of scope for the MVP](#out-of-scope-for-the-mvp) stands. Search in the Member picker comes after the MVP. [d17](research/decisions/d17-no-search-in-member-picker.md)
+18. In which order are #15, #17 and #24 built? F1 with the settle step needs the dues rules (#20) and the Settlement save (#23), and its offer of the oldest unpaid year is #24's story.
+    - **Decided (2026-11-24):** #15, then #17, then #24. [d18](research/decisions/d18-build-order.md)
+    - **Decided (2026-11-24):** #15 ships first without the settle step: F1 steps 1–3 come with #15, where the Transfer is saved unsettled; steps 4–6 come with #17 and #24. [d21](research/decisions/d21-issue-15-ships-without-settling.md)
+
+**To settle in the #16 story spec** (does not block F1)
+
+19. Which columns of a bank CSV export does the import read, including the Sender (decision 14)? The product owner gave one export's header as an example: `Data księgowania, Data operacji, Rodzaj operacji, Kwota, Waluta, Dane kontrahenta, Numer rachunku kontrahenta, Tytuł operacji`. The bank was not named. [INT-2]
+    - **Decided (2026-11-24):** the import reads `Data księgowania` as the date, `Kwota` as the amount, `Waluta` as the currency, `Dane kontrahenta` as the Sender and `Tytuł operacji` as the title. [d19](research/decisions/d19-csv-columns.md)
+    - `Dane kontrahenta` holds the name and sometimes an address. **Decided (2026-11-24):** the import keeps at most the name, never the address; how the name is separated from the address is for the #16 spec. [d22](research/decisions/d22-sender-name-only.md)
+
+**About the current process** (does not block the #15 spec; informs A01)
+
+20. How does the treasurer get transfers today: one at a time as they arrive, or in a batch from a bank statement? The 2026-11-24 account does not say. A treasurer of a real club can answer.
+    - **Decided (2026-11-24):** design for Transfers entered one at a time first. This is a design choice; the fact itself stays unknown and is part of A01's test. [d20](research/decisions/d20-single-transfers-first.md)
+
+## Riskiest assumptions
+
+| Id  | Assumption                                                                                                         | Importance | Evidence today                                                                                                                                                                                                                                                                                          | If false                                                                                                                                                                                                                                                           | Smallest test                                                                                                                                                                                                                                                                                | Owner   | By when | Result                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------- | ------------------------------------------------------------------ |
+| A01 | When entering a Transfer, an Operator usually knows which Members it is for. [ASSUMPTION] Product owner's account. | medium     | One account that the treasurer usually can tell from the title and the sender whom a transfer is for [INT-2]; it covers the Members, not the dues years or amounts. Dues years follow rule 4, and amounts follow arrangements with the payer [INT]; how often that needs a question first is not known. | The settle step in F1 is mostly skipped, and decision 12's fewer clicks do not happen. The Operator loses little because the step is optional, but the delay to #15 and the settle work pulled forward into F1 (decision 13) are spent from the MVP's time budget. | Ask a treasurer of a real club to go through one month of bank transfers and mark which they could assign to Members without checking anything, and how those transfers reached them (question 20). Observable result: which transfers they could assign, and why the others needed a check. | unknown | unknown | untested; the product owner chose to proceed (decisions 12 and 13) |
+
+## Definition of Ready addendum (own)
+
+Problems and Target group rest on the original brief and one interview with the project initiator; the 2026-11-24 account adds how the treasurer records dues today. No real users have been observed. For F1, decisions 11–20 are confirmed, including the answers to questions 16–18. #15 ships first without the settle step (decision 18). The brief is ready for writing that spec, not for implementing F1. A01 is untested. The other MVP stories keep the readiness they were filed with on 2026-11-23.

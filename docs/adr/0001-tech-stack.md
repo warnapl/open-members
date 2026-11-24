@@ -92,7 +92,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - More integration work than an integrated framework: about 8–11 hours of setup instead of 5–7. Better Auth ships no UI, so we build the sign-in pages.
 - Faster-moving dependencies. Security patches must be applied promptly. React Server Components had a CVSS 10 remote code execution flaw (CVE-2025-55182, December 2025). Mitigations: Dependabot, exact pins, a release checklist, and a documented update path for self-hosters.
 - npm supply-chain risk. Mitigations: lockfile, `npm ci`, exact versions, a 7-day Dependabot cooldown, and review before adding any dependency.
-- JavaScript has no decimal type, so money is integer grosze everywhere (see [ADR-0002](0002-core-boundary.md)).
+- JavaScript has no decimal type, so money is integer minor units with an ISO 4217 currency on every row ([ADR-0004](0004-money-minor-units-and-currency.md); originally "integer grosze").
 - The maintainer knows TypeScript and Node.js but is new to Next.js. We accept the learning cost.
 
 ## Revisit when

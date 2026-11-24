@@ -100,9 +100,9 @@ The Delta has only ADDED requirements, so no characterization steps are needed. 
 
 ### Phase 1: Wrappers
 
-- [ ] 1.1 Amend engineering standards and CODE_REVIEW.md
-- [ ] 1.2 Add resolveOrgContext to guards
-- [ ] 1.3 Add memberAction and operatorAction wrappers
+- [x] 1.1 Amend engineering standards and CODE_REVIEW.md — 7e945517
+- [x] 1.2 Add resolveOrgContext to guards — e163cc7f
+- [x] 1.3 Add memberAction and operatorAction wrappers — cf77d1ed
 
 ### Phase 2: Static enforcement
 

@@ -111,7 +111,7 @@ The Delta has only ADDED requirements, so no characterization steps are needed. 
 ### Phase 3: Authorization matrix
 
 - [x] 3.1 Add the two-Organization world, fixtures and registry — e346b4a9
-- [ ] 3.2 Add probes, the authorization matrix and negative tests
+- [x] 3.2 Add probes, the authorization matrix and negative tests — f2d81117
 
 ### Phase 4: Archive and QA
 

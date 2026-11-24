@@ -66,10 +66,10 @@ The spec's Delta has only ADDED requirements, so no characterization steps are n
 
 ### Phase 3: Sign-in, sign-out, closed HTTP surface and shells
 
-- [ ] 3.1 Add the sign-in throttle
-- [ ] 3.2 Add the auth actions, the sign-in form and /sign-in
-- [ ] 3.3 Remove the Better Auth HTTP route
-- [ ] 3.4 Add panel navigation and the /me, /operator and /no-membership shells
+- [x] 3.1 Add the sign-in throttle — e99e0cf1
+- [x] 3.2 Add the auth actions, the sign-in form and /sign-in — 77bc13bc
+- [x] 3.3 Remove the Better Auth HTTP route — 3becf044
+- [x] 3.4 Add panel navigation and the /me, /operator and /no-membership shells — 4f399fa6
 
 ### Phase 4: Seed and archive
 

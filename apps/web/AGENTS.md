@@ -7,3 +7,33 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Notes for apps/web
+
+Paths below are relative to `apps/web`. The root [AGENTS.md](../../AGENTS.md) still applies.
+
+## Server code and authorization
+
+- Pages call a guard from `src/server/guards.ts`: `requireMember()` in `(member)`, `requireOperator()` in `(operator)`. Call it inside the `<Suspense>` boundary, because Cache Components is on.
+- Build every Server Action as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`, or with `memberAction`, both from `src/server/action-wrappers.ts`. The name literal equals the export name. `signInAction` and `signOutAction` are the only hand-written actions.
+- `src/server/enforcement.test.ts` checks this statically. A new `memberAction` also goes on `memberActionAllowList` in `src/server/enforcement.ts`.
+- Register every Operator action and query in `tests/integration/authorization/operator-registry.ts` in the same PR.
+- Import the Prisma client only from `src/server/db.ts`. Look records up by `(ctx.organizationId, id)`.
+- Copy these: the guarded page `src/app/(operator)/operator/page.tsx`, and the scoped action and query in `tests/integration/authorization/fixtures.ts` (`fixtureRenameProfileAction`, `fixtureListProfileIds`; test-only until a real Operator action exists).
+
+## UI and design system
+
+- Build screens from the shadcn/ui components in `src/components/ui` (`Button`, `Field`, `FieldGroup`, `FieldLabel`, `FieldError`, `FormError`, `Input`, `Label`). The form to copy is `src/features/auth/components/sign-in-form.tsx`.
+- For a missing component, run `npx shadcn@4.23.0 add <component>` from `apps/web`. The style is `base-luma` on Base UI, not Radix. Trim it to what the story needs and list your changes in a comment at the top, as `src/components/ui/field.tsx` does. A component that needs a new package, such as `lucide-react`, is a new dependency: ask first.
+- Take colours only from the tokens in `src/app/globals.css`, through their Tailwind names: `bg-background`, `text-foreground`, `bg-primary`, `text-primary-foreground`, `text-muted-foreground`, `border-border`, `border-input`, `ring-ring`. Status colours carry meaning: `text-success` for positive, `text-attention` for needs action, `text-destructive` for errors.
+- Never write raw colour values (`#hex`, `rgb()`, `oklch()`) in components; `src/app/design-tokens.test.ts` fails. Do not use Tailwind palette classes such as `text-red-600` either; the test does not catch them.
+- A new token goes into `:root`, the dark `@media (prefers-color-scheme: dark)` block and `@theme inline` together, with text contrast of at least 4.5:1 on `--background`. The token test checks all three.
+- Dark mode follows the operating system. Do not add a `.dark` class or a theme switch.
+- Server Components by default. Forms post to a Server Action, work without JavaScript, and show `fieldErrors` next to their fields. Colour is never the only signal.
+- UI text is Polish; code and comments are English.
+
+## Database (Prisma)
+
+- Create a migration from the repository root with `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. The root `npm run db:migrate` does not forward `--name`, so Prisma would wait for an interactive prompt.
+- Install `prisma` only with an exact version: its npm `latest` tag points to a release candidate.
+- The rest of the data rules are in the [engineering standards](../../.ai/specs/engineering-standards.md#data-and-migrations).

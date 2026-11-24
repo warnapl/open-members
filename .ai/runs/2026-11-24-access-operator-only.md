@@ -106,7 +106,7 @@ The Delta has only ADDED requirements, so no characterization steps are needed. 
 
 ### Phase 2: Static enforcement
 
-- [ ] 2.1 Add static enforcement checks and their tests
+- [x] 2.1 Add static enforcement checks and their tests — 5c52e0ac
 
 ### Phase 3: Authorization matrix
 

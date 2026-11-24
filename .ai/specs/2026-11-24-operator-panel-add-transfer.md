@@ -2,7 +2,7 @@
 
 Extends: .ai/specs/2026-11-23-access-operator-only.md
 
-Status: **Revision 3, waiting for the owner's sign-off.** The owner answered Q1–Q9 and approved revision 2 on 2026-11-24. Revision 3 applies the owner's money decisions Q10–Q12 of the same day: amounts are integer minor units with an ISO 4217 currency on every row, in `BIGINT` columns, and the money standards and ADRs change in this spec PR. Revision 2 applied the [pre-implementation review](../analysis/pre-implement-2026-11-24-operator-panel-add-transfer.md) (see Review response). Implementation waits for #13 to merge (see the readiness gate in Dependencies).
+Status: **Approved (revision 3), 2026-11-24.** The owner answered Q1–Q9 and approved revision 2 on 2026-11-24, then approved revision 3 the same day. Revision 3 applies the owner's money decisions Q10–Q12 of the same day: amounts are integer minor units with an ISO 4217 currency on every row, in `BIGINT` columns, and the money standards and ADRs change in this spec PR. Revision 2 applied the [pre-implementation review](../analysis/pre-implement-2026-11-24-operator-panel-add-transfer.md) (see Review response). Implementation waits for #13 to merge (see the readiness gate in Dependencies).
 Story: [#15](https://github.com/warnapl/open-members/issues/15) `operator-panel/add-transfer` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on [#13](https://github.com/warnapl/open-members/issues/13)
 Design authority: [product brief](product-brief.md) · [engineering standards](engineering-standards.md) · [#13 spec](2026-11-23-access-operator-only.md)
 

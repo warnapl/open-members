@@ -1,0 +1,19 @@
+{
+  "description": "Open Members: deny agent reads of the local .env file. See docs/agent-hooks.md.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/pre-tool-use.mjs\"",
+            "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"& node (Join-Path (git rev-parse --show-toplevel) 'scripts/agent-hooks/pre-tool-use.mjs')\"",
+            "timeout": 10,
+            "statusMessage": "Checking for protected file reads"
+          }
+        ]
+      }
+    ]
+  }
+}

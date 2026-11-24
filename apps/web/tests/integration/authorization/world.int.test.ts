@@ -1,0 +1,70 @@
+// Smoke test of the authorization matrix's two-Organization world.
+import { afterAll, describe, expect, it } from "vitest";
+import { db } from "@/server/db";
+import { B_MARKER, buildWorld } from "./world";
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("buildWorld", () => {
+  it("builds A as the configured Organization and B with marked names", async () => {
+    const world = await buildWorld();
+
+    const profiles = await db.memberProfile.findMany({ orderBy: { id: "asc" } });
+    const inA = profiles.filter((profile) => profile.organizationId === world.a.id);
+    const inB = profiles.filter((profile) => profile.organizationId === world.b.id);
+
+    expect(await db.organization.findUniqueOrThrow({ where: { id: world.a.id } })).toMatchObject({
+      slug: process.env.OPEN_MEMBERS_ORG_SLUG,
+    });
+    expect(inA).toEqual(world.a.profiles);
+    expect(inB).toEqual(world.b.profiles);
+    expect(inA.length + inB.length).toBe(profiles.length);
+    expect(inA.every((profile) => !profile.firstName.startsWith(B_MARKER))).toBe(true);
+    expect(inB.every((profile) => profile.firstName.startsWith(B_MARKER))).toBe(true);
+  });
+
+  it("gives each Organization one Operator, one Member and rows without an account", async () => {
+    const world = await buildWorld();
+
+    for (const side of [world.a, world.b]) {
+      expect(side.operator.profile).toMatchObject({ organizationId: side.id, role: "operator" });
+      expect(side.member.profile).toMatchObject({ organizationId: side.id, role: "member" });
+      expect(side.rows.length).toBeGreaterThan(0);
+      expect(side.rows.every((row) => row.organizationId === side.id && !row.userId)).toBe(true);
+    }
+  });
+
+  it("builds the cross-Organization accounts", async () => {
+    const world = await buildWorld();
+    const profilesOf = (userId: string) =>
+      db.memberProfile.findMany({
+        where: { userId },
+        select: { organizationId: true, role: true },
+      });
+
+    expect(await profilesOf(world.operatorOfBMemberOfA.user.id)).toEqual(
+      expect.arrayContaining([
+        { organizationId: world.a.id, role: "member" },
+        { organizationId: world.b.id, role: "operator" },
+      ]),
+    );
+    expect(await profilesOf(world.operatorOfBMemberOfA.user.id)).toHaveLength(2);
+    expect(await profilesOf(world.operatorOfBWithoutA.user.id)).toEqual([
+      { organizationId: world.b.id, role: "operator" },
+    ]);
+    expect(await profilesOf(world.accountWithoutProfile.user.id)).toEqual([]);
+  });
+
+  it("leaves nothing of the previous world behind", async () => {
+    const first = await buildWorld();
+    const second = await buildWorld();
+
+    expect(await db.organization.count()).toBe(2);
+    expect(await db.organization.findUnique({ where: { id: first.a.id } })).toBeNull();
+    // Two people per Organization, the two cross-Organization accounts, one without a profile.
+    expect(await db.user.count()).toBe(7);
+    expect(second.a.id).not.toBe(first.a.id);
+  });
+});

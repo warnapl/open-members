@@ -5,7 +5,7 @@ The local record of backlogs filed by `om-backlog`. GitHub is the live authority
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
-Last filed: 2026-11-23
+Last filed: 2026-11-24 (bodies of #10, #15–#17, #19, #22 and #24 updated to the brief's second 2026-11-24 refresh)
 
 | Id                                     | Type  | Issue | Title                                                                  | Epic | Depends on | Adopted | Retired aliases |
 | -------------------------------------- | ----- | ----- | ---------------------------------------------------------------------- | ---- | ---------- | ------- | --------------- |
@@ -20,7 +20,7 @@ Last filed: 2026-11-23
 | operator-panel                         | epic  | #7    | Operators keep the members list and the Transfer register              | —    | —          | no      | —               |
 | operator-panel/members-list            | story | #22   | An Operator sees each Member's paid dues years                         | #7   | #13, #20   | no      | —               |
 | operator-panel/add-transfer            | story | #15   | An Operator adds a Transfer by hand                                    | #7   | #13        | no      | —               |
-| operator-panel/import-csv              | story | #16   | An Operator imports a CSV of Transfers                                 | #7   | #15        | no      | —               |
+| operator-panel/import-csv              | story | #16   | An Operator imports a bank CSV export and selects the rows to import   | #7   | #15        | no      | —               |
 | operator-panel/edit-transfer           | story | #19   | An Operator corrects or deletes a Transfer                             | #7   | #17        | no      | —               |
 | settlement                             | epic  | #8    | Operators settle Transfers and Members' paid-through dates follow      | —    | —          | no      | —               |
 | settlement/settle-transfer             | story | #17   | An Operator splits a Transfer across Members and dues years            | #8   | #15        | no      | —               |

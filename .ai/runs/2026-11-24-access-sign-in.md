@@ -56,8 +56,8 @@ The spec's Delta has only ADDED requirements, so no characterization steps are n
 
 ### Phase 1: Decisions and data
 
-- [ ] 1.1 Amend ADR-0001, the engineering standards and the brief's Terms note
-- [ ] 1.2 Add Organization and MemberProfile with the add_organization_membership migration
+- [x] 1.1 Amend ADR-0001, the engineering standards and the brief's Terms note — 7bc3ce0f
+- [x] 1.2 Add Organization and MemberProfile with the add_organization_membership migration — f8b96284
 
 ### Phase 2: Organization context and guards
 

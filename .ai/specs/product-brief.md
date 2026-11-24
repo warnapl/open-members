@@ -22,7 +22,7 @@ When this brief and the interview disagree, the product owner decides and this f
 | **Settlement**        | Saving the complete set of Allocations for one Transfer. A Transfer is **unsettled** until then.                                     | rozliczenie             |
 | **Paid-through date** | The last day of the latest dues year that is fully paid with no unpaid year before it. Shown to the Member as „Składka opłacona do”. | „Składka opłacona do”   |
 
-Use these terms as written. Do not use "payment", "assignment" or "paid until" for these concepts. The engineering standards and code currently use `board` for the Operator role and "paid until" for the paid-through date; aligning them is separate work.
+Use these terms as written. Do not use "payment", "assignment" or "paid until" for these concepts. The engineering standards and code use `operator` for the Operator role (aligned by the sign-in story, #11). They still use "paid until" for the paid-through date; aligning that is separate work.
 
 ## Product
 

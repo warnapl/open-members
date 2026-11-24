@@ -32,6 +32,7 @@ Other useful commands:
 | Command                                                      | What it does                                                      |
 | ------------------------------------------------------------ | ----------------------------------------------------------------- |
 | `npm run check`                                              | Format check, lint, typecheck and unit tests                      |
+| `npm run test:integration`                                   | Integration tests against PostgreSQL in Docker (Testcontainers)   |
 | `npm run build`                                              | Production build                                                  |
 | `npm run db:down`                                            | Stop PostgreSQL (data is kept in a Docker volume)                 |
 | `npm run db:migrate -w @open-members/web -- --name <change>` | Create a migration after changing `apps/web/prisma/schema.prisma` |

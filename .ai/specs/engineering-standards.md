@@ -22,7 +22,7 @@ Pinned versions and the reasons for them are in [ADR-0001](../../docs/adr/0001-t
 
 ```text
 .ai/specs/                      specs for people and agents (this file; story specs)
-.github/workflows/ci.yml        CI: format, lint, typecheck, unit tests, migrations, build, smoke test, dependency audit
+.github/workflows/ci.yml        CI: format, lint, typecheck, unit and integration tests, migrations, build, smoke test, dependency audit
 compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)

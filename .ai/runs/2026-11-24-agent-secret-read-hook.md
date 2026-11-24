@@ -44,7 +44,7 @@ Register a `PreToolUse` hook for Claude Code and Codex that denies the agents' f
 
 ## Progress
 
-PR: not opened
+PR: #38
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 

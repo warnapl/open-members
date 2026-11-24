@@ -52,15 +52,23 @@ function lastSegment(token) {
  *   resolved reliably (cd, variables, globs), so any token whose last path segment is a
  *   protected file name is denied, wherever it points.
  *
- * @param {HookPayload} payload
+ * @param {HookPayload | null} payload
  * @param {{ roots: readonly string[], platform?: NodeJS.Platform }} options
  * @returns {string | null}
  */
 export function denialReason(payload, { roots, platform = process.platform }) {
+  if (typeof payload?.tool_name !== "string" || payload.tool_name.trim() === "") {
+    return "The open-members secret-read hook could not check this call (missing tool name).";
+  }
+
   const input = payload.tool_input ?? {};
   const cwd = typeof payload.cwd === "string" && payload.cwd ? payload.cwd : process.cwd();
 
-  if (typeof input.file_path === "string") {
+  if (payload.tool_name === "Read") {
+    if (typeof input.file_path !== "string" || input.file_path.trim() === "") {
+      return "The open-members secret-read hook could not check this call (missing Read file path).";
+    }
+
     const target = comparable(path.resolve(cwd, input.file_path), platform);
     const protectedPaths = new Set(
       roots.flatMap((root) =>
@@ -70,11 +78,19 @@ export function denialReason(payload, { roots, platform = process.platform }) {
     return protectedPaths.has(target) ? reason(input.file_path) : null;
   }
 
-  const command = Array.isArray(input.command) ? input.command.join(" ") : input.command;
-  if (typeof command === "string") {
-    const hit = command
-      .split(TOKEN_SEPARATORS)
-      .find((token) => PROTECTED_NAMES.has(lastSegment(token)));
+  if (payload.tool_name === "Bash") {
+    const command =
+      Array.isArray(input.command) && input.command.every((arg) => typeof arg === "string")
+        ? input.command.join(" ")
+        : input.command;
+    if (typeof command !== "string" || command.trim() === "") {
+      return "The open-members secret-read hook could not check this call (missing shell command).";
+    }
+
+    const hit = command.split(TOKEN_SEPARATORS).find((token) => {
+      const name = lastSegment(token);
+      return PROTECTED_NAMES.has(platform === "win32" ? name.toLowerCase() : name);
+    });
     return hit === undefined ? null : reason(hit);
   }
 

@@ -26,7 +26,7 @@ try {
   for await (const chunk of process.stdin) raw += chunk;
   const payload = JSON.parse(raw);
 
-  const roots = [REPO_ROOT, process.env.CLAUDE_PROJECT_DIR, payload.cwd].filter(
+  const roots = [REPO_ROOT, process.env.CLAUDE_PROJECT_DIR, payload?.cwd].filter(
     (root) => typeof root === "string" && root !== "",
   );
   const reason = denialReason(payload, { roots });

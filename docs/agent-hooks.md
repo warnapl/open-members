@@ -54,11 +54,11 @@ To deny, the script prints the decision both agents accept and exits 0:
 }
 ```
 
-To allow, it prints nothing, so the agent's normal permission flow continues. A payload it cannot parse is denied in the same way (fail closed). It does not signal with exit code 2, because a PowerShell wrapper turns a child's exit code 2 into 1, and both agents treat 1 as a non-blocking error.
+To allow, it prints nothing, so the agent's normal permission flow continues. It denies invalid JSON and calls to the matched tools that lack a valid file path or command. It returns the decision through JSON because a PowerShell wrapper turns a child's exit code 2 into 1, and both agents treat 1 as a non-blocking error.
 
 ## Checking it
 
-- Automated: `npm run test:scripts` covers the Read and shell cases, allowed files such as `.env.example`, and the JSON contract.
+- Automated: `npm run test:scripts` covers the Read and shell cases, Windows case-insensitive matching, malformed payloads, and the launch commands from both checked-in registrations.
 - Claude Code, by hand: ask it to read `.env` and expect `PreToolUse:Read hook error: Blocked by the open-members secret-read hook…`.
 - Codex, by hand: ask it to run `cat .env` and expect the same denial.
 

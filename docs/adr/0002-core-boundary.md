@@ -20,7 +20,7 @@ The pattern is **functional core, imperative shell**: the core decides, and the 
 **In the core:**
 
 - Branded identifiers that carry the organisation: `OrganizationId`, `MemberId`, `TransferId`.
-- `Money`: integer grosze, never floating point.
+- `Money`: integer minor units of a currency that travels beside it (`CurrencyCode`), never floating point ([ADR-0004](0004-money-minor-units-and-currency.md); originally "integer grosze").
 - `Member` (a profile within one organisation) and the membership number.
 - `DuesYear`, `DuesRate` and `RateSchedule` (rates change between years, and the year is stored explicitly).
 - `Transfer` with its `Allocation`s, replaced as a whole. Settling checks that:

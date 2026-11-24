@@ -7,7 +7,7 @@ The agreed architecture and coding conventions for Open Members. They apply to p
 1. **Dues rules live in the core.** `@open-members/core` is pure and tested in isolation ([ADR-0002](../../docs/adr/0002-core-boundary.md)).
 2. **Every request is checked on the server.** Hiding something in the UI is never security.
 3. **Every query runs in an organisation context.** No query for members, rates, transfers or allocations without `organizationId`.
-4. **Money is integer grosze.** Never floating point, anywhere.
+4. **Money is integer minor units, stored with its currency.** Never floating point, anywhere. Every money row has an ISO 4217 `currency` beside its `BIGINT` amount, and no name refers to one currency ([ADR-0004](../../docs/adr/0004-money-minor-units-and-currency.md)).
 5. **Personal data stays in the EU and out of logs, fixtures, issues and screenshots.**
 6. **Boring and explicit beats clever.** Add an abstraction for the second real case, not the first.
 7. **Domain features follow approved story specs.** Do not build member, rate, transfer or settlement features ahead of their spec. Scope, users and non-goals are set by the [product brief](product-brief.md); anything listed there as a later release is out of scope.
@@ -64,7 +64,7 @@ docs/                           architecture, ADRs, hosting options
 | E2E tests                | `<journey>.spec.ts`                                              | `operator-settles-import.spec.ts`                 |
 | Prisma models and fields | PascalCase singular models, camelCase fields                     | `model MemberProfile`, `organizationId`           |
 | Tables and columns       | snake_case, plural tables, via `@@map` and `@map`                | `member_profiles.organization_id`                 |
-| Money fields             | suffix `Grosze` in code, `_grosze` in SQL                        | `amountGrosze`, `amount_grosze`                   |
+| Money fields             | suffix `Minor` in code, `_minor` in SQL, beside a `currency`     | `amountMinor`, `amount_minor`, `currency`         |
 | Migrations               | `prisma migrate dev --name <snake_case_change>`                  | `20261123133907_init_auth`                        |
 | Environment variables    | SCREAMING_SNAKE_CASE; app-specific ones prefixed `OPEN_MEMBERS_` | `OPEN_MEMBERS_ORG_SLUG`                           |
 
@@ -126,7 +126,7 @@ A piece of code belongs in the core only if all three answers are yes:
 
 - **Pure functions over readonly data.** Everything a function needs comes in as a parameter, including `today`. ESLint forbids imports other than relative ones, and forbids `fetch`, `process`, `console`, `new Date()`, `Date.now()` and `Math.random()`. `tsconfig` excludes Node.js and DOM types.
 - **Expected business failures return `Result<T, ErrorCode>`.** Exceptions are reserved for programming errors. The app maps error codes to Polish messages.
-- **Branded types** keep IDs and money from being mixed up. `Money` is integer grosze.
+- **Branded types** keep IDs and money from being mixed up. `Money` is an integer count of minor units; its `CurrencyCode` travels beside it, and amounts in different currencies are never combined.
 - **Aggregates are replaced whole.** Settling a transfer returns the complete new allocation set and the domain events, and the app saves both in one transaction.
 - **Open business rules are policy parameters** (strategy pattern), never globals.
 - Use plain objects, unions and functions. A class is acceptable only when it hides an invariant.
@@ -177,7 +177,7 @@ Three layers. Each layer guards what it owns.
 2. **Domain invariants (core).** Core functions return `Result` errors for business rules, such as allocations that do not add up to the transfer amount. The core never imports Zod.
 3. **Database constraints:**
    - `NOT NULL`, unique `(organization_id, membership_number)`, and composite foreign keys.
-   - `CHECK (amount_grosze > 0)`. Prisma does not model CHECK constraints, so add them to the migration SQL by hand.
+   - `CHECK (amount_minor > 0)` (with the safe-integer upper bound, [ADR-0004](../../docs/adr/0004-money-minor-units-and-currency.md)) and `CHECK (currency ~ '^[A-Z]{3}$')`. Prisma does not model CHECK constraints, so add them to the migration SQL by hand.
 
 Form errors return to the UI as typed results, such as `{ ok: false, fieldErrors }`. They are never thrown.
 

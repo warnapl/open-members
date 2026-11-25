@@ -86,8 +86,8 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 
 ### Phase 3: Input and formatting
 
-- [ ] 3.1 Add the formInput helper and action error messages
-- [ ] 3.2 Add amount parsing, formatting, dates and the transfer schema
+- [x] 3.1 Add the formInput helper and action error messages — a24901c6
+- [x] 3.2 Add amount parsing, formatting, dates and the transfer schema — e4f92d62
 
 ### Phase 4: Action and query
 

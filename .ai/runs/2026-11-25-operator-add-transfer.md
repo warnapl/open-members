@@ -65,6 +65,12 @@ No interface differs from the spec.
 
 Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Verification plan); its evidence goes on the PR.
 
+## Decisions made during the run
+
+- **Core import suffix (owner, 2026-11-25):** the core imports its own files with a `.ts` suffix (`allowImportingTsExtensions`), because Turbopack does not map `.js` to `.ts` and this PR is the first runtime import of the core by the app.
+- **Ended session in a form (owner, 2026-11-25):** M5 found that an ended session sends the browser to `/sign-in` instead of showing the form message. The owner accepted it for #15; follow-up #45.
+- **UI layout** follows the F1 discovery prototype where the spec is silent; the spec decides wording (brief, D36).
+
 ## Risks
 
 - The migration test's rollback of the older migration must first undo the new one, or `DROP TABLE organizations` fails on the `transfers` foreign key.
@@ -73,6 +79,8 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 - `todayInWarsaw()` depends on ICU time-zone data; Node ships full ICU.
 
 ## Progress
+
+PR: #44
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 

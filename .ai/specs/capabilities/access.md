@@ -190,6 +190,8 @@ The system SHALL show a refused action's reason above the form in Polish, SHALL 
 - WHEN an Operator's session ends and they then submit the add form
 - THEN the form shows „Sesja wygasła. Zaloguj się ponownie.” with a „Zaloguj się” link to `/sign-in`, and nothing is saved
 
+> Known gap ([#45](https://github.com/warnapl/open-members/issues/45), accepted by the owner on 2026-11-25): today the browser is sent to `/sign-in` instead, and the typed values are lost. Nothing is saved. Clearing the ended session's cookie inside the Server Action makes Next.js re-render the page, and the page guard redirects.
+
 ### Scenario: Operator role removed while the form was open
 
 - WHEN an Operator is changed to a Member and then submits the add form

@@ -396,6 +396,23 @@ describe("the real tree", () => {
     expect(findUnguardedExports(files).problems).toEqual([]);
   });
 
+  it("guards both Transfer pages and wraps createTransferAction (add-transfer spec, AC5)", () => {
+    for (const page of [
+      "src/app/(operator)/operator/transfers/page.tsx",
+      "src/app/(operator)/operator/transfers/new/page.tsx",
+    ]) {
+      const file = files.find((candidate) => candidate.path === page);
+      expect(file, page).toBeDefined();
+      expect(classifyRouteFile(file ?? { path: page, text: "" })).toEqual({
+        kind: "operator page",
+        problem: null,
+      });
+    }
+    expect(findUnguardedExports(files).operatorActionKeys).toContain(
+      "src/features/transfers/actions.ts#createTransferAction",
+    );
+  });
+
   it('has "use server" only at the top of actions modules', () => {
     expect(findUseServerProblems(files)).toEqual([]);
   });

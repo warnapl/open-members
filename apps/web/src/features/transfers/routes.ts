@@ -10,5 +10,5 @@ export function transferSavedHref(id: string): string {
 
 /** A register page. Page links never carry `saved`, so the notice does not follow. */
 export function transfersPageHref(page: number): string {
-  return page <= 1 ? TRANSFERS_PATH : `${TRANSFERS_PATH}?page=${page}`;
+  return `${TRANSFERS_PATH}?page=${page}`;
 }

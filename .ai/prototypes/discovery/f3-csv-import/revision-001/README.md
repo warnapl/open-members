@@ -7,7 +7,7 @@
 - **Panel report:** none. The brief records that no synthetic walkthrough has been run. This revision contains no `[SYNTHETIC]` suggestions.
 - **Simulation boundary:** confirmed by the product owner in chat on 2026-11-25, with assumptions S01–S08. In the same exchange the product owner chose two #16 policies, recorded as S09 and S10. Confirmation approves the simulation only. Every assumption below is still unverified.
 
-This is a neutral, clickable simulation with fictitious data. It is not research evidence, it does not meet the Definition of Ready, and it is not a production design. Issue #16's text still describes the superseded D02 behaviour (every row becomes a Transfer). The brief says it must be updated to D19, D22, D27 and D28 before the #16 spec.
+This is a neutral, clickable simulation with fictitious data. It is not research evidence, it does not meet the Definition of Ready, and it is not a production design. Issue #16's text reflects D19, D22, D27 and D28, and since 2026-11-25 also D30–D32. (Corrected on 2026-11-25 at the product owner's request: this line first said the issue still described the superseded D02 behaviour, which was already out of date.)
 
 ## Actor, start and outcome
 

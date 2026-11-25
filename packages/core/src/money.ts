@@ -3,21 +3,23 @@ import { err, ok, type Result } from "./result.js";
 declare const moneyBrand: unique symbol;
 
 /**
- * An amount in PLN, stored as an integer number of grosze (1 PLN = 100 grosze).
- * Integers avoid floating-point rounding errors in dues calculations.
+ * An amount as an integer count of a currency's minor units, for example grosze for PLN
+ * (ADR-0004). The currency is not inside the value: it travels beside it as a
+ * `CurrencyCode`, and amounts in different currencies are never combined. Integers avoid
+ * floating-point rounding errors in dues calculations.
  */
 export type Money = number & { readonly [moneyBrand]: true };
 
-export type MoneyError = "money.not_integer_grosze" | "money.negative" | "money.too_large";
+export type MoneyError = "money.not_integer_minor_units" | "money.negative" | "money.too_large";
 
-export function moneyFromGrosze(grosze: number): Result<Money, MoneyError> {
-  if (!Number.isSafeInteger(grosze)) {
-    return err(Number.isInteger(grosze) ? "money.too_large" : "money.not_integer_grosze");
+export function moneyFromMinorUnits(minorUnits: number): Result<Money, MoneyError> {
+  if (!Number.isSafeInteger(minorUnits)) {
+    return err(Number.isInteger(minorUnits) ? "money.too_large" : "money.not_integer_minor_units");
   }
-  if (grosze < 0) {
+  if (minorUnits < 0) {
     return err("money.negative");
   }
-  return ok(grosze as Money);
+  return ok(minorUnits as Money);
 }
 
 export const ZERO = 0 as Money;

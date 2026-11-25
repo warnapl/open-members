@@ -84,8 +84,8 @@ Step 7 (Playwright journey) does not apply: `apps/web` has no Playwright setup, 
 
 ### Phase 1: Query and component
 
-- [ ] 1.1 Add getOwnDetails query with integration tests
-- [ ] 1.2 Add MemberDetailsList component with unit tests
+- [x] 1.1 Add getOwnDetails query with integration tests — 3a1b7902
+- [x] 1.2 Add MemberDetailsList component with unit tests — ab7891ac
 
 ### Phase 2: Page and navigation
 

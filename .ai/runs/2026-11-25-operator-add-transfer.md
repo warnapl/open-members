@@ -3,7 +3,7 @@
 Source doc: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 Issue: #15 (story), closed by this PR
 Upstream: #13 merged as 060bfe28 (PR #36)
-Status: in-progress
+Status: complete
 
 ## Goal
 
@@ -99,4 +99,4 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 
 ### Phase 6: Docs and archive
 
-- [ ] 6.1 Amend the standards and archive the Delta
+- [x] 6.1 Amend the standards and archive the Delta — 39d3421a

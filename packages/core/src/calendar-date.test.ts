@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDateFromIso } from "./calendar-date.js";
+import { calendarDateFromIso } from "./calendar-date.ts";
 
 describe("calendarDateFromIso", () => {
   it.each([

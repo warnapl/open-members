@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneyFromMinorUnits, sumMoney, type Money } from "./money.js";
+import { moneyFromMinorUnits, sumMoney, type Money } from "./money.ts";
 
 const money = (minorUnits: number): Money => {
   const result = moneyFromMinorUnits(minorUnits);

@@ -1,4 +1,4 @@
-export { err, ok, type Result } from "./result.js";
+export { err, ok, type Result } from "./result.ts";
 export {
   addMoney,
   moneyFromMinorUnits,
@@ -6,21 +6,21 @@ export {
   ZERO,
   type Money,
   type MoneyError,
-} from "./money.js";
+} from "./money.ts";
 export {
   currencyFromCode,
   minorUnitDigits,
   type CurrencyCode,
   type CurrencyError,
-} from "./currency.js";
-export { calendarDateFromIso, type CalendarDate, type CalendarDateError } from "./calendar-date.js";
+} from "./currency.ts";
+export { calendarDateFromIso, type CalendarDate, type CalendarDateError } from "./calendar-date.ts";
 export {
   newTransfer,
   TRANSFER_SENDER_MAX_LENGTH,
   TRANSFER_TITLE_MAX_LENGTH,
   type NewTransfer,
   type TransferError,
-} from "./transfer.js";
+} from "./transfer.ts";
 export {
   memberId,
   organizationId,
@@ -28,4 +28,4 @@ export {
   type MemberId,
   type OrganizationId,
   type TransferId,
-} from "./ids.js";
+} from "./ids.ts";

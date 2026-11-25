@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyFromCode, minorUnitDigits, type CurrencyCode } from "./currency.js";
+import { currencyFromCode, minorUnitDigits, type CurrencyCode } from "./currency.ts";
 
 describe("currencyFromCode", () => {
   it("accepts PLN", () => {

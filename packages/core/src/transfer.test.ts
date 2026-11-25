@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calendarDateFromIso, type CalendarDate } from "./calendar-date.js";
-import { currencyFromCode, type CurrencyCode } from "./currency.js";
-import { moneyFromMinorUnits, type Money } from "./money.js";
-import { newTransfer, type TransferError } from "./transfer.js";
+import { calendarDateFromIso, type CalendarDate } from "./calendar-date.ts";
+import { currencyFromCode, type CurrencyCode } from "./currency.ts";
+import { moneyFromMinorUnits, type Money } from "./money.ts";
+import { newTransfer, type TransferError } from "./transfer.ts";
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
   if (!result.ok) throw new Error(String(result.error));

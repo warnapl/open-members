@@ -1,7 +1,7 @@
-import type { CalendarDate } from "./calendar-date.js";
-import type { CurrencyCode } from "./currency.js";
-import type { Money } from "./money.js";
-import { err, ok, type Result } from "./result.js";
+import type { CalendarDate } from "./calendar-date.ts";
+import type { CurrencyCode } from "./currency.ts";
+import type { Money } from "./money.ts";
+import { err, ok, type Result } from "./result.ts";
 
 /** Longest title, in code points, as PostgreSQL's `char_length` counts them. */
 export const TRANSFER_TITLE_MAX_LENGTH = 140;

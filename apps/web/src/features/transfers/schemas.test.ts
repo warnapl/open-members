@@ -101,8 +101,8 @@ describe("a valid Transfer", () => {
     expect(submit(form({ ...valid, ...extra, $ACTION_ID_abc: "" }))).toMatchObject({
       stage: "saved",
     });
-    const saved = submit({ ...valid, ...extra });
-    expect(saved.stage === "saved" && Object.keys(saved.value).sort()).toEqual([
+    const saved = submit({ ...valid, ...extra }) as { value?: object };
+    expect(Object.keys(saved.value ?? {}).sort()).toEqual([
       "amount",
       "currency",
       "sender",

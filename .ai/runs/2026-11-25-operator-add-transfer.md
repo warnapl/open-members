@@ -95,7 +95,7 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 
 ### Phase 5: UI
 
-- [ ] 5.1 Add the register and add-transfer pages
+- [x] 5.1 Add the register and add-transfer pages — d3d842af
 
 ### Phase 6: Docs and archive
 

@@ -81,6 +81,7 @@ src/app/
   (auth)/sign-in/page.tsx                          /sign-in      sign-in form, public
   (auth)/no-membership/page.tsx                    /no-membership  account without a member profile, session only
   (member)/me/page.tsx                             /me           Member panel home
+  (member)/me/details/page.tsx                     /me/details   member details (story spec)
   (member)/me/payments/page.tsx                    /me/payments              (story spec)
   (operator)/operator/page.tsx                     /operator     Operator panel home
   (operator)/operator/members/page.tsx             /operator/members         (story spec)

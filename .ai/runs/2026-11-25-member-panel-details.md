@@ -94,5 +94,5 @@ Step 7 (Playwright journey) does not apply: `apps/web` has no Playwright setup, 
 
 ### Phase 3: Docs and archive
 
-- [ ] 3.1 Add /me/details to the route table and compatibility list
-- [ ] 3.2 Archive the Delta into capabilities/member-panel.md
+- [x] 3.1 Add /me/details to the route table and compatibility list — 90e0829f
+- [x] 3.2 Archive the Delta into capabilities/member-panel.md — ea0eb117

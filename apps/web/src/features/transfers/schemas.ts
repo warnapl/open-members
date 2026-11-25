@@ -12,7 +12,12 @@ import {
   type TransferError,
 } from "@open-members/core";
 import { z } from "zod";
-import { formInput, requiredText, UNREADABLE_FORM_MESSAGE } from "@/features/forms/form-input";
+import {
+  formInput,
+  INVALID_FIELD_MESSAGE,
+  requiredText,
+  UNREADABLE_FORM_MESSAGE,
+} from "@/features/forms/form-input";
 import {
   parseAmountText,
   toMinorUnits,
@@ -101,7 +106,11 @@ const transferDateField = requiredText(MISSING.transferDate).transform((value, c
   return z.NEVER;
 });
 
-const amountField = requiredText(MISSING.amount)
+// Trimmed before the emptiness check, so an empty or blank amount gets one message.
+const amountField = z
+  .string({
+    error: (issue) => (issue.input === undefined ? MISSING.amount : INVALID_FIELD_MESSAGE),
+  })
   .trim()
   .min(1, MISSING.amount)
   .transform((value, ctx): ParsedAmount => {

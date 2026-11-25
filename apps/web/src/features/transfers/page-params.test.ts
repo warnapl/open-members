@@ -11,6 +11,8 @@ describe("parseTransfersPageParams", () => {
   it.each([
     ["2", 2],
     ["99", 99],
+    ["02", 2],
+    ["99999999999999999999", Number.MAX_SAFE_INTEGER],
   ])("reads page %j", (page, expected) => {
     expect(parseTransfersPageParams({ page })).toEqual({ page: expected });
   });
@@ -20,10 +22,9 @@ describe("parseTransfersPageParams", () => {
     ["-1", "-1"],
     ["abc", "abc"],
     ["1.5", "1.5"],
+    ["00", "00"],
     ["a repeated page", ["2", "3"]],
     ["an empty page", ""],
-    ["a huge page", "99999999999999999999"],
-    ["a leading zero", "02"],
   ])("shows page 1 for %s (E15)", (_, page) => {
     expect(parseTransfersPageParams({ page })).toEqual({ page: 1 });
   });

@@ -7,7 +7,11 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
 import { createTransferAction } from "@/features/transfers/actions";
-import { listTransfers, type TransferPage } from "@/features/transfers/queries";
+import {
+  listTransfers,
+  organizationCurrency,
+  type TransferPage,
+} from "@/features/transfers/queries";
 import { transferSavedHref } from "@/features/transfers/routes";
 import type { WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
@@ -161,9 +165,16 @@ export const operatorOperations: OperatorOperation[] = [
     // Twice: a plain first page, and with `savedId` naming a Transfer of B (E19).
     run: async (ctx, world) => [
       await listTransfers(ctx, { page: 1 }),
-      await listTransfers(ctx, { page: 1, savedId: world.b.transfers[0]?.id }),
+      await listTransfers(ctx, { page: 1, savedId: firstRow(world.b.transfers) }),
     ],
     expectedForA: (world) => [transferPageOfA(world), transferPageOfA(world)],
+  },
+  {
+    kind: "query",
+    key: `${TRANSFERS}/queries.ts#organizationCurrency`,
+    // B's currency is EUR, which the core does not support: reading B's row would throw.
+    run: (ctx) => organizationCurrency(ctx),
+    expectedForA: () => "PLN",
   },
   {
     kind: "query",

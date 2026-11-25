@@ -128,6 +128,7 @@ describe("refusals (input table)", () => {
       2,
     ],
     ["a missing amount", { amount: undefined }, "amount", "Podaj kwotę.", 1],
+    ["an empty amount", { amount: "" }, "amount", "Podaj kwotę.", 1],
     ["an amount of spaces", { amount: "   " }, "amount", "Podaj kwotę.", 1],
     ["abc", { amount: "abc" }, "amount", "Podaj kwotę, np. 120 lub 120,50.", 1],
     ["120,50505", { amount: "120,50505" }, "amount", "Podaj kwotę, np. 120 lub 120,50.", 1],

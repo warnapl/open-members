@@ -57,6 +57,9 @@ export async function buildWorld(): Promise<World> {
   await clearDatabase();
   const orgA = await buildConfiguredOrganization();
   const orgB = await buildOrganization({ name: `${B_MARKER}Klub` });
+  // A currency the core does not support, so a query that read B's Organization row in
+  // place of A's would fail (organizationCurrency).
+  await db.organization.update({ where: { id: orgB.id }, data: { currency: "EUR" } });
 
   const a = {
     id: orgA.id,

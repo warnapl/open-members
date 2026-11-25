@@ -91,7 +91,7 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 
 ### Phase 4: Action and query
 
-- [ ] 4.1 Add createTransferAction and listTransfers with registry entries
+- [x] 4.1 Add createTransferAction and listTransfers with registry entries — 05bfd46f
 
 ### Phase 5: UI
 

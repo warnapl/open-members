@@ -20,3 +20,11 @@ Account given in the `om-discover --refresh` session on Key flows. The product o
   - quote: "member's row has columns for given years, for specific year treasurer puts the amount in, and transfer date is recorded in the comment for this cell - not the best and we don't need to replicate this at all"
 - What they explicitly did not care about: replicating this spreadsheet layout in the product.
 - Interviewer's own remarks (kept separate from what was said): the account does not say where the treasurer reads the transfer from (bank statement, notification), when they do it, or whether they know the Member and year at that moment. The sheet records amounts per Member and year, not the transfer itself, so a transfer split between Members appears only as separate cell entries.
+
+## Later answers, second refresh session on Key flows (2026-11-24)
+
+- What a bank CSV export contains: asked whether the quoted export also lists outgoing payments, the product owner answered that an import will contain all kinds of transfers. Which bank, and whether outgoing payments are among them, was not said.
+  - quote: "import will contain all sort of transfers, operator needs to select which ones to transfer"
+- A transfer nobody can match: asked about the last time the treasurer could not tell whom a transfer was for, the product owner answered with how it should be handled, not with a case.
+  - quote: "it stays pending until it's resolved outside of the system"
+- Interviewer's own remarks: no specific instance was described, so neither answer shows how often this happens. The second answer is recorded as decision D25.

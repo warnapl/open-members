@@ -3,7 +3,7 @@
 Source doc: .ai/specs/2026-11-23-member-panel-details.md
 Issue: #14 (story), closed by this PR
 Upstream: #11 merged as c05fe441 (PR #34)
-Status: in-progress
+Status: complete
 
 ## Goal
 
@@ -79,6 +79,8 @@ Step 7 (Playwright journey) does not apply: `apps/web` has no Playwright setup, 
 - `panelNavItems` is shared with #18 and #21. The order fixed here is home, details, Operator.
 
 ## Progress
+
+PR: #43
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 

@@ -78,11 +78,11 @@ Manual QA M1–M6 runs after the PR is open, on the standalone server (spec, Ver
 
 ### Phase 1: Core
 
-- [ ] 1.1 Add currency, calendar date and Transfer rules to the core
+- [x] 1.1 Add currency, calendar date and Transfer rules to the core — d047ffec
 
 ### Phase 2: Data
 
-- [ ] 2.1 Add the transfers table and Organization currency
+- [x] 2.1 Add the transfers table and Organization currency — 5b85bf1d
 
 ### Phase 3: Input and formatting
 

@@ -89,8 +89,8 @@ Step 7 (Playwright journey) does not apply: `apps/web` has no Playwright setup, 
 
 ### Phase 2: Page and navigation
 
-- [ ] 2.1 Add the /me/details page and the surface test
-- [ ] 2.2 Add the Moje dane navigation link
+- [x] 2.1 Add the /me/details page and the surface test — fd14d0da
+- [x] 2.2 Add the Moje dane navigation link — 6c547759
 
 ### Phase 3: Docs and archive
 

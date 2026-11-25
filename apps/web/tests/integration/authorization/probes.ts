@@ -4,6 +4,7 @@
 import { expect } from "vitest";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
+import { redirectTarget } from "../support/next-request";
 import type { ActionInput, ActionOperation, QueryOperation } from "./operator-registry";
 import { B_MARKER, type World } from "./world";
 
@@ -13,6 +14,15 @@ export type Snapshot = Record<string, Row[]>;
 
 // Better Auth may refresh a session on lookup; migrations never change during a test.
 const UNSNAPSHOTTED_TABLES = new Set(["sessions", "verifications", "_prisma_migrations"]);
+
+/** `JSON.stringify` that writes a `bigint` (such as `amount_minor`) as its digits. */
+export function stableJson(value: unknown): string {
+  return (
+    JSON.stringify(value, (_key, item: unknown) =>
+      typeof item === "bigint" ? `${item}n` : item,
+    ) ?? ""
+  );
+}
 
 /** Reads every application table, so a refused call that writes anywhere is caught. */
 export async function snapshotDatabase(): Promise<Snapshot> {
@@ -26,7 +36,7 @@ export async function snapshotDatabase(): Promise<Snapshot> {
     // The name comes from the catalog, never from input.
     const rows = await db.$queryRawUnsafe<Row[]>(`SELECT * FROM "${table}"`);
     snapshot[table] = rows
-      .map((row) => ({ key: JSON.stringify(row), row }))
+      .map((row) => ({ key: stableJson(row), row }))
       .sort((left, right) => (left.key < right.key ? -1 : 1))
       .map(({ row }) => row);
   }
@@ -55,6 +65,7 @@ function organizationBIds(world: World): string[] {
     world.b.operator.user.id,
     world.b.member.user.id,
     world.operatorOfBWithoutA.user.id,
+    ...world.b.transfers.map((transfer) => transfer.id),
   ];
 }
 
@@ -82,7 +93,7 @@ export async function expectScopedRead(
   ctx: OrgContext,
 ): Promise<void> {
   const result = await operation.run(ctx, world);
-  const serialized = JSON.stringify(result) ?? "";
+  const serialized = stableJson(result);
   for (const id of organizationBIds(world)) {
     expect(serialized, `${operation.key} returned an id from Organization B`).not.toContain(id);
   }
@@ -91,7 +102,7 @@ export async function expectScopedRead(
   );
   const expected = operation.expectedForA(world);
   expect(["", "null", "[]", "{}"], "an empty expected result proves nothing").not.toContain(
-    JSON.stringify(expected) ?? "",
+    stableJson(expected),
   );
   expect(result).toEqual(expected);
 }
@@ -100,7 +111,8 @@ export type WriteCase = "valid A input" | "organizationId of B" | "target in B";
 
 /**
  * Runs one write case as the signed-in Operator of A:
- * - `valid A input`: succeeds, `expectEffect` holds, and B is unchanged;
+ * - `valid A input`: succeeds (or redirects to `successRedirect`), `expectEffect` holds,
+ *   and B is unchanged;
  * - `organizationId of B`: the same, because the field is stripped;
  * - `target in B`: the same `<area>.not_found` as a missing id, and nothing is written.
  */
@@ -129,6 +141,19 @@ export async function expectScopedWrite(
       ? { ...operation.validInput(world), organizationId: world.b.id }
       : operation.validInput(world);
   const before = await snapshotDatabase();
+  if (operation.successRedirect) {
+    // The action ends with `redirect()`: the snapshot is taken once the call settles.
+    const target = await redirectTarget(call(input));
+    const after = await snapshotDatabase();
+    operation.expectEffect(world, before, after);
+    expect(target, "the action redirected to the wrong place").toBe(
+      operation.successRedirect(world, before, after),
+    );
+    expect(organizationRows(after, world.b.id), "Organization B changed").toEqual(
+      organizationRows(before, world.b.id),
+    );
+    return;
+  }
   const result = await call(input);
   const after = await snapshotDatabase();
   expect(result).toMatchObject({ ok: true });

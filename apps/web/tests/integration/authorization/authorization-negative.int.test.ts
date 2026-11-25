@@ -6,7 +6,9 @@ import { requireOperator } from "@/server/guards";
 import { testRequest } from "../support/next-request";
 import { signInAs } from "../support/sessions";
 import {
+  fixtureMisdirectTransferAction,
   fixtureNoopRenameAction,
+  fixtureNoopSaveTransferAction,
   fixtureRenameProfileAction,
   fixtureUnscopedListProfileIds,
   fixtureUnscopedRenameAction,
@@ -16,12 +18,20 @@ import { expectRefused, expectScopedRead, expectScopedWrite } from "./probes";
 import { buildWorld, type World } from "./world";
 
 const renameEntry = operatorOperations.find(
-  (operation): operation is ActionOperation => operation.kind === "action",
+  (operation): operation is ActionOperation =>
+    operation.kind === "action" && operation.key.endsWith("#fixtureRenameProfileAction"),
 );
 const listEntry = operatorOperations.find(
-  (operation): operation is QueryOperation => operation.kind === "query",
+  (operation): operation is QueryOperation =>
+    operation.kind === "query" && operation.key.endsWith("#fixtureListProfileIds"),
 );
-if (!renameEntry || !listEntry) throw new Error("The registry lost its fixture entries.");
+const createTransferEntry = operatorOperations.find(
+  (operation): operation is ActionOperation =>
+    operation.kind === "action" && operation.key.endsWith("#createTransferAction"),
+);
+if (!renameEntry || !listEntry || !createTransferEntry) {
+  throw new Error("The registry lost an entry these tests use.");
+}
 
 let world: World;
 
@@ -50,7 +60,7 @@ async function expectProbeToFail(probe: Promise<void>): Promise<void> {
 describe("the negative fixtures", () => {
   it("are not in the Operator registry", () => {
     const negative = operatorOperations.filter((operation) =>
-      /#fixture(?:Unscoped|Noop)/.test(operation.key),
+      /#fixture(?:Unscoped|Noop|Misdirect)/.test(operation.key),
     );
 
     expect(negative).toEqual([]);
@@ -93,6 +103,22 @@ describe("expectScopedWrite", () => {
     const noop = { ...renameEntry, action: fixtureNoopRenameAction };
 
     await expectProbeToFail(expectScopedWrite(noop, world, "valid A input"));
+  });
+
+  it("passes the real createTransferAction, which redirects to the new row", async () => {
+    await expectScopedWrite(createTransferEntry, world, "valid A input");
+  });
+
+  it("fails a redirect to a new Transfer that was never saved", async () => {
+    const noop = { ...createTransferEntry, action: fixtureNoopSaveTransferAction };
+
+    await expectProbeToFail(expectScopedWrite(noop, world, "valid A input"));
+  });
+
+  it("fails a save that redirects to another id", async () => {
+    const misdirect = { ...createTransferEntry, action: fixtureMisdirectTransferAction };
+
+    await expectProbeToFail(expectScopedWrite(misdirect, world, "valid A input"));
   });
 });
 

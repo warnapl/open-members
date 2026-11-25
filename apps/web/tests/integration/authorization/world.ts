@@ -7,14 +7,19 @@ import {
   buildMemberProfile,
   buildOrganization,
 } from "../builders/organizations";
+import { buildTransfer } from "../builders/transfers";
 import { buildUserWithPassword } from "../builders/users";
 
-/** Every first name in Organization B starts with this, so a B value is recognisable. */
+/**
+ * Every first name, Transfer Sender and Transfer title in Organization B starts with this,
+ * so a B value is recognisable.
+ */
 export const B_MARKER = "B-";
 
 type Person = Awaited<ReturnType<typeof buildMember>>;
 type Account = Awaited<ReturnType<typeof buildUserWithPassword>>;
 type Profile = Person["profile"];
+type TransferRecord = Awaited<ReturnType<typeof buildTransfer>>;
 
 export interface OrganizationSide {
   id: string;
@@ -24,6 +29,8 @@ export interface OrganizationSide {
   rows: Profile[];
   /** Every profile in the Organization, including the cross-Organization accounts' ones. */
   profiles: Profile[];
+  /** The Organization's Transfers, in register order (newest date first). */
+  transfers: TransferRecord[];
 }
 
 export interface World {
@@ -59,6 +66,20 @@ export async function buildWorld(): Promise<World> {
       await buildMemberProfile(orgA.id, { firstName: "Alicja" }),
       await buildMemberProfile(orgA.id, { firstName: "Artur" }),
     ],
+    transfers: [
+      await buildTransfer(orgA.id, {
+        transferDate: "2026-11-02",
+        amountMinor: 24_000,
+        sender: "Alicja Testowa",
+        title: "Składka 2027 Alicja",
+      }),
+      await buildTransfer(orgA.id, {
+        transferDate: "2026-10-15",
+        amountMinor: 12_000,
+        sender: "Artur Testowy",
+        title: "Składka 2026 Artur",
+      }),
+    ],
   };
   const b = {
     id: orgB.id,
@@ -67,6 +88,15 @@ export async function buildWorld(): Promise<World> {
     rows: [
       await buildMemberProfile(orgB.id, { firstName: `${B_MARKER}Beata` }),
       await buildMemberProfile(orgB.id, { firstName: `${B_MARKER}Bruno` }),
+    ],
+    // Dated later than A's, so a query that ignored the Organization would list them first.
+    transfers: [
+      await buildTransfer(orgB.id, {
+        transferDate: "2026-11-10",
+        amountMinor: 36_000,
+        sender: `${B_MARKER}Beata Obca`,
+        title: `${B_MARKER}Składka Beata`,
+      }),
     ],
   };
 

@@ -34,7 +34,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - Dues, rates, transfers, allocations, the ledger and settlement decisions belong in `packages/core` ([ADR-0002](docs/adr/0002-core-boundary.md)). Dues rules written inline in a feature handler or component are a **major** finding.
 - The core stays pure: relative imports only, and no `fetch`, `process`, `console`, `new Date()`, `Date.now()` or `Math.random()`. ESLint enforces this. Reject any PR that disables those rules.
 - Expected business failures return `Result<T, ErrorCode>`. They are not thrown. Error codes follow `area.reason` (`settlement.sum_mismatch`).
-- Money is integer grosze, typed as `Money`, and named with a `Grosze` / `_grosze` suffix. Any floating-point arithmetic on money is a **blocker**.
+- Money is an integer count of minor units, typed as `Money`, named with a `Minor` / `_minor` suffix, and stored with an ISO 4217 `currency` beside it ([ADR-0004](docs/adr/0004-money-minor-units-and-currency.md)). Any floating-point arithmetic on money is a **blocker**.
 - Switches over unions are exhaustive.
 
 ### Input validation
@@ -48,7 +48,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - A schema change comes with a migration created by `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. CI fails on schema/migration drift.
 - Never edit a migration already merged to `main`. Prefer one migration per PR.
 - Organisation-owned tables have `organization_id` and a unique `(organization_id, id)`. Child tables use composite foreign keys that include `organization_id`.
-- `CHECK` constraints that Prisma cannot model (for example `amount_grosze > 0`) are added to the migration SQL by hand.
+- `CHECK` constraints that Prisma cannot model (for example `amount_minor > 0`) are added to the migration SQL by hand.
 - Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.
 - Multi-row writes use `db.$transaction(...)`. Concurrent edits are guarded with a `version` column.
 - The Prisma client is imported only in `src/server/db.ts`, and in the demo seed runner `prisma/seed.ts`, which runs outside Next.js.

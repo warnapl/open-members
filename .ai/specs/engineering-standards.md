@@ -86,8 +86,8 @@ src/app/
   (operator)/operator/page.tsx                     /operator     Operator panel home
   (operator)/operator/members/page.tsx             /operator/members         (story spec)
   (operator)/operator/members/[memberId]/page.tsx                            (story spec)
-  (operator)/operator/transfers/page.tsx           transfer register         (story spec)
-  (operator)/operator/transfers/new/page.tsx                                 (story spec)
+  (operator)/operator/transfers/page.tsx           /operator/transfers      transfer register (story spec)
+  (operator)/operator/transfers/new/page.tsx       /operator/transfers/new  add a Transfer by hand (story spec)
   (operator)/operator/transfers/import/page.tsx    CSV import                (story spec)
   (operator)/operator/transfers/[transferId]/edit/page.tsx                   (story spec)
   (operator)/operator/transfers/[transferId]/settle/page.tsx                 (story spec)
@@ -102,6 +102,7 @@ src/app/
 **In `packages/core`:** the dues model, rules and settlement decisions.
 
 - Branded IDs and `Money`.
+- Calendar dates (`CalendarDate`), currencies (`CurrencyCode` and their minor-unit digits) and the Transfer rules (positive amount, no future date, Sender and title of 1–140 characters each).
 - Dues years and rate schedules.
 - Transfers and their allocations.
 - The dues ledger and the "paid until" date.
@@ -288,6 +289,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
   - Next.js telemetry is disabled in CI, and contributors run `npx next telemetry disable`.
 - **Secrets** live only in `.env` (git-ignored) or the deployment environment. `.env.example` holds safe local values only.
 - **Logs** contain no personal or financial data: IDs, counts and error names only.
+  - A handler that catches a database error logs only an event name, the action name, and the error's name and code (`safeErrorLabel` in `src/server/safe-error.ts`), never its message.
 - **Health checks** (`/healthz`, starter page) report only up or down. They never show connection details.
 - **Security fixes** to Next.js, React, Better Auth and Prisma are released promptly, with a note to self-hosters.
 
@@ -298,5 +300,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
   - Client Components only for interactivity, with minimal props.
   - Request-time data, such as the session or a database read, streams behind `<Suspense>`, because Cache Components is enabled.
 - **Forms** use Server Actions with progressive enhancement and show errors next to their fields.
+  - A form validates on the server (`noValidate`). A refused action shows its reason in the form's `FormError`, with a generic message for an unknown code (`actionErrorMessage` in `src/features/forms/action-error-message.ts`); `auth.unauthenticated` adds a link to `/sign-in`. Field errors appear under their field.
+  - A schema reads `FormData` through `formInput(fields, schema)` (`src/features/forms/form-input.ts`), which reads only the listed fields.
 - **Accessibility:** every input has a label, everything is keyboard-reachable, and colour is never the only signal. `jsx-a11y` lint rules apply.
 - **Styling:** Tailwind CSS. shadcn/ui components, when added, are copied into `src/components/ui`.

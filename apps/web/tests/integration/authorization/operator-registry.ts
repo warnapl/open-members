@@ -6,6 +6,13 @@
 // An Operator story adds its actions and queries here in the same PR (CODE_REVIEW.md).
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
+import { createTransferAction } from "@/features/transfers/actions";
+import {
+  listTransfers,
+  organizationCurrency,
+  type TransferPage,
+} from "@/features/transfers/queries";
+import { transferSavedHref } from "@/features/transfers/routes";
 import type { WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
 import { fixtureListProfileIds, fixtureRenameProfileAction } from "./fixtures";
@@ -29,6 +36,11 @@ export interface ActionOperation {
   missingTargetInput?(world: World): ActionInput;
   /** Repeats every case with the input encoded as `FormData`. */
   formData?: boolean;
+  /**
+   * For an action whose success ends with `redirect()`: the exact target the valid call
+   * must redirect to, given the snapshots around it. Without it, success is `{ ok: true }`.
+   */
+  successRedirect?(world: World, before: Snapshot, after: Snapshot): string;
 }
 
 export interface QueryOperation {
@@ -57,6 +69,41 @@ function withRenamedProfile(snapshot: Snapshot, profileId: string): Snapshot {
   return { ...snapshot, member_profiles: (snapshot.member_profiles ?? []).map(rename) };
 }
 
+const TRANSFERS = "src/features/transfers";
+
+/** The `transfers` rows in `after` that are not in `before`. */
+export function addedTransferRows(before: Snapshot, after: Snapshot): Row[] {
+  const known = new Set((before.transfers ?? []).map((row) => row.id));
+  return (after.transfers ?? []).filter((row) => !known.has(row.id));
+}
+
+function onlyAddedTransferId(before: Snapshot, after: Snapshot): string {
+  const [row, ...others] = addedTransferRows(before, after);
+  if (!row || others.length > 0) throw new Error("Expected exactly one new transfers row.");
+  return String(row.id);
+}
+
+/** A's Transfers as the register lists them, on one page. */
+function transferPageOfA(world: World): TransferPage {
+  const rows = world.a.transfers.map((transfer) => ({
+    id: transfer.id,
+    transferDate: transfer.transferDate.toISOString().slice(0, 10),
+    amountMinor: Number(transfer.amountMinor),
+    currency: transfer.currency,
+    sender: transfer.sender,
+    title: transfer.title,
+    settled: false,
+  }));
+  return {
+    rows,
+    page: 1,
+    pageCount: 1,
+    total: rows.length,
+    unsettledTotal: rows.length,
+    savedId: null,
+  } as TransferPage;
+}
+
 export const operatorOperations: OperatorOperation[] = [
   {
     kind: "action",
@@ -73,6 +120,61 @@ export const operatorOperations: OperatorOperation[] = [
     crossOrgTargetInput: (world) => ({ profileId: firstRow(world.b.rows), firstName: RENAMED_TO }),
     missingTargetInput: () => ({ profileId: randomUUID(), firstName: RENAMED_TO }),
     formData: true,
+  },
+  {
+    kind: "action",
+    key: `${TRANSFERS}/actions.ts#createTransferAction`,
+    action: createTransferAction,
+    // Dated in the past, so it never fails the no-future-date rule. Padded, to prove the
+    // saved Sender and title are the trimmed ones. A's values never contain `B-`.
+    validInput: () => ({
+      transferDate: "2026-11-20",
+      amount: "240,00",
+      sender: "  Ewa Nowak ",
+      title: " Składka 2027 Ewa i Kuba ",
+    }),
+    expectEffect(world, before, after) {
+      const added = addedTransferRows(before, after);
+      expect(added).toEqual([
+        {
+          id: expect.any(String),
+          organization_id: world.a.id,
+          transfer_date: new Date("2026-11-20T00:00:00.000Z"),
+          amount_minor: 24_000n,
+          currency: "PLN",
+          sender: "Ewa Nowak",
+          title: "Składka 2027 Ewa i Kuba",
+          version: 1,
+          created_at: expect.any(Date),
+          updated_at: expect.any(Date),
+        },
+      ]);
+      // Nothing else changes: no Allocation, no Member row (AC4, stage 1).
+      expect({
+        ...after,
+        transfers: (after.transfers ?? []).filter((row) => !added.includes(row)),
+      }).toEqual(before);
+    },
+    successRedirect: (_world, before, after) =>
+      transferSavedHref(onlyAddedTransferId(before, after)),
+    formData: true,
+  },
+  {
+    kind: "query",
+    key: `${TRANSFERS}/queries.ts#listTransfers`,
+    // Twice: a plain first page, and with `savedId` naming a Transfer of B (E19).
+    run: async (ctx, world) => [
+      await listTransfers(ctx, { page: 1 }),
+      await listTransfers(ctx, { page: 1, savedId: firstRow(world.b.transfers) }),
+    ],
+    expectedForA: (world) => [transferPageOfA(world), transferPageOfA(world)],
+  },
+  {
+    kind: "query",
+    key: `${TRANSFERS}/queries.ts#organizationCurrency`,
+    // B's currency is EUR, which the core does not support: reading B's row would throw.
+    run: (ctx) => organizationCurrency(ctx),
+    expectedForA: () => "PLN",
   },
   {
     kind: "query",

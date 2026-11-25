@@ -5,6 +5,9 @@
     "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // The core imports its own files with a `.ts` suffix, which Turbopack, Vitest and Node
+    // resolve as written. Allowed because nothing is emitted (`noEmit`).
+    "allowImportingTsExtensions": true,
     "moduleDetection": "force",
     "strict": true,
     "noUncheckedIndexedAccess": true,

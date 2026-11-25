@@ -1,0 +1,180 @@
+import {
+  calendarDateFromIso,
+  currencyFromCode,
+  moneyFromMinorUnits,
+  type CalendarDate,
+  type Money,
+} from "@open-members/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { TransferPage, TransferRow } from "../queries";
+import { TransferRegister } from "./transfer-register";
+
+function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
+
+const PLN = unwrap(currencyFromCode("PLN"));
+const date = (iso: string): CalendarDate => unwrap(calendarDateFromIso(iso));
+const money = (minorUnits: number): Money => unwrap(moneyFromMinorUnits(minorUnits));
+const NBSP = " ";
+
+// Synthetic values only (engineering standards, principle 5).
+function row(overrides: Partial<TransferRow> = {}): TransferRow {
+  return {
+    id: "0195f1a0-0000-7000-8000-000000000001",
+    transferDate: date("2026-11-20"),
+    amountMinor: money(24_000),
+    currency: PLN,
+    sender: "Ewa Nowak",
+    title: "Składka 2027 Ewa i Kuba",
+    settled: false,
+    ...overrides,
+  };
+}
+
+function register(overrides: Partial<TransferPage> = {}): TransferPage {
+  const rows = overrides.rows ?? [row()];
+  return {
+    rows,
+    page: 1,
+    pageCount: 1,
+    total: rows.length,
+    unsettledTotal: rows.length,
+    savedId: null,
+    ...overrides,
+  };
+}
+
+const render = (page: TransferPage) => renderToStaticMarkup(<TransferRegister register={page} />);
+
+/** The text of each cell in each body row. */
+function cells(html: string): string[][] {
+  const body = /<tbody>(.*)<\/tbody>/s.exec(html)?.[1] ?? "";
+  return [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map((match) =>
+    [...(match[1] ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map((cell) =>
+      (cell[1] ?? "")
+        .replace(/<[^>]+>/g, " ")
+        // ASCII whitespace only: amounts keep their no-break spaces.
+        .replace(/[ \t\r\n]+/g, " ")
+        .trim(),
+    ),
+  );
+}
+
+describe("TransferRegister", () => {
+  it("shows a row's date, amount, Sender, title and status as text (AC1, AC3 stage 1)", () => {
+    const html = render(register());
+
+    expect(html).toMatch(
+      /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th>/,
+    );
+    expect(cells(html)).toEqual([
+      ["20.11.2026", `240,00${NBSP}zł`, "Ewa Nowak", "Składka 2027 Ewa i Kuba", "Nierozliczony"],
+    ]);
+  });
+
+  it("labels a settled row „Rozliczony” and an unsettled one „Nierozliczony”", () => {
+    const html = render(
+      register({
+        rows: [row({ id: "a", settled: true }), row({ id: "b", settled: false })],
+      }),
+    );
+
+    expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", "Nierozliczony"]);
+  });
+
+  it("escapes a Sender and a title with HTML (E6)", () => {
+    const html = render(register({ rows: [row({ sender: "<b>Ewa</b>", title: "A & <i>B</i>" })] }));
+
+    expect(html).toContain("&lt;b&gt;Ewa&lt;/b&gt;");
+    expect(html).toContain("A &amp; &lt;i&gt;B&lt;/i&gt;");
+    expect(html).not.toContain("<b>Ewa");
+  });
+
+  it("shows the notice and marks the saved row „Nowy” (Q14)", () => {
+    const saved = row({ id: "saved-id" });
+    const html = render(register({ rows: [row({ id: "other" }), saved], savedId: "saved-id" }));
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został zapisany\.<\/p>/);
+    expect(cells(html)[0]?.[0]).toBe("20.11.2026");
+    expect(cells(html)[1]?.[0]).toBe("Nowy 20.11.2026");
+    expect(html.match(/data-saved="true"/g)).toHaveLength(1);
+  });
+
+  it("shows no notice and no mark without a saved id", () => {
+    const html = render(register());
+
+    expect(html).not.toContain("Przelew został zapisany.");
+    expect(html).not.toContain("Nowy");
+  });
+
+  it("shows the unsettled count above the table (Q16)", () => {
+    const html = render(register({ unsettledTotal: 3, total: 5 }));
+
+    expect(html).toContain("Nierozliczone: 3");
+    expect(html.indexOf("Nierozliczone: 3")).toBeLessThan(html.indexOf("<table"));
+  });
+
+  it("links to the add form", () => {
+    expect(render(register())).toMatch(
+      /<a[^>]*href="\/operator\/transfers\/new"[^>]*>Dodaj przelew<\/a>/,
+    );
+  });
+
+  it("shows the empty state with the add link, and no count, table or notice", () => {
+    const html = render(register({ rows: [], total: 0, unsettledTotal: 0 }));
+
+    expect(html).toContain("Nie ma jeszcze żadnych przelewów.");
+    expect(html).toContain('href="/operator/transfers/new"');
+    expect(html).not.toContain("Nierozliczone");
+    expect(html).not.toContain("<table");
+    expect(html).not.toContain('role="status"');
+  });
+
+  it("keeps the table in a horizontally scrollable container", () => {
+    expect(render(register())).toMatch(/<div class="[^"]*overflow-x-auto[^"]*"><table/);
+  });
+
+  describe("page navigation", () => {
+    const links = (html: string) =>
+      [
+        ...html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>(Poprzednia strona|Następna strona)<\/a>/g),
+      ].map((match) => [match[2], match[1]]);
+
+    it("shows only the total on a single page", () => {
+      const html = render(register({ total: 12, unsettledTotal: 12 }));
+
+      expect(html).toMatch(/<nav aria-label="Strony rejestru"[^>]*>/);
+      expect(html).toContain("Przelewów: 12");
+      expect(html).not.toContain("Strona 1");
+      expect(links(html)).toEqual([]);
+    });
+
+    it("offers only the next page on the first page", () => {
+      const html = render(register({ page: 1, pageCount: 7, total: 312, savedId: "x" }));
+
+      expect(html).toContain("Strona 1 z 7");
+      expect(html).toContain("Przelewów: 312");
+      expect(links(html)).toEqual([["Następna strona", "/operator/transfers?page=2"]]);
+    });
+
+    it("offers both links in the middle, without the saved id", () => {
+      const html = render(register({ page: 2, pageCount: 7, total: 312, savedId: "saved-id" }));
+
+      expect(links(html)).toEqual([
+        ["Poprzednia strona", "/operator/transfers?page=1"],
+        ["Następna strona", "/operator/transfers?page=3"],
+      ]);
+      expect(links(html).flat().join(" ")).not.toContain("saved");
+    });
+
+    it("offers only the previous page on the last page", () => {
+      const html = render(register({ page: 7, pageCount: 7, total: 312 }));
+
+      expect(html).toContain("Strona 7 z 7");
+      expect(links(html)).toEqual([["Poprzednia strona", "/operator/transfers?page=6"]]);
+    });
+  });
+});

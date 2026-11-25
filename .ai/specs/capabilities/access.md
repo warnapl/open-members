@@ -180,3 +180,21 @@ The system's test suite SHALL fail in any of these cases:
 - THEN `npm run check` fails and names the file
 
 Source: .ai/specs/2026-11-23-access-operator-only.md
+
+## Requirement: A refused form submission says why
+
+The system SHALL show a refused action's reason above the form in Polish, SHALL fall back to a generic message for a code it does not know, and SHALL offer a sign-in link when the session has ended.
+
+### Scenario: Session ended while the form was open
+
+- WHEN an Operator's session ends and they then submit the add form
+- THEN the form shows „Sesja wygasła. Zaloguj się ponownie.” with a „Zaloguj się” link to `/sign-in`, and nothing is saved
+
+> Known gap ([#45](https://github.com/warnapl/open-members/issues/45), accepted by the owner on 2026-11-25): today the browser is sent to `/sign-in` instead, and the typed values are lost. Nothing is saved. Clearing the ended session's cookie inside the Server Action makes Next.js re-render the page, and the page guard redirects.
+
+### Scenario: Operator role removed while the form was open
+
+- WHEN an Operator is changed to a Member and then submits the add form
+- THEN the form shows „Nie masz uprawnień do tej operacji.” and nothing is saved
+
+Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md

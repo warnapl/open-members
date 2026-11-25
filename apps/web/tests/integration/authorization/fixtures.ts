@@ -1,7 +1,13 @@
 // Test-only actions and queries for the authorization harness (operator-only spec, Q2).
 // No real Operator operation exists yet, so these act on `member_profiles`, the only
 // Organization-owned table today. They are never shipped in `src/`.
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import { calendarDateToDb, todayInWarsaw } from "@/features/transfers/dates";
+import { organizationCurrency } from "@/features/transfers/queries";
+import { transferSavedHref } from "@/features/transfers/routes";
+import { checkTransfer, createTransferInputSchema } from "@/features/transfers/schemas";
 import { memberAction, operatorAction, type ActionResult } from "@/server/action-wrappers";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
@@ -88,4 +94,34 @@ export const fixtureNoopRenameAction = operatorAction(
     ok: true,
     data: { profileId: input.profileId },
   }),
+);
+
+/** Redirects as a successful save would, without saving anything. */
+export const fixtureNoopSaveTransferAction = operatorAction(
+  "fixtureNoopSaveTransferAction",
+  createTransferInputSchema,
+  async (): Promise<ActionResult<never>> => {
+    redirect(transferSavedHref(randomUUID()));
+  },
+);
+
+/** Saves the Transfer, then redirects to a different id. */
+export const fixtureMisdirectTransferAction = operatorAction(
+  "fixtureMisdirectTransferAction",
+  createTransferInputSchema,
+  async (ctx, fields): Promise<ActionResult<never>> => {
+    const checked = checkTransfer(fields, await organizationCurrency(ctx), todayInWarsaw());
+    if (!checked.ok) return { ok: false, formErrors: [], fieldErrors: checked.fieldErrors };
+    await db.transfer.create({
+      data: {
+        organizationId: ctx.organizationId,
+        transferDate: calendarDateToDb(checked.value.transferDate),
+        amountMinor: BigInt(checked.value.amount),
+        currency: checked.value.currency,
+        sender: checked.value.sender,
+        title: checked.value.title,
+      },
+    });
+    redirect(transferSavedHref(randomUUID()));
+  },
 );

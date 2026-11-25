@@ -1,5 +1,6 @@
 // The add_organization_membership migration (task #12): its constraints, and a rollback
-// with the down SQL documented in the PR, followed by a clean re-apply.
+// with the down SQL documented in the PR, followed by a clean re-apply. The
+// add_transfers_and_currency migration (#15): its CHECK constraints and column default.
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -8,12 +9,19 @@ import { Client } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { buildMemberProfile, buildOrganization } from "./builders/organizations";
+import { buildTransfer } from "./builders/transfers";
 import { buildUser, buildUserWithPassword } from "./builders/users";
 
 const MIGRATION = "20261124075549_add_organization_membership";
+const TRANSFERS_MIGRATION = "20261125212717_add_transfers_and_currency";
 
-// Kept in step with the rollback section of the PR that adds the migration.
+// Kept in step with the rollback section of the PR that adds the migration. The later
+// transfers migration depends on `organizations`, so it is undone first. (Its own rollback
+// keeps the table: add-transfer spec, Data Model.)
 const DOWN_SQL = `
+  DROP TABLE transfers;
+  ALTER TABLE organizations DROP COLUMN currency;
+  DELETE FROM _prisma_migrations WHERE migration_name = '${TRANSFERS_MIGRATION}';
   DROP TABLE member_profiles;
   DROP TABLE organizations;
   DROP TYPE org_role;
@@ -88,6 +96,79 @@ describe("member profile constraints", () => {
     await buildMemberProfile(org.id, { userId: user.id });
 
     await expect(db.user.delete({ where: { id: user.id } })).rejects.toThrow();
+    await expect(db.organization.delete({ where: { id: org.id } })).rejects.toThrow();
+  });
+});
+
+describe("transfer constraints (add-transfer spec, AC2)", () => {
+  it("accepts 1 and the largest safe integer of minor units", async () => {
+    const org = await buildOrganization();
+    for (const amountMinor of [1n, 9_007_199_254_740_991n]) {
+      await expect(buildTransfer(org.id, { amountMinor })).resolves.toMatchObject({ amountMinor });
+    }
+  });
+
+  it.each([0n, -1n, 9_007_199_254_740_992n])(
+    "rejects amount_minor %s on transfers_amount_minor_range",
+    async (amountMinor) => {
+      const org = await buildOrganization();
+      await expect(buildTransfer(org.id, { amountMinor })).rejects.toThrow(
+        /transfers_amount_minor_range/,
+      );
+    },
+  );
+
+  it.each(["pln", "PL", "P1N"])(
+    "rejects the currency %j on transfers_currency_format",
+    async (currency) => {
+      const org = await buildOrganization();
+      await expect(buildTransfer(org.id, { currency })).rejects.toThrow(
+        /transfers_currency_format/,
+      );
+    },
+  );
+
+  it("accepts a Sender and a title of 140 characters, counted in code points", async () => {
+    const org = await buildOrganization();
+    const emoji = "😀".repeat(140);
+    await expect(buildTransfer(org.id, { sender: emoji, title: emoji })).resolves.toMatchObject({
+      sender: emoji,
+      title: emoji,
+    });
+  });
+
+  it.each([
+    ["an empty Sender", { sender: "" }, /transfers_sender_length/],
+    ["a Sender of 141 characters", { sender: "a".repeat(141) }, /transfers_sender_length/],
+    ["an empty title", { title: "" }, /transfers_title_length/],
+    ["a title of 141 characters", { title: "a".repeat(141) }, /transfers_title_length/],
+    ["version 0", { version: 0 }, /transfers_version_positive/],
+  ])("rejects %s", async (_, overrides, constraint) => {
+    const org = await buildOrganization();
+    await expect(buildTransfer(org.id, overrides)).rejects.toThrow(constraint);
+  });
+
+  it("gives an Organization inserted without a currency PLN", async () => {
+    const [row] = await db.$queryRaw<{ currency: string }[]>`
+      INSERT INTO organizations (id, slug, name, updated_at)
+      VALUES (gen_random_uuid(), ${`org-${Date.now()}`}, 'Klub', now())
+      RETURNING currency`;
+
+    expect(row).toEqual({ currency: "PLN" });
+  });
+
+  it("rejects an Organization currency of zł on organizations_currency_format", async () => {
+    await expect(
+      db.$executeRaw`
+        INSERT INTO organizations (id, slug, name, currency, updated_at)
+        VALUES (gen_random_uuid(), ${`org-zl-${Date.now()}`}, 'Klub', 'zł', now())`,
+    ).rejects.toThrow(/organizations_currency_format/);
+  });
+
+  it("blocks deleting an Organization that a Transfer still links to", async () => {
+    const org = await buildOrganization();
+    await buildTransfer(org.id);
+
     await expect(db.organization.delete({ where: { id: org.id } })).rejects.toThrow();
   });
 });

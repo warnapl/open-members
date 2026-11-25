@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel zarządu – Open Members (prototyp)</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #111;
+        background: #fff;
+      }
+      a {
+        color: #111;
+      }
+      :focus-visible {
+        outline: 3px solid #000;
+        outline-offset: 2px;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 0;
+        background: #fff;
+        padding: 0.5rem;
+        z-index: 10;
+      }
+      .skip:focus {
+        left: 0.5rem;
+      }
+      .proto-banner {
+        background: #222;
+        color: #fff;
+        padding: 0.35rem 1rem;
+        font-size: 0.875rem;
+      }
+      header.app {
+        border-bottom: 1px solid #999;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header.app .org {
+        font-weight: 700;
+      }
+      header.app nav {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      header.app nav a[aria-current="page"] {
+        font-weight: 700;
+        text-decoration-thickness: 3px;
+      }
+      .who {
+        font-size: 0.875rem;
+        color: #333;
+      }
+      .layout {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      main:focus,
+      h1:focus {
+        outline: none;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0.25rem 0 1rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      section[hidden] {
+        display: none;
+      }
+      .notice {
+        border: 1px solid #555;
+        border-left: 6px solid #555;
+        background: #f2f2f2;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+      }
+      .error-box {
+        border: 2px solid #000;
+        border-left: 8px solid #000;
+        background: #fff;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+        font-weight: 600;
+      }
+      .error-box::before,
+      .field-error::before {
+        content: "Błąd: ";
+        font-weight: 700;
+      }
+      .boundary {
+        border: 1px dashed #666;
+        padding: 0.6rem 0.8rem;
+        background: #fafafa;
+      }
+      .count {
+        font-weight: 700;
+      }
+      .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      .btn,
+      button {
+        font: inherit;
+        padding: 0.5rem 1rem;
+        border: 2px solid #111;
+        background: #fff;
+        color: #111;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-primary {
+        background: #111;
+        color: #fff;
+      }
+      button[disabled] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .table-wrap {
+        position: relative;
+        overflow-x: auto;
+        border: 1px solid #999;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 640px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid #ccc;
+        vertical-align: top;
+      }
+      th {
+        background: #eee;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.check,
+      th.check {
+        width: 2.5rem;
+        text-align: center;
+      }
+      td.check input {
+        width: 1.2rem;
+        height: 1.2rem;
+      }
+      tr.marked td {
+        background: #e2e2e2;
+      }
+      tr.selected td {
+        background: #f0f0f0;
+      }
+      .mark {
+        display: inline-block;
+        border: 1px solid #111;
+        padding: 0 0.3rem;
+        margin-right: 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .dup {
+        font-weight: 600;
+      }
+      .dup::before {
+        content: "⚠ ";
+      }
+      .field {
+        margin: 0 0 1rem;
+        max-width: 32rem;
+      }
+      .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.2rem;
+      }
+      .field select {
+        font: inherit;
+        padding: 0.45rem 0.5rem;
+        border: 1px solid #555;
+        border-radius: 3px;
+        width: 100%;
+        background: #fff;
+      }
+      select[aria-invalid="true"] {
+        border: 2px solid #000;
+        box-shadow: inset 4px 0 0 #000;
+      }
+      .hint {
+        font-size: 0.9rem;
+        color: #333;
+        margin: 0.2rem 0 0;
+      }
+      .field-error {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 0.25rem 0 0;
+      }
+      .summary-box {
+        border: 1px solid #999;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+      }
+      .summary-box p {
+        margin: 0.2rem 0;
+      }
+      .select-all {
+        display: inline-flex;
+        gap: 0.5rem;
+        align-items: center;
+        font-weight: 600;
+        margin: 0.5rem 0;
+      }
+      .select-all input {
+        width: 1.2rem;
+        height: 1.2rem;
+      }
+      .totals {
+        border: 2px solid #111;
+        padding: 0.6rem 0.8rem;
+        margin: 1rem 0;
+        font-weight: 600;
+      }
+      aside.test-panel {
+        margin: 2rem auto 1rem;
+        max-width: 980px;
+        border: 2px dashed #444;
+        padding: 0.75rem 1rem;
+        background: #f7f7f7;
+      }
+      aside.test-panel h2 {
+        margin-top: 0;
+      }
+      aside.test-panel label {
+        display: block;
+        margin: 0.3rem 0;
+      }
+      aside.test-panel fieldset {
+        border: 1px solid #999;
+        margin: 0.5rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main" id="skip-link">Przejdź do treści</a>
+    <div class="proto-banner">Prototyp do odkrywania. Dane symulowane.</div>
+    <header class="app">
+      <span class="org">Open Members · Klub Gumowej Kaczki</span>
+      <nav aria-label="Panel">
+        <a href="#moj-panel" data-nav="moj-panel">Mój panel</a>
+        <a href="#panel" data-nav="panel" id="nav-operator">Panel zarządu</a>
+      </nav>
+      <span class="who" id="who">Zalogowano: Halina Kwak (zarząd)</span>
+    </header>
+    <div id="live" class="vh" role="status" aria-live="polite"></div>
+
+    <div class="layout">
+      <main id="main" tabindex="-1">
+        <section data-screen="panel" aria-labelledby="h-panel">
+          <h1 id="h-panel" tabindex="-1">Panel zarządu</h1>
+          <ul>
+            <li><a href="#przelewy">Przelewy</a></li>
+          </ul>
+          <div class="boundary">
+            <p><strong>Poza tym prototypem</strong> (bez działania):</p>
+            <ul>
+              <li>Lista członków (przepływ F5)</li>
+            </ul>
+          </div>
+        </section>
+
+        <section data-screen="przelewy" aria-labelledby="h-register" hidden>
+          <h1 id="h-register" tabindex="-1">Przelewy</h1>
+          <div id="register-body"></div>
+        </section>
+
+        <section data-screen="import" aria-labelledby="h-import" hidden>
+          <h1 id="h-import" tabindex="-1">Importuj przelewy z pliku CSV</h1>
+          <div id="import-notice"></div>
+          <form id="file-form" novalidate>
+            <div id="file-form-error" class="error-box" role="alert" tabindex="-1" hidden></div>
+            <p>
+              Import odczytuje kolumny: Data księgowania, Kwota, Waluta, Dane kontrahenta i Tytuł
+              operacji. Z danych kontrahenta zapisujemy tylko nazwę nadawcy, nigdy adres.
+            </p>
+            <p>
+              W następnym kroku wybierzesz, które operacje zaimportować. Wiersze, których nie
+              zaznaczysz, nie zostaną zapisane.
+            </p>
+            <div class="field">
+              <label for="f-file">Plik CSV z banku</label>
+              <select id="f-file" aria-describedby="h-file">
+                <option value="">Wybierz plik…</option>
+                <option value="ok">wyciag-2026-11.csv</option>
+                <option value="columns">wyciag-2026-11-inny-bank.csv</option>
+                <option value="empty">wyciag-2026-12.csv</option>
+                <option value="notcsv">wyciag-2026-11.pdf</option>
+              </select>
+              <p id="h-file" class="hint">
+                W prototypie wybór pliku jest symulowany: lista zawiera fikcyjne pliki.
+              </p>
+              <p id="e-file" class="field-error" hidden></p>
+            </div>
+            <div class="actions-row">
+              <button type="submit" class="btn-primary" id="btn-load">Wczytaj plik</button>
+              <a href="#przelewy" id="import-cancel">Anuluj</a>
+            </div>
+          </form>
+        </section>
+
+        <section data-screen="import/podglad" aria-labelledby="h-preview" hidden>
+          <h1 id="h-preview" tabindex="-1">Wybierz przelewy do importu</h1>
+          <div id="preview-body"></div>
+        </section>
+
+        <section data-screen="poza" aria-labelledby="h-outside" hidden>
+          <h1 id="h-outside" tabindex="-1">Poza tym prototypem</h1>
+          <div class="boundary"><p id="outside-text"></p></div>
+          <p><a href="#przelewy">Wróć do rejestru</a></p>
+        </section>
+
+        <section data-screen="moj-panel" aria-labelledby="h-member" hidden>
+          <h1 id="h-member" tabindex="-1">Mój panel</h1>
+          <div id="member-body"></div>
+        </section>
+
+        <section data-screen="nie-znaleziono" aria-labelledby="h-404" hidden>
+          <h1 id="h-404" tabindex="-1">Nie znaleziono strony</h1>
+          <p>Ten adres nie istnieje w prototypie.</p>
+          <ul>
+            <li><a href="#panel">Przejdź do panelu zarządu</a></li>
+            <li><a href="#przelewy">Przejdź do rejestru przelewów</a></li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="test-panel" aria-labelledby="h-test">
+      <h2 id="h-test">Stan testowy</h2>
+      <p class="hint">Sterowanie symulacją. Nie jest częścią aplikacji.</p>
+      <label><input type="checkbox" id="t-fail-import" /> Symuluj odrzucenie zapisu importu</label>
+      <fieldset>
+        <legend>Zalogowany jako</legend>
+        <label
+          ><input type="radio" name="t-role" value="operator" id="t-role-operator" checked /> Halina
+          Kwak (zarząd)</label
+        >
+        <label
+          ><input type="radio" name="t-role" value="member" id="t-role-member" /> Ola Jankowska
+          (członek)</label
+        >
+      </fieldset>
+      <div class="actions-row">
+        <button type="button" id="t-empty">Wyczyść rejestr (stan pusty)</button>
+        <button type="button" id="t-reset">Resetuj symulację</button>
+      </div>
+    </aside>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ---- Simulation constants and fictitious fixtures (S08) ----
+        var TODAY = "2026-11-25";
+        var ORG_CURRENCY = "PLN";
+
+        var FIX_TRANSFERS = [
+          {
+            id: "t1",
+            seq: 1,
+            date: "2026-09-14",
+            amount: 24000,
+            sender: "Ola Jankowska",
+            title: "Składki 2025 i 2026",
+            settled: true,
+          },
+          {
+            id: "t2",
+            seq: 2,
+            date: "2026-10-02",
+            amount: 12000,
+            sender: "Tomasz Wójcik",
+            title: "Składka członkowska 2026",
+            settled: true,
+          },
+          {
+            id: "t3",
+            seq: 3,
+            date: "2026-11-10",
+            amount: 12000,
+            sender: "Piotr Zieliński",
+            title: "skladka",
+            settled: false,
+          },
+          {
+            id: "t4",
+            seq: 4,
+            date: "2026-11-18",
+            amount: 6000,
+            sender: "Marta Lewandowska",
+            title: "Dopłata do składki",
+            settled: false,
+          },
+          {
+            id: "t5",
+            seq: 5,
+            date: "2026-11-20",
+            amount: 12000,
+            sender: "Anna Wiśniewska",
+            title: "Składka 2027 A. Wiśniewska",
+            settled: false,
+          },
+        ];
+        // The export as read: D19 columns only. `sender` is the name the import keeps; the
+        // address part of „Dane kontrahenta” is never loaded into the page (D22, S02).
+        var EXPORT_ROWS = [
+          {
+            n: 1,
+            date: "2026-11-18",
+            amount: 6000,
+            currency: "PLN",
+            sender: "MARTA LEWANDOWSKA",
+            title: "Dopłata do składki",
+          },
+          {
+            n: 2,
+            date: "2026-11-20",
+            amount: 12000,
+            currency: "PLN",
+            sender: "ANNA WIŚNIEWSKA",
+            title: "Składka 2027 A. Wiśniewska",
+          },
+          {
+            n: 3,
+            date: "2026-11-21",
+            amount: 24000,
+            currency: "PLN",
+            sender: "EWA KACZMAREK",
+            title: "Składki Ewa i Kuba 2026",
+          },
+          {
+            n: 4,
+            date: "2026-11-21",
+            amount: -8999,
+            currency: "PLN",
+            sender: "PAPIERNIK SP. Z O.O.",
+            title: "Faktura 123/11/2026",
+          },
+          {
+            n: 5,
+            date: "2026-11-22",
+            amount: 12000,
+            currency: "PLN",
+            sender: "ZOFIA KAMIŃSKA",
+            title: "skladka 2026",
+          },
+          {
+            n: 6,
+            date: "2026-11-22",
+            amount: 5000,
+            currency: "PLN",
+            sender: "FUNDACJA KACZY STAW",
+            title: "Darowizna na piknik",
+          },
+          {
+            n: 7,
+            date: "2026-11-23",
+            amount: -45000,
+            currency: "PLN",
+            sender: "DOM KULTURY KACZKA",
+            title: "Wynajem sali 11/2026",
+          },
+          {
+            n: 8,
+            date: "2026-11-23",
+            amount: 6000,
+            currency: "EUR",
+            sender: "JOHN DOE",
+            title: "Membership fee",
+          },
+          {
+            n: 9,
+            date: "2026-11-24",
+            amount: 12000,
+            currency: "PLN",
+            sender: "AGNIESZKA MAZUR",
+            title: "Składka członkowska 2026",
+          },
+          {
+            n: 10,
+            date: "2026-11-24",
+            amount: 12000,
+            currency: "PLN",
+            sender: "AGNIESZKA MAZUR",
+            title: "Składka członkowska 2026",
+          },
+          {
+            n: 11,
+            date: "2026-11-24",
+            amount: 12000,
+            currency: "PLN",
+            sender: "KRZYSZTOF PAWLAK",
+            title: "",
+          },
+          {
+            n: 12,
+            date: "2026-11-25",
+            amount: 12000,
+            currency: "PLN",
+            sender: "MICHAŁ DĄBROWSKI",
+            title: "skladka 2024",
+          },
+        ];
+        var FILES = {
+          ok: { name: "wyciag-2026-11.csv", rows: EXPORT_ROWS },
+          columns: {
+            name: "wyciag-2026-11-inny-bank.csv",
+            error:
+              "W pliku brakuje kolumn: Dane kontrahenta, Tytuł operacji. Sprawdź, czy to eksport operacji z banku.",
+          },
+          empty: { name: "wyciag-2026-12.csv", error: "Plik nie zawiera żadnych operacji." },
+          notcsv: {
+            name: "wyciag-2026-11.pdf",
+            error: "To nie jest plik CSV. Pobierz z banku eksport operacji w formacie CSV.",
+          },
+        };
+
+        function clone(x) {
+          return JSON.parse(JSON.stringify(x));
+        }
+        function freshState() {
+          return {
+            transfers: clone(FIX_TRANSFERS),
+            nextTransfer: 6,
+            role: "operator",
+            failImport: false,
+            flash: null,
+            preview: null,
+          };
+        }
+        var state = freshState();
+
+        // ---- Helpers ----
+        function h(tag, props) {
+          var e = document.createElement(tag);
+          if (props)
+            Object.keys(props).forEach(function (k) {
+              var v = props[k];
+              if (v === null || v === undefined || v === false) return;
+              if (k === "class") e.className = v;
+              else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+              else e.setAttribute(k, v === true ? "" : String(v));
+            });
+          for (var i = 2; i < arguments.length; i++) append(e, arguments[i]);
+          return e;
+        }
+        function append(e, c) {
+          if (c === null || c === undefined || c === false) return;
+          if (Array.isArray(c)) {
+            c.forEach(function (x) {
+              append(e, x);
+            });
+            return;
+          }
+          e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function clear(e) {
+          while (e.firstChild) e.removeChild(e.firstChild);
+        }
+        function fmtMoney(g, currency) {
+          var neg = g < 0;
+          g = Math.abs(g);
+          var zl = String(Math.floor(g / 100)),
+            gr = String(g % 100);
+          if (zl.length > 4) zl = zl.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+          var unit = !currency || currency === "PLN" ? "zł" : currency;
+          return (neg ? "-" : "") + zl + "," + (gr.length < 2 ? "0" + gr : gr) + " " + unit;
+        }
+        function fmtDate(iso) {
+          var p = iso.split("-");
+          return p[2] + "." + p[1] + "." + p[0];
+        }
+        function plural(n, one, few, many) {
+          if (n === 1) return one;
+          var d = n % 10,
+            t = n % 100;
+          return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
+        }
+        function norm(s) {
+          return s.trim().replace(/\s+/g, " ").toLocaleLowerCase("pl");
+        }
+        var liveTimer = null;
+        function announce(msg) {
+          var live = $("live");
+          live.textContent = "";
+          clearTimeout(liveTimer);
+          liveTimer = setTimeout(function () {
+            live.textContent = msg;
+          }, 60);
+        }
+
+        function transfer(id) {
+          return state.transfers.filter(function (t) {
+            return t.id === id;
+          })[0];
+        }
+        function sortedTransfers() {
+          return state.transfers.slice().sort(function (a, b) {
+            return a.date < b.date ? 1 : a.date > b.date ? -1 : b.seq - a.seq;
+          });
+        }
+        function unsettledCount() {
+          return state.transfers.filter(function (t) {
+            return !t.settled;
+          }).length;
+        }
+
+        // A row becomes a Transfer under the #15 rules (Q3, Q8, Q15) and only in the Organization's currency.
+        function skipReason(r) {
+          if (r.amount <= 0) return "outgoing";
+          if (r.currency !== ORG_CURRENCY) return "currency";
+          if (!r.title.trim()) return "noTitle";
+          if (!r.sender.trim()) return "noSender";
+          if (r.date > TODAY) return "future";
+          if (Array.from(r.title.trim()).length > 140 || Array.from(r.sender.trim()).length > 140)
+            return "tooLong";
+          return null;
+        }
+        var REASON_TEXT = {
+          outgoing: "przelewy wychodzące",
+          currency: "w walucie innej niż " + ORG_CURRENCY,
+          noTitle: "bez tytułu",
+          noSender: "bez nadawcy",
+          future: "z datą późniejszą niż dzisiaj",
+          tooLong: "z za długim tytułem lub nadawcą",
+        };
+        // D28 / S03: a hint when a row matches an existing Transfer on date, amount, title and the Sender's name.
+        function matchFor(r) {
+          return (
+            state.transfers.filter(function (t) {
+              return (
+                t.date === r.date &&
+                t.amount === r.amount &&
+                norm(t.title) === norm(r.title) &&
+                norm(t.sender) === norm(r.sender)
+              );
+            })[0] || null
+          );
+        }
+
+        // ---- Routing ----
+        var OPERATOR_ROUTES = ["panel", "przelewy", "import", "import/podglad", "poza"];
+        var TITLES = {
+          panel: "Panel zarządu",
+          przelewy: "Przelewy",
+          import: "Importuj przelewy z pliku CSV",
+          "import/podglad": "Wybierz przelewy do importu",
+          poza: "Poza tym prototypem",
+          "moj-panel": "Mój panel",
+          "nie-znaleziono": "Nie znaleziono strony",
+        };
+        function parseRoute() {
+          var raw = location.hash.slice(1);
+          try {
+            raw = decodeURIComponent(raw);
+          } catch (e) {
+            return { name: "nie-znaleziono" };
+          }
+          if (!raw) return { name: "panel" };
+          if (["panel", "przelewy", "import", "import/podglad", "moj-panel"].indexOf(raw) >= 0)
+            return { name: raw };
+          if (raw === "dodaj-przelew") return { name: "poza", what: "add" };
+          var m = /^rozlicz\/(t\d+)$/.exec(raw);
+          if (m && transfer(m[1])) return { name: "poza", what: "settle" };
+          return { name: "nie-znaleziono" };
+        }
+        function go(hash) {
+          if (location.hash === "#" + hash) render(true);
+          else location.hash = hash;
+        }
+        function render(focus) {
+          var r = parseRoute();
+          if (state.role === "member" && OPERATOR_ROUTES.indexOf(r.name) >= 0) {
+            history.replaceState(null, "", "#moj-panel");
+            r = { name: "moj-panel", redirected: true };
+          }
+          if (r.name === "import/podglad" && !state.preview) {
+            // nothing loaded (e.g. back after an import)
+            history.replaceState(null, "", "#import");
+            r = { name: "import" };
+          }
+          var sections = document.querySelectorAll("section[data-screen]");
+          for (var i = 0; i < sections.length; i++)
+            sections[i].hidden = sections[i].getAttribute("data-screen") !== r.name;
+
+          if (r.name === "przelewy") renderRegister();
+          else if (r.name === "import") renderImport();
+          else if (r.name === "import/podglad") renderPreview(false);
+          else if (r.name === "moj-panel") renderMember(r.redirected);
+          else if (r.name === "poza") {
+            $("outside-text").textContent =
+              r.what === "add"
+                ? "Dodawanie przelewu ręcznie (przepływ F1) jest pokazane w prototypie F1, nie tutaj."
+                : "Rozliczanie przelewu (przepływ F2) jest pokazane w prototypie F1, nie tutaj.";
+          }
+          var navTarget =
+            r.name === "moj-panel"
+              ? "moj-panel"
+              : OPERATOR_ROUTES.indexOf(r.name) >= 0
+                ? "panel"
+                : "";
+          var links = document.querySelectorAll("[data-nav]");
+          for (var j = 0; j < links.length; j++) {
+            if (links[j].getAttribute("data-nav") === navTarget)
+              links[j].setAttribute("aria-current", "page");
+            else links[j].removeAttribute("aria-current");
+          }
+          $("nav-operator").hidden = state.role !== "operator";
+          $("who").textContent =
+            state.role === "operator"
+              ? "Zalogowano: Halina Kwak (zarząd)"
+              : "Zalogowano: Ola Jankowska (członek)";
+          document.title = TITLES[r.name] + " – Open Members (prototyp)";
+          if (focus) {
+            var h1 = document.querySelector('section[data-screen="' + r.name + '"] h1');
+            if (h1) h1.focus();
+            window.scrollTo(0, 0);
+          }
+        }
+
+        // ---- Register ----
+        function renderRegister() {
+          var body = $("register-body");
+          clear(body);
+          var flash = state.flash;
+          state.flash = null;
+          var marked = {};
+          if (flash && flash.type === "imported") {
+            // S07
+            flash.ids.forEach(function (id) {
+              marked[id] = true;
+            });
+            var n = flash.ids.length;
+            append(
+              body,
+              h(
+                "div",
+                { class: "notice", role: "status" },
+                "Zaimportowano " + n + " " + plural(n, "przelew", "przelewy", "przelewów") + ".",
+              ),
+            );
+          }
+          var actions = h(
+            "p",
+            { class: "actions-row" },
+            h("a", { href: "#dodaj-przelew", class: "btn btn-primary" }, "Dodaj przelew"),
+            h("a", { href: "#import", class: "btn", id: "import-link" }, "Importuj z pliku CSV"),
+          ); // S01
+          var rows = sortedTransfers();
+          if (!rows.length) {
+            append(body, h("p", { id: "register-empty" }, "Nie ma jeszcze żadnych przelewów."));
+            append(body, actions);
+            return;
+          }
+          append(
+            body,
+            h("p", { class: "count", id: "unsettled-count" }, "Nierozliczone: " + unsettledCount()),
+          );
+          append(body, actions);
+          var tbody = h("tbody");
+          rows.forEach(function (t) {
+            var desc = fmtDate(t.date) + ", " + fmtMoney(t.amount);
+            tbody.appendChild(
+              h(
+                "tr",
+                { class: marked[t.id] ? "marked" : null, "data-transfer": t.id },
+                h(
+                  "td",
+                  null,
+                  marked[t.id] ? h("span", { class: "mark" }, "Nowy") : null,
+                  fmtDate(t.date),
+                ),
+                h("td", { class: "num" }, fmtMoney(t.amount)),
+                h("td", null, t.sender),
+                h("td", null, t.title),
+                h("td", null, t.settled ? "Rozliczony" : "Nierozliczony"),
+                h(
+                  "td",
+                  null,
+                  t.settled
+                    ? ""
+                    : h(
+                        "a",
+                        { href: "#rozlicz/" + t.id },
+                        "Rozlicz",
+                        h("span", { class: "vh" }, " przelew z " + desc),
+                      ),
+                ),
+              ),
+            );
+          });
+          append(
+            body,
+            h(
+              "div",
+              { class: "table-wrap" },
+              h(
+                "table",
+                null,
+                h("caption", { class: "vh" }, "Rejestr przelewów, od najnowszego"),
+                h(
+                  "thead",
+                  null,
+                  h(
+                    "tr",
+                    null,
+                    h("th", { scope: "col" }, "Data"),
+                    h("th", { scope: "col", class: "num" }, "Kwota"),
+                    h("th", { scope: "col" }, "Nadawca"),
+                    h("th", { scope: "col" }, "Tytuł"),
+                    h("th", { scope: "col" }, "Status"),
+                    h("th", { scope: "col" }, h("span", { class: "vh" }, "Działania")),
+                  ),
+                ),
+                tbody,
+              ),
+            ),
+          );
+          append(
+            body,
+            h(
+              "nav",
+              { "aria-label": "Strony rejestru" },
+              h("p", null, "Przelewów: " + rows.length),
+            ),
+          );
+        }
+
+        // ---- Step 1: choose a file ----
+        function setFileError(msg) {
+          var err = $("e-file"),
+            sel = $("f-file");
+          err.textContent = msg || "";
+          err.hidden = !msg;
+          if (msg) {
+            sel.setAttribute("aria-invalid", "true");
+            sel.setAttribute("aria-describedby", "h-file e-file");
+          } else {
+            sel.removeAttribute("aria-invalid");
+            sel.setAttribute("aria-describedby", "h-file");
+          }
+        }
+        function setLoadPending(on) {
+          $("btn-load").disabled = on;
+          $("btn-load").textContent = on ? "Wczytywanie pliku…" : "Wczytaj plik";
+          $("file-form").setAttribute("aria-busy", on ? "true" : "false");
+        }
+        function resetImportForm() {
+          $("file-form").reset();
+          setFileError("");
+          setLoadPending(false);
+        }
+        function renderImport() {
+          clear($("import-notice"));
+        }
+        $("file-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var key = $("f-file").value;
+          setFileError("");
+          if (!key) {
+            setFileError("Wybierz plik CSV z wyciągiem.");
+            $("f-file").focus();
+            return;
+          }
+          var file = FILES[key];
+          setLoadPending(true);
+          setTimeout(function () {
+            setLoadPending(false);
+            if (file.error) {
+              setFileError(file.error);
+              $("f-file").focus();
+              return;
+            }
+            state.preview = {
+              fileName: file.name,
+              total: file.rows.length,
+              rows: file.rows
+                .filter(function (r) {
+                  return !skipReason(r);
+                })
+                .map(function (r) {
+                  return { row: r, checked: false };
+                }), // S10: nothing ticked
+              skipped: file.rows
+                .filter(function (r) {
+                  return !!skipReason(r);
+                })
+                .map(skipReason),
+              error: "",
+              pending: false,
+            };
+            go("import/podglad");
+          }, 400);
+        });
+
+        // ---- Step 2: preview and select (D27, D28) ----
+        function selected(p) {
+          return p.rows.filter(function (x) {
+            return x.checked;
+          });
+        }
+        function selectionText(p) {
+          var s = selected(p),
+            sum = s.reduce(function (a, x) {
+              return a + x.row.amount;
+            }, 0);
+          return "Zaznaczono: " + s.length + " z " + p.rows.length + " (" + fmtMoney(sum) + ").";
+        }
+        function syncSelectionUi(p) {
+          var s = selected(p).length;
+          var all = $("select-all");
+          if (all) {
+            all.checked = s === p.rows.length && s > 0;
+            all.indeterminate = s > 0 && s < p.rows.length;
+          }
+          if ($("selection-total")) $("selection-total").textContent = selectionText(p);
+          if ($("btn-import"))
+            $("btn-import").textContent = p.pending
+              ? "Importowanie…"
+              : "Importuj zaznaczone (" + s + ")";
+          p.rows.forEach(function (x, i) {
+            var tr = document.querySelector('tr[data-row="' + i + '"]');
+            if (tr) tr.className = x.checked ? "selected" : "";
+          });
+        }
+        function clearPreviewError(p) {
+          p.error = "";
+          var box = $("preview-error");
+          if (box) box.parentNode.removeChild(box);
+        }
+        function skippedText(p) {
+          // S09: rows that cannot become Transfers are hidden, with a count per reason
+          var n = p.skipped.length;
+          if (!n) return null;
+          var counts = {};
+          p.skipped.forEach(function (r) {
+            counts[r] = (counts[r] || 0) + 1;
+          });
+          var parts = Object.keys(REASON_TEXT)
+            .filter(function (k) {
+              return counts[k];
+            })
+            .map(function (k) {
+              return REASON_TEXT[k] + ": " + counts[k];
+            });
+          return (
+            "Pominięto " +
+            n +
+            " " +
+            plural(n, "operację", "operacje", "operacji") +
+            ", których nie można zaimportować (" +
+            parts.join("; ") +
+            ")."
+          );
+        }
+        function renderPreview(inPlace) {
+          var p = state.preview,
+            body = $("preview-body");
+          var activeId = inPlace && document.activeElement ? document.activeElement.id : null;
+          clear(body);
+          append(
+            body,
+            h(
+              "div",
+              { class: "summary-box" },
+              h("p", null, "Plik: " + p.fileName),
+              h(
+                "p",
+                null,
+                "W pliku: " +
+                  p.total +
+                  " " +
+                  plural(p.total, "operacja", "operacje", "operacji") +
+                  ". Do wyboru: " +
+                  p.rows.length +
+                  ".",
+              ),
+              skippedText(p) ? h("p", { id: "skipped-summary" }, skippedText(p)) : null,
+            ),
+          );
+          if (p.error)
+            append(
+              body,
+              h(
+                "div",
+                { class: "error-box", role: "alert", id: "preview-error", tabindex: "-1" },
+                p.error,
+              ),
+            );
+
+          var form = h("form", {
+            id: "preview-form",
+            novalidate: true,
+            "aria-labelledby": "h-preview",
+          });
+          form.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            doImport();
+          });
+
+          var allBox = h("input", { type: "checkbox", id: "select-all" });
+          allBox.addEventListener("change", function () {
+            p.rows.forEach(function (x) {
+              x.checked = allBox.checked;
+            });
+            clearPreviewError(p);
+            p.rows.forEach(function (x, i) {
+              var cb = $("row-" + i);
+              if (cb) cb.checked = x.checked;
+            });
+            syncSelectionUi(p);
+            announce(
+              allBox.checked
+                ? "Zaznaczono wszystkie: " + p.rows.length + "."
+                : "Odznaczono wszystkie.",
+            );
+          });
+          append(
+            form,
+            h(
+              "label",
+              { class: "select-all", for: "select-all" },
+              allBox,
+              "Zaznacz wszystkie (" + p.rows.length + ")",
+            ),
+          );
+
+          var tbody = h("tbody");
+          p.rows.forEach(function (x, i) {
+            var r = x.row,
+              match = matchFor(r);
+            var desc = fmtDate(r.date) + ", " + fmtMoney(r.amount) + ", " + r.sender;
+            var cb = h("input", {
+              type: "checkbox",
+              id: "row-" + i,
+              "aria-describedby": match ? "dup-" + i : null,
+            });
+            cb.checked = x.checked;
+            cb.addEventListener("change", function () {
+              x.checked = cb.checked;
+              clearPreviewError(p);
+              syncSelectionUi(p);
+            });
+            tbody.appendChild(
+              h(
+                "tr",
+                { "data-row": String(i), class: x.checked ? "selected" : "" },
+                h(
+                  "td",
+                  { class: "check" },
+                  cb,
+                  h("label", { for: "row-" + i, class: "vh" }, "Importuj: " + desc),
+                ),
+                h("td", null, fmtDate(r.date)),
+                h("td", { class: "num" }, fmtMoney(r.amount, r.currency)),
+                h("td", null, r.sender),
+                h("td", null, r.title),
+                h(
+                  "td",
+                  null,
+                  match
+                    ? h(
+                        "span",
+                        { class: "dup", id: "dup-" + i },
+                        "Możliwy duplikat: taki przelew jest już w rejestrze (" +
+                          fmtDate(match.date) +
+                          ")",
+                      )
+                    : "",
+                ),
+              ),
+            );
+          });
+          append(
+            form,
+            h(
+              "div",
+              { class: "table-wrap" },
+              h(
+                "table",
+                null,
+                h("caption", { class: "vh" }, "Operacje z pliku, które można zaimportować"),
+                h(
+                  "thead",
+                  null,
+                  h(
+                    "tr",
+                    null,
+                    h(
+                      "th",
+                      { scope: "col", class: "check" },
+                      h("span", { class: "vh" }, "Importuj"),
+                    ),
+                    h("th", { scope: "col" }, "Data"),
+                    h("th", { scope: "col", class: "num" }, "Kwota"),
+                    h("th", { scope: "col" }, "Nadawca"),
+                    h("th", { scope: "col" }, "Tytuł"),
+                    h("th", { scope: "col" }, "Uwagi"),
+                  ),
+                ),
+                tbody,
+              ),
+            ),
+          );
+          append(form, h("p", { class: "totals", id: "selection-total" }, selectionText(p)));
+          append(
+            form,
+            h(
+              "p",
+              { class: "hint" },
+              "Zaimportowane przelewy będą nierozliczone. Rozliczysz je w rejestrze.",
+            ),
+          );
+          append(
+            form,
+            h(
+              "div",
+              { class: "actions-row" },
+              h(
+                "button",
+                { type: "submit", class: "btn-primary", id: "btn-import", disabled: p.pending },
+                "Importuj zaznaczone",
+              ),
+              h(
+                "a",
+                {
+                  href: "#import",
+                  id: "choose-other",
+                  onclick: function () {
+                    state.preview = null;
+                  },
+                },
+                "Wybierz inny plik",
+              ),
+              h(
+                "a",
+                {
+                  href: "#przelewy",
+                  id: "preview-cancel",
+                  onclick: function () {
+                    state.preview = null;
+                    resetImportForm();
+                  },
+                },
+                "Anuluj",
+              ),
+            ),
+          );
+          body.appendChild(form);
+          syncSelectionUi(p);
+          if (activeId && $(activeId)) $(activeId).focus({ preventScroll: true });
+        }
+        function doImport() {
+          var p = state.preview;
+          if (!p || p.pending) return;
+          p.error = "";
+          var chosen = selected(p);
+          if (!chosen.length) {
+            p.error = "Zaznacz co najmniej jeden przelew do importu.";
+            renderPreview(true);
+            $("preview-error").focus();
+            return;
+          }
+          p.pending = true;
+          renderPreview(true);
+          setTimeout(function () {
+            p.pending = false;
+            if (state.failImport) {
+              // S06: all or nothing; the selection is kept
+              p.error =
+                "Nie udało się zaimportować przelewów. Nic nie zostało zapisane. Spróbuj ponownie.";
+              renderPreview(true);
+              $("preview-error").focus();
+              return;
+            }
+            var ids = chosen.map(function (x) {
+              var id = "t" + state.nextTransfer++;
+              state.transfers.push({
+                id: id,
+                seq: state.nextTransfer,
+                date: x.row.date,
+                amount: x.row.amount,
+                sender: x.row.sender.trim(),
+                title: x.row.title.trim(),
+                settled: false,
+              });
+              return id;
+            });
+            state.preview = null;
+            state.flash = { type: "imported", ids: ids };
+            go("przelewy");
+          }, 400);
+        }
+
+        // ---- Member panel placeholder (outside the prototype) ----
+        function renderMember(redirected) {
+          var body = $("member-body");
+          clear(body);
+          if (redirected)
+            append(
+              body,
+              h(
+                "div",
+                { class: "notice", role: "status" },
+                "Strona panelu zarządu jest dostępna tylko dla zarządu. Przekierowano do Twojego panelu.",
+              ),
+            );
+          append(
+            body,
+            h(
+              "div",
+              { class: "boundary" },
+              h(
+                "p",
+                null,
+                h("strong", null, "Poza tym prototypem: "),
+                "panel członka (karta, dane, historia przelewów).",
+              ),
+              state.role === "operator"
+                ? h("p", null, h("a", { href: "#panel" }, "Wróć do panelu zarządu"))
+                : h(
+                    "p",
+                    null,
+                    "Aby wrócić do panelu zarządu, w sekcji „Stan testowy” wybierz zalogowanie jako zarząd.",
+                  ),
+            ),
+          );
+        }
+
+        // ---- Test-state controls ----
+        $("t-fail-import").addEventListener("change", function (e) {
+          state.failImport = e.target.checked;
+          announce(
+            state.failImport
+              ? "Zapis importu będzie odrzucany."
+              : "Zapis importu działa normalnie.",
+          );
+        });
+        ["t-role-operator", "t-role-member"].forEach(function (id) {
+          $(id).addEventListener("change", function (e) {
+            state.role = e.target.value;
+            announce(
+              state.role === "operator" ? "Zalogowano jako zarząd." : "Zalogowano jako członek.",
+            );
+            render(true);
+          });
+        });
+        $("t-empty").addEventListener("click", function () {
+          state.transfers = [];
+          state.flash = null;
+          state.preview = null;
+          announce("Rejestr jest pusty.");
+          go("przelewy");
+        });
+        $("t-reset").addEventListener("click", function () {
+          state = freshState();
+          resetImportForm();
+          $("t-fail-import").checked = false;
+          $("t-role-operator").checked = true;
+          go("panel");
+          announce("Symulacja została zresetowana.");
+        });
+        $("skip-link").addEventListener("click", function (e) {
+          e.preventDefault();
+          var h1 = document.querySelector("section[data-screen]:not([hidden]) h1");
+          (h1 || $("main")).focus();
+        });
+        $("import-cancel").addEventListener("click", function () {
+          resetImportForm();
+        });
+
+        window.addEventListener("hashchange", function () {
+          render(true);
+        });
+        render(false);
+      })();
+    </script>
+  </body>
+</html>

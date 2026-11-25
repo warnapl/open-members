@@ -95,9 +95,12 @@ model Organization {
   id        String          @id @default(uuid(7)) @db.Uuid
   slug      String          @unique
   name      String
+  // ISO 4217 code that new Transfers take (ADR-0004). Each money row keeps its own copy.
+  currency  String          @default("PLN") @db.Char(3)
   createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   members   MemberProfile[]
+  transfers Transfer[]
 
   @@map("organizations")
 }
@@ -123,4 +126,34 @@ model MemberProfile {
   // One profile per account per Organization.
   @@unique([organizationId, userId])
   @@map("member_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Transfers (add-transfer story #15). One incoming bank transfer, unsettled until its
+// Settlement is saved (#17); the settled state is derived from Allocations, never stored.
+// CHECK constraints are hand-written in the add_transfers_and_currency migration.
+// ---------------------------------------------------------------------------
+
+model Transfer {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  transferDate   DateTime     @map("transfer_date") @db.Date
+  // Minor units of `currency` (ADR-0004), within Number.MAX_SAFE_INTEGER.
+  amountMinor    BigInt       @map("amount_minor")
+  // ISO 4217, copied from the Organization at entry.
+  currency       String       @db.Char(3)
+  // The Sender's name only: no account number, no address. Personal data, never logged.
+  sender         String
+  title          String
+  // Optimistic concurrency for Settlement (#17) and corrections (#19).
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Target for the Allocations' composite foreign key (#23).
+  @@unique([organizationId, id])
+  // The register's order and paging.
+  @@index([organizationId, transferDate(sort: Desc), createdAt(sort: Desc)])
+  @@map("transfers")
 }

@@ -41,7 +41,7 @@ export interface World {
 /** Removes every row the world owns. Table names are fixed, never input. */
 async function clearDatabase(): Promise<void> {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE transfers, member_profiles, sessions, accounts, verifications, users, organizations",
   );
 }
 

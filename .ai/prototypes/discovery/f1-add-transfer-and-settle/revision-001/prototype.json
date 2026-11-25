@@ -1,0 +1,114 @@
+{
+  "format": "discovery-prototype-v1",
+  "skill": "om-mockup-prototype",
+  "slug": "f1-add-transfer-and-settle",
+  "revision": 1,
+  "revisionPath": ".ai/prototypes/discovery/f1-add-transfer-and-settle/revision-001",
+  "previousRevision": null,
+  "brief": ".ai/specs/product-brief.md",
+  "flow": "F1. An Operator adds a Transfer by hand and can settle it in the same flow",
+  "panelReport": null,
+  "verification": "passed",
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "5daca85086a9587b3a51a0a5d2cf83f91be746769ec2acdd12f63fed77b53017"
+    },
+    {
+      "path": "README.md",
+      "sha256": "7a330f1f0a3bf22f4fab32353c9ab7007afdf2262e3417fcc04a8ec9ef8f4346"
+    },
+    {
+      "path": "evidence/01-panel-zarzadu.png",
+      "sha256": "37af28d8521ccaa7b2f0923b8f29884dc9d323e74e2f6465c2757e67f880d956"
+    },
+    {
+      "path": "evidence/02-rejestr.png",
+      "sha256": "fba87f685d9ad04791bf1283578552f0fd7173418f30b3a91699cc4ba80749c6"
+    },
+    {
+      "path": "evidence/03-formularz-bledy.png",
+      "sha256": "7cb40800f4b54644e51386d30fea58a3d6d714e8d973c02f6465e9c73873703b"
+    },
+    {
+      "path": "evidence/04-formularz-data-w-przyszlosci.png",
+      "sha256": "4930c9b237c3df812f877fd2bd86468b3734a325f6f6e361cf544689b05f1329"
+    },
+    {
+      "path": "evidence/05-blad-zapisu-przelewu.png",
+      "sha256": "726b0f90784704cfed690df68ca3798094f524fcc364cac3a590e8ef9d8eeb8c"
+    },
+    {
+      "path": "evidence/06-rozlicz-start.png",
+      "sha256": "d8c65b8fc1d946cef1d690503a62b5a1bb44dd24c3877335323464bbc0cbd25d"
+    },
+    {
+      "path": "evidence/07-rozlicz-niepelna-kwota.png",
+      "sha256": "78afaa35285a479d9705d30780f5984740ca6c5ccef6be0e841752baef850a63"
+    },
+    {
+      "path": "evidence/08-nadwyzka-na-kolejny-rok.png",
+      "sha256": "837a7258de72e99299c4d715fae11e8ca469b7578651e9a02533f18713dea8a3"
+    },
+    {
+      "path": "evidence/09-rok-czesciowo-oplacony.png",
+      "sha256": "c652ddaa2ea97f6fa1f068db347c6e3b70cff749995b2e4ab8d293ed8712dab6"
+    },
+    {
+      "path": "evidence/10-bledy-przypisan.png",
+      "sha256": "51c69ca8d81e485991a5b4ee2c18191ec1efabc9aab4c4714649cb6d365c945e"
+    },
+    {
+      "path": "evidence/11-rozliczenie-odrzucone.png",
+      "sha256": "f53526595ae0c94e943005cadc72af6218d5abfec416763b0654b3dd69987d3b"
+    },
+    {
+      "path": "evidence/12-rejestr-po-rozliczeniu.png",
+      "sha256": "78691eca65c79844da17eeb92a9d8a90b3e60245bc3453885d160a3d096aa060"
+    },
+    {
+      "path": "evidence/13-zapisany-nierozliczony.png",
+      "sha256": "f81b95c738757bce8c6f23ca3403383028face6b6db7af0a46c42ce8ed4ea62b"
+    },
+    {
+      "path": "evidence/14-rozlicz-z-rejestru-doplata.png",
+      "sha256": "498ce594eca139fc74dc2817675164356b4556a1be2b5a51868a8b347171ee52"
+    },
+    {
+      "path": "evidence/15-rozlicz-pozniej.png",
+      "sha256": "a5834ec30c3c6395167cf9a65eec099466e0b0743b68d1a76f66b9300476b0f4"
+    },
+    {
+      "path": "evidence/16-nieznany-adres.png",
+      "sha256": "ebc3eb59e57b184471a25b880abc333a98f6b7fb0b0240e5cbf4d9e33b5ce5a7"
+    },
+    {
+      "path": "evidence/17-czlonek-przekierowany.png",
+      "sha256": "c4110b4c393ee36a1f23626e31e2af64691fbc67ad4cb65369f60de5ff1bbece"
+    },
+    {
+      "path": "evidence/18-pusty-rejestr.png",
+      "sha256": "c02f6a7695004182342da2e7ce0d7d52f6f8c9f450dda4b9a0c71d5ab2896066"
+    },
+    {
+      "path": "evidence/19-demo-ewa-kuba-przed-zapisem.png",
+      "sha256": "9be6efb91ed86e6a7e23d3645cc129458b8ea850b57328569f398511311acd57"
+    },
+    {
+      "path": "evidence/20-demo-rozliczony.png",
+      "sha256": "78691eca65c79844da17eeb92a9d8a90b3e60245bc3453885d160a3d096aa060"
+    },
+    {
+      "path": "evidence/21-waski-rejestr.png",
+      "sha256": "4d2abedf5dfc982ac42e25e47631a93564b87ad5eeefb668e36796dd5b53a537"
+    },
+    {
+      "path": "evidence/22-waski-rozlicz.png",
+      "sha256": "255c63a9c67f3ec2c8329ded43d94c92ffda6a6dc9470d3c23d70c6115b8e874"
+    },
+    {
+      "path": "evidence/23-waski-formularz.png",
+      "sha256": "48f51bb8dff34a2724ed9219ab466effffa737b24e5fd5ed782ceef6f91b6ea2"
+    }
+  ]
+}

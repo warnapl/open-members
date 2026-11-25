@@ -1,0 +1,1800 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel zarządu – Open Members (prototyp)</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #111;
+        background: #fff;
+      }
+      a {
+        color: #111;
+      }
+      :focus-visible {
+        outline: 3px solid #000;
+        outline-offset: 2px;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 0;
+        background: #fff;
+        padding: 0.5rem;
+        z-index: 10;
+      }
+      .skip:focus {
+        left: 0.5rem;
+      }
+      .proto-banner {
+        background: #222;
+        color: #fff;
+        padding: 0.35rem 1rem;
+        font-size: 0.875rem;
+      }
+      header.app {
+        border-bottom: 1px solid #999;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header.app .org {
+        font-weight: 700;
+      }
+      header.app nav {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      header.app nav a[aria-current="page"] {
+        font-weight: 700;
+        text-decoration-thickness: 3px;
+      }
+      .who {
+        font-size: 0.875rem;
+        color: #333;
+      }
+      .layout {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      main:focus {
+        outline: none;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0.25rem 0 1rem;
+      }
+      h1:focus {
+        outline: none;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      section[hidden] {
+        display: none;
+      }
+      .notice {
+        border: 1px solid #555;
+        border-left: 6px solid #555;
+        background: #f2f2f2;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+      }
+      .error-box {
+        border: 2px solid #000;
+        border-left: 8px solid #000;
+        background: #fff;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+        font-weight: 600;
+      }
+      .error-box::before,
+      .field-error::before {
+        content: "Błąd: ";
+        font-weight: 700;
+      }
+      .boundary {
+        border: 1px dashed #666;
+        padding: 0.6rem 0.8rem;
+        background: #fafafa;
+      }
+      .count {
+        font-weight: 700;
+      }
+      .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      .btn,
+      button {
+        font: inherit;
+        padding: 0.5rem 1rem;
+        border: 2px solid #111;
+        background: #fff;
+        color: #111;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-primary {
+        background: #111;
+        color: #fff;
+      }
+      button[disabled] {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .btn-link {
+        border: 0;
+        padding: 0.25rem 0;
+        text-decoration: underline;
+        background: none;
+      }
+      .table-wrap {
+        position: relative;
+        overflow-x: auto;
+        border: 1px solid #999;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 640px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid #ccc;
+        vertical-align: top;
+      }
+      th {
+        background: #eee;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      tr.marked td {
+        background: #e2e2e2;
+      }
+      .mark {
+        display: inline-block;
+        border: 1px solid #111;
+        padding: 0 0.3rem;
+        margin-right: 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .field {
+        margin: 0 0 1rem;
+        max-width: 32rem;
+      }
+      .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.2rem;
+      }
+      .field input,
+      .field select,
+      .alloc-row input,
+      .alloc-row select,
+      .picker select {
+        font: inherit;
+        padding: 0.45rem 0.5rem;
+        border: 1px solid #555;
+        border-radius: 3px;
+        width: 100%;
+        background: #fff;
+      }
+      input[aria-invalid="true"],
+      select[aria-invalid="true"] {
+        border: 2px solid #000;
+        box-shadow: inset 4px 0 0 #000;
+      }
+      .hint {
+        font-size: 0.9rem;
+        color: #333;
+        margin: 0.2rem 0 0;
+      }
+      .field-error {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 0.25rem 0 0;
+      }
+      dl.summary {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1rem;
+        border: 1px solid #999;
+        padding: 0.75rem;
+        margin: 0 0 1rem;
+      }
+      dl.summary dt {
+        font-weight: 600;
+      }
+      dl.summary dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      fieldset.member {
+        border: 1px solid #777;
+        margin: 0 0 1rem;
+        padding: 0.5rem 0.75rem 0.75rem;
+      }
+      fieldset.member legend {
+        font-weight: 700;
+        padding: 0 0.3rem;
+      }
+      .alloc-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 0.25rem 0.75rem;
+        align-items: end;
+        border-top: 1px solid #ddd;
+        padding: 0.6rem 0;
+      }
+      .alloc-row label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .alloc-row .row-msgs {
+        grid-column: 1 / -1;
+      }
+      .picker {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.25rem 0.75rem;
+        align-items: end;
+        max-width: 36rem;
+        margin: 0 0 1rem;
+      }
+      .picker label {
+        grid-column: 1 / -1;
+        font-weight: 600;
+      }
+      .picker .field-error,
+      .picker .hint {
+        grid-column: 1 / -1;
+      }
+      .totals {
+        border: 2px solid #111;
+        padding: 0.6rem 0.8rem;
+        margin: 1rem 0;
+        font-weight: 600;
+      }
+      aside.test-panel {
+        margin: 2rem auto 1rem;
+        max-width: 980px;
+        border: 2px dashed #444;
+        padding: 0.75rem 1rem;
+        background: #f7f7f7;
+      }
+      aside.test-panel h2 {
+        margin-top: 0;
+      }
+      aside.test-panel label {
+        display: block;
+        margin: 0.3rem 0;
+      }
+      aside.test-panel fieldset {
+        border: 1px solid #999;
+        margin: 0.5rem 0;
+      }
+      @media (max-width: 560px) {
+        .alloc-row {
+          grid-template-columns: 1fr;
+        }
+        .picker {
+          grid-template-columns: 1fr;
+        }
+        dl.summary {
+          grid-template-columns: 1fr;
+        }
+        dl.summary dd {
+          margin-bottom: 0.4rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main" id="skip-link">Przejdź do treści</a>
+    <div class="proto-banner">Prototyp do odkrywania. Dane symulowane.</div>
+    <header class="app">
+      <span class="org">Open Members · Klub Gumowej Kaczki</span>
+      <nav aria-label="Panel">
+        <a href="#moj-panel" data-nav="moj-panel">Mój panel</a>
+        <a href="#panel" data-nav="panel" id="nav-operator">Panel zarządu</a>
+      </nav>
+      <span class="who" id="who">Zalogowano: Halina Kwak (zarząd)</span>
+    </header>
+    <div id="live" class="vh" role="status" aria-live="polite"></div>
+
+    <div class="layout">
+      <main id="main" tabindex="-1">
+        <section data-screen="panel" aria-labelledby="h-panel">
+          <h1 id="h-panel" tabindex="-1">Panel zarządu</h1>
+          <ul>
+            <li><a href="#przelewy">Przelewy</a></li>
+          </ul>
+          <div class="boundary">
+            <p><strong>Poza tym prototypem</strong> (bez działania):</p>
+            <ul>
+              <li>Lista członków (przepływ F5)</li>
+              <li>Import wyciągu CSV (przepływ F3)</li>
+            </ul>
+          </div>
+        </section>
+
+        <section data-screen="przelewy" aria-labelledby="h-register" hidden>
+          <h1 id="h-register" tabindex="-1">Przelewy</h1>
+          <div id="register-body"></div>
+        </section>
+
+        <section data-screen="dodaj-przelew" aria-labelledby="h-add" hidden>
+          <h1 id="h-add" tabindex="-1">Dodaj przelew</h1>
+          <form id="add-form" novalidate>
+            <div id="add-form-error" class="error-box" role="alert" tabindex="-1" hidden></div>
+            <div class="field">
+              <label for="f-date">Data przelewu</label>
+              <input id="f-date" name="transferDate" type="date" required max="2026-11-25" />
+              <p id="e-date" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-amount">Kwota (zł)</label>
+              <input
+                id="f-amount"
+                name="amount"
+                type="text"
+                inputmode="decimal"
+                required
+                autocomplete="off"
+              />
+              <p id="e-amount" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-sender">Nadawca</label>
+              <input
+                id="f-sender"
+                name="sender"
+                type="text"
+                required
+                autocomplete="off"
+                aria-describedby="h-sender"
+              />
+              <p id="h-sender" class="hint">
+                Imię i nazwisko lub nazwa nadawcy, najwyżej 140 znaków.
+              </p>
+              <p id="e-sender" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-title">Tytuł</label>
+              <input
+                id="f-title"
+                name="title"
+                type="text"
+                required
+                autocomplete="off"
+                aria-describedby="h-title"
+              />
+              <p id="h-title" class="hint">Najwyżej 140 znaków.</p>
+              <p id="e-title" class="field-error" hidden></p>
+            </div>
+            <div class="actions-row">
+              <button type="submit" class="btn-primary" name="intent" value="save" id="btn-save">
+                Zapisz przelew
+              </button>
+              <button type="submit" name="intent" value="settle" id="btn-save-settle">
+                Zapisz i rozlicz
+              </button>
+            </div>
+          </form>
+          <p><a href="#przelewy">Wróć do rejestru</a></p>
+        </section>
+
+        <section data-screen="rozlicz" aria-labelledby="h-settle" hidden>
+          <h1 id="h-settle" tabindex="-1">Rozlicz przelew</h1>
+          <div id="settle-body"></div>
+        </section>
+
+        <section data-screen="moj-panel" aria-labelledby="h-member" hidden>
+          <h1 id="h-member" tabindex="-1">Mój panel</h1>
+          <div id="member-body"></div>
+        </section>
+
+        <section data-screen="nie-znaleziono" aria-labelledby="h-404" hidden>
+          <h1 id="h-404" tabindex="-1">Nie znaleziono strony</h1>
+          <p id="nf-text">Ten adres nie istnieje w prototypie.</p>
+          <ul>
+            <li><a href="#panel">Przejdź do panelu zarządu</a></li>
+            <li><a href="#przelewy">Przejdź do rejestru przelewów</a></li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="test-panel" aria-labelledby="h-test">
+      <h2 id="h-test">Stan testowy</h2>
+      <p class="hint">Sterowanie symulacją. Nie jest częścią aplikacji.</p>
+      <label><input type="checkbox" id="t-fail-transfer" /> Symuluj błąd zapisu przelewu</label>
+      <label
+        ><input type="checkbox" id="t-fail-settle" /> Symuluj odrzucenie zapisu rozliczenia</label
+      >
+      <fieldset>
+        <legend>Zalogowany jako</legend>
+        <label
+          ><input type="radio" name="t-role" value="operator" id="t-role-operator" checked /> Halina
+          Kwak (zarząd)</label
+        >
+        <label
+          ><input type="radio" name="t-role" value="member" id="t-role-member" /> Ola Jankowska
+          (członek)</label
+        >
+      </fieldset>
+      <div class="actions-row">
+        <button type="button" id="t-empty">Wyczyść rejestr (stan pusty)</button>
+        <button type="button" id="t-reset">Resetuj symulację</button>
+      </div>
+    </aside>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ---- Simulation constants and fictitious fixtures (P09) ----
+        var RATE = 12000; // 120,00 zł for every dues year (D01, brief baseline Rate)
+        var TODAY = "2026-11-25"; // simulated today
+        var MAX_YEAR = 2035;
+
+        var FIX_MEMBERS = [
+          {
+            id: "m01",
+            no: "#0001",
+            first: "Ewa",
+            last: "Kaczmarek",
+            paidThrough: 2025,
+            partial: {},
+          },
+          { id: "m02", no: "#0002", first: "Kuba", last: "Nowak", paidThrough: 2025, partial: {} },
+          {
+            id: "m03",
+            no: "#0003",
+            first: "Anna",
+            last: "Wiśniewska",
+            paidThrough: 2026,
+            partial: {},
+          },
+          {
+            id: "m04",
+            no: "#0004",
+            first: "Piotr",
+            last: "Zieliński",
+            paidThrough: 2024,
+            partial: {},
+          },
+          {
+            id: "m05",
+            no: "#0005",
+            first: "Marta",
+            last: "Lewandowska",
+            paidThrough: 2025,
+            partial: { 2026: 6000 },
+          },
+          {
+            id: "m06",
+            no: "#0006",
+            first: "Tomasz",
+            last: "Wójcik",
+            paidThrough: 2026,
+            partial: {},
+          },
+          {
+            id: "m07",
+            no: "#0007",
+            first: "Zofia",
+            last: "Kamińska",
+            paidThrough: 2025,
+            partial: {},
+          },
+          {
+            id: "m08",
+            no: "#0008",
+            first: "Michał",
+            last: "Dąbrowski",
+            paidThrough: 2023,
+            partial: {},
+          },
+          {
+            id: "m09",
+            no: "#0009",
+            first: "Agnieszka",
+            last: "Mazur",
+            paidThrough: 2025,
+            partial: {},
+          },
+          {
+            id: "m10",
+            no: "#0010",
+            first: "Krzysztof",
+            last: "Pawlak",
+            paidThrough: 2025,
+            partial: {},
+          },
+          {
+            id: "m11",
+            no: "#0011",
+            first: "Ola",
+            last: "Jankowska",
+            paidThrough: 2026,
+            partial: {},
+          },
+          {
+            id: "m12",
+            no: "#0012",
+            first: "Bartek",
+            last: "Kowalczyk",
+            paidThrough: 2025,
+            partial: {},
+          },
+        ];
+        var FIX_TRANSFERS = [
+          {
+            id: "t1",
+            seq: 1,
+            date: "2026-09-14",
+            amount: 24000,
+            sender: "Ola Jankowska",
+            title: "Składki 2025 i 2026",
+            settled: true,
+          },
+          {
+            id: "t2",
+            seq: 2,
+            date: "2026-10-02",
+            amount: 12000,
+            sender: "Tomasz Wójcik",
+            title: "Składka członkowska 2026",
+            settled: true,
+          },
+          {
+            id: "t3",
+            seq: 3,
+            date: "2026-11-10",
+            amount: 12000,
+            sender: "Piotr Zieliński",
+            title: "skladka",
+            settled: false,
+          },
+          {
+            id: "t4",
+            seq: 4,
+            date: "2026-11-18",
+            amount: 6000,
+            sender: "Marta Lewandowska",
+            title: "Dopłata do składki",
+            settled: false,
+          },
+          {
+            id: "t5",
+            seq: 5,
+            date: "2026-11-20",
+            amount: 12000,
+            sender: "Anna Wiśniewska",
+            title: "Składka 2027 A. Wiśniewska",
+            settled: false,
+          },
+        ];
+
+        function clone(x) {
+          return JSON.parse(JSON.stringify(x));
+        }
+        function freshState() {
+          return {
+            members: clone(FIX_MEMBERS),
+            transfers: clone(FIX_TRANSFERS),
+            nextTransfer: 6,
+            nextRow: 1,
+            role: "operator",
+            failTransfer: false,
+            failSettlement: false,
+            flash: null,
+            draft: null,
+          };
+        }
+        var state = freshState();
+
+        // ---- Helpers ----
+        function h(tag, props) {
+          var e = document.createElement(tag);
+          if (props)
+            Object.keys(props).forEach(function (k) {
+              var v = props[k];
+              if (v === null || v === undefined || v === false) return;
+              if (k === "class") e.className = v;
+              else if (k === "text") e.textContent = v;
+              else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+              else e.setAttribute(k, v === true ? "" : String(v));
+            });
+          for (var i = 2; i < arguments.length; i++) append(e, arguments[i]);
+          return e;
+        }
+        function append(e, c) {
+          if (c === null || c === undefined || c === false) return;
+          if (Array.isArray(c)) {
+            c.forEach(function (x) {
+              append(e, x);
+            });
+            return;
+          }
+          e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function clear(e) {
+          while (e.firstChild) e.removeChild(e.firstChild);
+        }
+
+        function fmtMoney(g) {
+          var neg = g < 0;
+          g = Math.abs(g);
+          var zl = String(Math.floor(g / 100)),
+            gr = String(g % 100);
+          if (zl.length > 4) zl = zl.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+          return (neg ? "-" : "") + zl + "," + (gr.length < 2 ? "0" + gr : gr) + " zł";
+        }
+        function fmtAmountInput(g) {
+          var gr = String(g % 100);
+          return Math.floor(g / 100) + "," + (gr.length < 2 ? "0" + gr : gr);
+        }
+        function fmtDate(iso) {
+          var p = iso.split("-");
+          return p[2] + "." + p[1] + "." + p[0];
+        }
+
+        // Amount grammar from the #15 spec, section 2 (simplified to 2-digit PLN).
+        var AMOUNT_RE = /^-?(\d+|\d{1,3}([   ]\d{3})+)([.,]\d{1,4})?$/;
+        function parseAmount(raw) {
+          var t = (raw || "").trim();
+          if (!t) return { error: "missing" };
+          if (!AMOUNT_RE.test(t)) return { error: "grammar" };
+          if (t.charAt(0) === "-") return { error: "notPositive" };
+          t = t.replace(/[   ]/g, "");
+          var parts = t.split(/[.,]/),
+            frac = parts[1] || "";
+          if (frac.length > 2) return { error: "decimals" };
+          var g = parseInt(parts[0], 10) * 100 + parseInt((frac + "00").slice(0, 2), 10);
+          if (!(g > 0)) return { error: "notPositive" };
+          if (g > 9007199254740991) return { error: "tooLarge" };
+          return { value: g };
+        }
+        var AMOUNT_MSG = {
+          missing: "Podaj kwotę.",
+          grammar: "Podaj kwotę, np. 120 lub 120,50.",
+          decimals: "Kwota ma za dużo miejsc po przecinku.",
+          notPositive: "Kwota musi być większa od zera.",
+          tooLarge: "Kwota jest za duża.",
+        };
+        function codePoints(s) {
+          return Array.from(s).length;
+        }
+        function hasControl(s) {
+          return /[\u0000-\u001f\u007f]/.test(s);
+        }
+        function validDate(iso) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+          var y = +iso.slice(0, 4),
+            m = +iso.slice(5, 7),
+            d = +iso.slice(8, 10);
+          if (y < 1900 || m < 1 || m > 12 || d < 1) return false;
+          var days = [
+            31,
+            (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28,
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31,
+          ];
+          return d <= days[m - 1];
+        }
+
+        var liveTimer = null;
+        function announce(msg) {
+          var live = $("live");
+          live.textContent = "";
+          clearTimeout(liveTimer);
+          liveTimer = setTimeout(function () {
+            live.textContent = msg;
+          }, 60);
+        }
+
+        // ---- Dues model (simulated; the real rules live in packages/core) ----
+        function member(id) {
+          return state.members.filter(function (m) {
+            return m.id === id;
+          })[0];
+        }
+        function memberName(m) {
+          return m.first + " " + m.last;
+        }
+        function paidFor(m, y) {
+          return y <= m.paidThrough ? RATE : m.partial[String(y)] || 0;
+        }
+        function dueFor(m, y) {
+          return RATE - paidFor(m, y);
+        }
+        function oldestUnpaid(m) {
+          return m.paidThrough + 1;
+        } // R04
+        function paidThroughText(m) {
+          return "31.12." + m.paidThrough;
+        }
+        function sortedMembers() {
+          return state.members.slice().sort(function (a, b) {
+            return a.last.localeCompare(b.last, "pl") || a.first.localeCompare(b.first, "pl");
+          });
+        }
+        function transfer(id) {
+          return state.transfers.filter(function (t) {
+            return t.id === id;
+          })[0];
+        }
+        function sortedTransfers() {
+          return state.transfers.slice().sort(function (a, b) {
+            return a.date < b.date ? 1 : a.date > b.date ? -1 : b.seq - a.seq;
+          });
+        }
+        function unsettledCount() {
+          return state.transfers.filter(function (t) {
+            return !t.settled;
+          }).length;
+        }
+
+        // ---- Routing ----
+        var OPERATOR_ROUTES = ["panel", "przelewy", "dodaj-przelew", "rozlicz"];
+        var TITLES = {
+          panel: "Panel zarządu",
+          przelewy: "Przelewy",
+          "dodaj-przelew": "Dodaj przelew",
+          rozlicz: "Rozlicz przelew",
+          "moj-panel": "Mój panel",
+          "nie-znaleziono": "Nie znaleziono strony",
+        };
+        function parseRoute() {
+          var raw = location.hash.slice(1);
+          try {
+            raw = decodeURIComponent(raw);
+          } catch (e) {
+            return { name: "nie-znaleziono" };
+          }
+          if (!raw) return { name: "panel" };
+          if (["panel", "przelewy", "dodaj-przelew", "moj-panel"].indexOf(raw) >= 0)
+            return { name: raw };
+          var m = /^rozlicz\/(t\d+)$/.exec(raw);
+          if (m) return { name: "rozlicz", id: m[1] };
+          return { name: "nie-znaleziono" };
+        }
+        function go(hash) {
+          if (location.hash === "#" + hash) render(true);
+          else location.hash = hash;
+        }
+        function render(focus) {
+          var r = parseRoute();
+          if (state.role === "member" && OPERATOR_ROUTES.indexOf(r.name) >= 0) {
+            history.replaceState(null, "", "#moj-panel");
+            r = { name: "moj-panel", redirected: true };
+          }
+          if (r.name === "rozlicz" && !transfer(r.id))
+            r = { name: "nie-znaleziono", missingTransfer: true };
+          if (r.name !== "rozlicz") state.draft = null;
+
+          var sections = document.querySelectorAll("section[data-screen]");
+          for (var i = 0; i < sections.length; i++)
+            sections[i].hidden = sections[i].getAttribute("data-screen") !== r.name;
+
+          if (r.name === "przelewy") renderRegister();
+          else if (r.name === "rozlicz") renderSettle(r.id, false);
+          else if (r.name === "moj-panel") renderMember(r.redirected);
+          else if (r.name === "nie-znaleziono") {
+            $("nf-text").textContent = r.missingTransfer
+              ? "Nie ma takiego przelewu w rejestrze."
+              : "Ten adres nie istnieje w prototypie.";
+          }
+
+          var navTarget =
+            r.name === "moj-panel"
+              ? "moj-panel"
+              : OPERATOR_ROUTES.indexOf(r.name) >= 0
+                ? "panel"
+                : "";
+          var links = document.querySelectorAll("[data-nav]");
+          for (var j = 0; j < links.length; j++) {
+            if (links[j].getAttribute("data-nav") === navTarget)
+              links[j].setAttribute("aria-current", "page");
+            else links[j].removeAttribute("aria-current");
+          }
+          $("nav-operator").hidden = state.role !== "operator";
+          $("who").textContent =
+            state.role === "operator"
+              ? "Zalogowano: Halina Kwak (zarząd)"
+              : "Zalogowano: Ola Jankowska (członek)";
+          document.title = TITLES[r.name] + " – Open Members (prototyp)";
+          if (focus) {
+            var h1 = document.querySelector('section[data-screen="' + r.name + '"] h1');
+            if (h1) h1.focus();
+            window.scrollTo(0, 0);
+          }
+        }
+
+        // ---- Register ----
+        function renderRegister() {
+          var body = $("register-body");
+          clear(body);
+          var flash = state.flash;
+          state.flash = null;
+          var markId = null,
+            markText = "";
+          if (flash && transfer(flash.id)) {
+            markId = flash.id;
+            if (flash.type === "saved") {
+              markText = "Nowy";
+              append(
+                body,
+                h("div", { class: "notice", role: "status" }, "Przelew został zapisany."),
+              );
+            }
+            if (flash.type === "settled") {
+              markText = "Właśnie rozliczony";
+              append(
+                body,
+                h("div", { class: "notice", role: "status" }, "Przelew został rozliczony."),
+              );
+            }
+          }
+          var rows = sortedTransfers();
+          if (!rows.length) {
+            append(body, h("p", { id: "register-empty" }, "Nie ma jeszcze żadnych przelewów."));
+            append(
+              body,
+              h(
+                "p",
+                null,
+                h("a", { href: "#dodaj-przelew", class: "btn btn-primary" }, "Dodaj przelew"),
+              ),
+            );
+            return;
+          }
+          append(
+            body,
+            h("p", { class: "count", id: "unsettled-count" }, "Nierozliczone: " + unsettledCount()),
+          );
+          append(
+            body,
+            h(
+              "p",
+              null,
+              h("a", { href: "#dodaj-przelew", class: "btn btn-primary" }, "Dodaj przelew"),
+            ),
+          );
+          var tbody = h("tbody");
+          rows.forEach(function (t) {
+            var desc = fmtDate(t.date) + ", " + fmtMoney(t.amount);
+            var tr = h(
+              "tr",
+              { class: t.id === markId ? "marked" : null, "data-transfer": t.id },
+              h(
+                "td",
+                null,
+                t.id === markId ? h("span", { class: "mark" }, markText) : null,
+                fmtDate(t.date),
+              ),
+              h("td", { class: "num" }, fmtMoney(t.amount)),
+              h("td", null, t.sender),
+              h("td", null, t.title),
+              h("td", null, t.settled ? "Rozliczony" : "Nierozliczony"),
+              h(
+                "td",
+                null,
+                t.settled
+                  ? ""
+                  : h(
+                      "a",
+                      { href: "#rozlicz/" + t.id },
+                      "Rozlicz",
+                      h("span", { class: "vh" }, " przelew z " + desc),
+                    ),
+              ),
+            );
+            tbody.appendChild(tr);
+          });
+          append(
+            body,
+            h(
+              "div",
+              { class: "table-wrap" },
+              h(
+                "table",
+                null,
+                h("caption", { class: "vh" }, "Rejestr przelewów, od najnowszego"),
+                h(
+                  "thead",
+                  null,
+                  h(
+                    "tr",
+                    null,
+                    h("th", { scope: "col" }, "Data"),
+                    h("th", { scope: "col", class: "num" }, "Kwota"),
+                    h("th", { scope: "col" }, "Nadawca"),
+                    h("th", { scope: "col" }, "Tytuł"),
+                    h("th", { scope: "col" }, "Status"),
+                    h("th", { scope: "col" }, h("span", { class: "vh" }, "Działania")),
+                  ),
+                ),
+                tbody,
+              ),
+            ),
+          );
+          append(
+            body,
+            h(
+              "nav",
+              { "aria-label": "Strony rejestru" },
+              h("p", null, "Przelewów: " + rows.length),
+            ),
+          );
+        }
+
+        // ---- Add form ----
+        var FIELDS = [
+          { key: "date", input: "f-date", error: "e-date", hint: null },
+          { key: "amount", input: "f-amount", error: "e-amount", hint: null },
+          { key: "sender", input: "f-sender", error: "e-sender", hint: "h-sender" },
+          { key: "title", input: "f-title", error: "e-title", hint: "h-title" },
+        ];
+        function setFieldError(f, msg) {
+          var input = $(f.input),
+            err = $(f.error);
+          err.textContent = msg || "";
+          err.hidden = !msg;
+          if (msg) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+          var ids = [f.hint, msg ? f.error : null].filter(Boolean).join(" ");
+          if (ids) input.setAttribute("aria-describedby", ids);
+          else input.removeAttribute("aria-describedby");
+        }
+        function setAddFormError(msg) {
+          var box = $("add-form-error");
+          box.textContent = msg || "";
+          box.hidden = !msg;
+        }
+        function resetAddForm() {
+          $("add-form").reset();
+          FIELDS.forEach(function (f) {
+            setFieldError(f, "");
+          });
+          setAddFormError("");
+          setAddPending(false);
+        }
+        function setAddPending(on, intent) {
+          var save = $("btn-save"),
+            settle = $("btn-save-settle");
+          save.disabled = on;
+          settle.disabled = on;
+          save.textContent = on && intent === "save" ? "Zapisywanie…" : "Zapisz przelew";
+          settle.textContent = on && intent === "settle" ? "Zapisywanie…" : "Zapisz i rozlicz";
+          $("add-form").setAttribute("aria-busy", on ? "true" : "false");
+        }
+        function validateTransfer(v) {
+          var e = {};
+          if (!v.date) e.date = "Podaj datę przelewu.";
+          else if (!validDate(v.date)) e.date = "Podaj prawidłową datę.";
+          else if (v.date > TODAY) e.date = "Data przelewu nie może być późniejsza niż dzisiaj.";
+          var a = parseAmount(v.amount);
+          if (a.error) e.amount = AMOUNT_MSG[a.error];
+          var s = v.sender.trim();
+          if (!s) e.sender = "Podaj nadawcę przelewu.";
+          else if (hasControl(v.sender)) e.sender = "Nadawca zawiera niedozwolone znaki.";
+          else if (codePoints(s) > 140) e.sender = "Nadawca może mieć najwyżej 140 znaków.";
+          var t = v.title.trim();
+          if (!t) e.title = "Podaj tytuł przelewu.";
+          else if (hasControl(v.title)) e.title = "Tytuł zawiera niedozwolone znaki.";
+          else if (codePoints(t) > 140) e.title = "Tytuł może mieć najwyżej 140 znaków.";
+          return { errors: e, amount: a.value, sender: s, title: t };
+        }
+        var lastIntent = "save";
+        $("btn-save").addEventListener("click", function () {
+          lastIntent = "save";
+        });
+        $("btn-save-settle").addEventListener("click", function () {
+          lastIntent = "settle";
+        });
+        $("add-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var intent = (ev.submitter && ev.submitter.value) || lastIntent;
+          var values = {
+            date: $("f-date").value,
+            amount: $("f-amount").value,
+            sender: $("f-sender").value,
+            title: $("f-title").value,
+          };
+          var res = validateTransfer(values);
+          setAddFormError("");
+          var firstBad = null;
+          FIELDS.forEach(function (f) {
+            setFieldError(f, res.errors[f.key]);
+            if (res.errors[f.key] && !firstBad) firstBad = $(f.input);
+          });
+          if (firstBad) {
+            announce("Formularz zawiera błędy. Popraw zaznaczone pola.");
+            firstBad.focus();
+            return;
+          }
+          setAddPending(true, intent);
+          setTimeout(function () {
+            setAddPending(false);
+            if (state.failTransfer) {
+              setAddFormError(
+                "Nie udało się zapisać przelewu. Sprawdź w rejestrze, czy się nie zapisał, zanim spróbujesz ponownie.",
+              );
+              $("add-form-error").focus();
+              return;
+            }
+            var id = "t" + state.nextTransfer++;
+            state.transfers.push({
+              id: id,
+              seq: state.nextTransfer,
+              date: values.date,
+              amount: res.amount,
+              sender: res.sender,
+              title: res.title,
+              settled: false,
+            });
+            resetAddForm();
+            if (intent === "settle") {
+              state.flash = { type: "savedForSettle", id: id };
+              go("rozlicz/" + id);
+            } else {
+              state.flash = { type: "saved", id: id };
+              go("przelewy");
+            }
+          }, 400);
+        });
+
+        // ---- Settle screen ----
+        function newDraft(t, fromAdd) {
+          return {
+            transferId: t.id,
+            fromAdd: fromAdd,
+            members: [],
+            rowErrors: {},
+            formError: "",
+            pickerError: "",
+            pending: false,
+          };
+        }
+        function draftMember(d, memberId) {
+          return d.members.filter(function (x) {
+            return x.memberId === memberId;
+          })[0];
+        }
+        function rowAmount(row) {
+          var p = parseAmount(row.raw);
+          return p.error ? null : p.value;
+        }
+        function allocatedTotal(d) {
+          var sum = 0;
+          d.members.forEach(function (dm) {
+            dm.rows.forEach(function (r) {
+              var a = rowAmount(r);
+              if (a) sum += a;
+            });
+          });
+          return sum;
+        }
+        function newRow(year, amount) {
+          return {
+            id: "r" + state.nextRow++,
+            year: year,
+            raw: amount > 0 ? fmtAmountInput(amount) : "",
+          };
+        }
+        function proposeYear(m, dm) {
+          // P04: oldest unpaid year, then the next one (R04, R05)
+          if (!dm.rows.length) return oldestUnpaid(m);
+          var maxY = Math.max.apply(
+            null,
+            dm.rows.map(function (r) {
+              return r.year;
+            }),
+          );
+          return Math.min(maxY + 1, MAX_YEAR);
+        }
+        function remaining(d) {
+          return transfer(d.transferId).amount - allocatedTotal(d);
+        }
+
+        // P10: an amount above what is still due for its year keeps that year at its due amount
+        // and moves the excess to the following years, oldest first.
+        function spill(dm, row) {
+          var m = member(dm.memberId),
+            amt = rowAmount(row);
+          if (!amt) return [];
+          var due = dueFor(m, row.year),
+            moved = [];
+          if (amt <= due) return moved;
+          var carry = amt - due;
+          row.raw = fmtAmountInput(due);
+          var y = row.year + 1;
+          while (carry > 0 && y <= MAX_YEAR) {
+            var target = dm.rows.filter(function (r) {
+              return r.year === y && r !== row;
+            })[0];
+            var d = dueFor(m, y);
+            var have = target ? rowAmount(target) || 0 : 0;
+            var room = d - have;
+            if (room > 0) {
+              var add = Math.min(room, carry);
+              if (!target) {
+                target = newRow(y, 0);
+                dm.rows.push(target);
+              }
+              target.raw = fmtAmountInput(have + add);
+              delete state.draft.rowErrors[target.id];
+              carry -= add;
+              moved.push({ year: y, amount: add });
+            }
+            y++;
+          }
+          if (carry > 0) row.raw = fmtAmountInput(due + carry);
+          dm.rows.sort(function (a, b) {
+            return a.year - b.year;
+          });
+          return moved;
+        }
+        function spillMessage(year, moved) {
+          if (!moved.length) return "";
+          return (
+            "Kwota przekraczała składkę należną za rok " +
+            year +
+            ", więc nadwyżkę przeniesiono na kolejne lata: " +
+            moved
+              .map(function (x) {
+                return x.year + " – " + fmtMoney(x.amount);
+              })
+              .join(", ") +
+            "."
+          );
+        }
+
+        function renderSettle(id, inPlace) {
+          var t = transfer(id);
+          var body = $("settle-body");
+          var activeId = inPlace && document.activeElement ? document.activeElement.id : null;
+          clear(body);
+
+          if (t.settled) {
+            append(body, h("p", null, "Ten przelew jest już rozliczony."));
+            append(body, h("p", null, h("a", { href: "#przelewy" }, "Wróć do rejestru")));
+            return;
+          }
+          if (!state.draft || state.draft.transferId !== id) {
+            var fromAdd = !!(
+              state.flash &&
+              state.flash.type === "savedForSettle" &&
+              state.flash.id === id
+            );
+            state.draft = newDraft(t, fromAdd);
+          }
+          if (state.flash && state.flash.type === "savedForSettle") state.flash = null;
+          var d = state.draft;
+
+          if (d.fromAdd)
+            append(
+              body,
+              h(
+                "div",
+                { class: "notice", role: "status" },
+                "Przelew został zapisany jako nierozliczony. Rozlicz go teraz albo wróć do niego później.",
+              ),
+            );
+
+          // P01: Transfer context for matching by title and Sender.
+          append(body, h("h2", { id: "h-transfer" }, "Przelew"));
+          append(
+            body,
+            h(
+              "dl",
+              { class: "summary", "aria-labelledby": "h-transfer" },
+              h("dt", null, "Data"),
+              h("dd", null, fmtDate(t.date)),
+              h("dt", null, "Kwota"),
+              h("dd", { id: "settle-amount" }, fmtMoney(t.amount)),
+              h("dt", null, "Nadawca"),
+              h("dd", null, t.sender),
+              h("dt", null, "Tytuł"),
+              h("dd", null, t.title),
+            ),
+          );
+
+          var form = h("form", {
+            id: "settle-form",
+            novalidate: true,
+            "aria-labelledby": "h-alloc",
+          });
+          form.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            saveSettlement();
+          });
+          append(form, h("h2", { id: "h-alloc" }, "Przypisania"));
+          if (d.formError)
+            append(
+              form,
+              h(
+                "div",
+                { class: "error-box", role: "alert", id: "settle-error", tabindex: "-1" },
+                d.formError,
+              ),
+            );
+
+          if (!d.members.length)
+            append(form, h("p", { id: "no-members" }, "Nie wybrano jeszcze żadnego członka."));
+
+          d.members.forEach(function (dm) {
+            form.appendChild(buildMemberFieldset(d, dm));
+          });
+
+          // P03: one dropdown of all Members, no search (D17).
+          var sel = h(
+            "select",
+            {
+              id: "add-member-select",
+              "aria-invalid": d.pickerError ? "true" : null,
+              "aria-describedby": d.pickerError ? "picker-err" : null,
+            },
+            h("option", { value: "" }, "Wybierz członka…"),
+          );
+          sortedMembers().forEach(function (m) {
+            var already = !!draftMember(d, m.id);
+            sel.appendChild(
+              h(
+                "option",
+                { value: m.id, disabled: already },
+                m.last + " " + m.first + " (" + m.no + ")" + (already ? " – już dodany" : ""),
+              ),
+            );
+          });
+          append(
+            form,
+            h(
+              "div",
+              { class: "picker" },
+              h("label", { for: "add-member-select" }, "Członek"),
+              sel,
+              h(
+                "button",
+                {
+                  type: "button",
+                  id: "add-member-btn",
+                  onclick: function () {
+                    if (!sel.value) {
+                      d.pickerError = "Wybierz członka z listy.";
+                      rerenderSettle("add-member-select");
+                      return;
+                    }
+                    var m = member(sel.value);
+                    var y = oldestUnpaid(m);
+                    var amt = Math.max(0, Math.min(remaining(d), dueFor(m, y)));
+                    d.members.push({ memberId: m.id, rows: [newRow(y, amt)] });
+                    d.pickerError = "";
+                    d.formError = "";
+                    announce(
+                      "Dodano: " +
+                        memberName(m) +
+                        ". Proponowany rok " +
+                        y +
+                        ": " +
+                        fmtMoney(amt) +
+                        ". " +
+                        totalsText(d),
+                    );
+                    rerenderSettle("add-member-select");
+                  },
+                },
+                "Dodaj członka",
+              ),
+              d.pickerError
+                ? h("p", { class: "field-error", id: "picker-err" }, d.pickerError)
+                : null,
+              h("p", { class: "hint" }, "Lista wszystkich członków, według nazwiska."),
+            ),
+          );
+
+          append(form, h("p", { class: "totals", id: "settle-totals" }, totalsText(d)));
+          append(
+            form,
+            h(
+              "div",
+              { class: "actions-row" },
+              h(
+                "button",
+                {
+                  type: "submit",
+                  class: "btn-primary",
+                  id: "save-settlement",
+                  disabled: d.pending,
+                },
+                d.pending ? "Zapisywanie…" : "Zapisz rozliczenie",
+              ),
+              h(
+                "a",
+                {
+                  href: "#przelewy",
+                  id: "settle-later",
+                  onclick: function () {
+                    if (d.fromAdd) state.flash = { type: "saved", id: d.transferId };
+                  },
+                },
+                "Rozlicz później",
+              ),
+            ),
+          );
+          body.appendChild(form);
+
+          if (activeId && $(activeId)) $(activeId).focus({ preventScroll: true });
+        }
+        function rowNote(m, row) {
+          // P06, R06
+          var a = rowAmount(row),
+            due = dueFor(m, row.year);
+          if (a && a < due)
+            return (
+              "Rok " + row.year + " pozostanie nieopłacony: brakuje " + fmtMoney(due - a) + "."
+            );
+          if (a && a === due) return "Rok " + row.year + " zostanie opłacony.";
+          return "";
+        }
+        // An edit makes the last save attempt's form-level error stale: drop it from state and screen.
+        function clearFormError(d) {
+          d.formError = "";
+          var box = $("settle-error");
+          if (box) box.parentNode.removeChild(box);
+        }
+        function fillRowMsgs(box, input, row, note, err) {
+          clear(box);
+          if (note) box.appendChild(h("p", { class: "hint", id: row.id + "-note" }, note));
+          if (err) box.appendChild(h("p", { class: "field-error", id: row.id + "-err" }, err));
+          var ids = [note ? row.id + "-note" : null, err ? row.id + "-err" : null]
+            .filter(Boolean)
+            .join(" ");
+          if (ids) input.setAttribute("aria-describedby", ids);
+          else input.removeAttribute("aria-describedby");
+          if (err) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+        }
+        // Replace one Member's block only, after the browser has moved focus, so a click
+        // elsewhere on the form is never swallowed by a rebuild.
+        function replaceFieldsetLater(dm) {
+          setTimeout(function () {
+            var d = state.draft;
+            if (!d) return;
+            var old = document.querySelector('fieldset[data-member="' + dm.memberId + '"]');
+            if (!old) return;
+            var activeId = old.contains(document.activeElement) ? document.activeElement.id : null;
+            old.parentNode.replaceChild(buildMemberFieldset(d, dm), old);
+            if (activeId && $(activeId)) $(activeId).focus({ preventScroll: true });
+            updateTotals();
+          }, 0);
+        }
+        function buildMemberFieldset(d, dm) {
+          var m = member(dm.memberId);
+          var fs = h(
+            "fieldset",
+            { class: "member", "data-member": m.id },
+            h("legend", null, memberName(m) + " (" + m.no + ")"),
+            h(
+              "p",
+              { class: "hint" },
+              "Składka opłacona do: " +
+                paidThroughText(m) +
+                ". Najstarszy nieopłacony rok: " +
+                oldestUnpaid(m) +
+                ".",
+            ),
+          ); // P13
+          dm.rows.forEach(function (row, ri) {
+            var yearSel = h("select", { id: row.id + "-year" });
+            for (var y = oldestUnpaid(m); y <= MAX_YEAR; y++) {
+              var opt = h(
+                "option",
+                { value: String(y) },
+                y + " (należne " + fmtMoney(dueFor(m, y)) + ")",
+              );
+              if (y === row.year) opt.selected = true;
+              yearSel.appendChild(opt);
+            }
+            var amountIn = h("input", {
+              id: row.id + "-amount",
+              type: "text",
+              inputmode: "decimal",
+              autocomplete: "off",
+              value: row.raw,
+            });
+            var msgs = h("div", { class: "row-msgs" });
+            fillRowMsgs(msgs, amountIn, row, rowNote(m, row), d.rowErrors[row.id]);
+
+            yearSel.addEventListener("change", function () {
+              row.year = +yearSel.value;
+              delete d.rowErrors[row.id];
+              clearFormError(d);
+              var moved = spill(dm, row);
+              announce(moved.length ? spillMessage(row.year, moved) : totalsText(d));
+              replaceFieldsetLater(dm);
+            });
+            amountIn.addEventListener("input", function () {
+              row.raw = amountIn.value;
+              updateTotals();
+            });
+            amountIn.addEventListener("change", function () {
+              row.raw = amountIn.value;
+              delete d.rowErrors[row.id];
+              clearFormError(d);
+              var moved = spill(dm, row);
+              if (moved.length) {
+                announce(spillMessage(row.year, moved));
+                replaceFieldsetLater(dm);
+              } else {
+                fillRowMsgs(msgs, amountIn, row, rowNote(m, row), "");
+                updateTotals();
+                announce(totalsText(d));
+              }
+            });
+            var who = memberName(m) + ", pozycja " + (ri + 1);
+            fs.appendChild(
+              h(
+                "div",
+                { class: "alloc-row", "data-row": row.id },
+                h(
+                  "div",
+                  null,
+                  h(
+                    "label",
+                    { for: row.id + "-year" },
+                    "Rok składkowy",
+                    h("span", { class: "vh" }, " – " + who),
+                  ),
+                  yearSel,
+                ),
+                h(
+                  "div",
+                  null,
+                  h(
+                    "label",
+                    { for: row.id + "-amount" },
+                    "Kwota (zł)",
+                    h("span", { class: "vh" }, " – " + who),
+                  ),
+                  amountIn,
+                ),
+                h(
+                  "div",
+                  null,
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      class: "btn-link",
+                      id: row.id + "-remove",
+                      onclick: function () {
+                        dm.rows = dm.rows.filter(function (r) {
+                          return r !== row;
+                        });
+                        delete d.rowErrors[row.id];
+                        if (!dm.rows.length)
+                          d.members = d.members.filter(function (x) {
+                            return x !== dm;
+                          });
+                        d.formError = "";
+                        announce(
+                          "Usunięto rok " +
+                            row.year +
+                            " dla: " +
+                            memberName(m) +
+                            ". " +
+                            totalsText(d),
+                        );
+                        rerenderSettle("add-member-select");
+                      },
+                    },
+                    "Usuń rok " + row.year,
+                    h("span", { class: "vh" }, " – " + memberName(m)),
+                  ),
+                ),
+                msgs,
+              ),
+            );
+          });
+          fs.appendChild(
+            h(
+              "div",
+              { class: "actions-row" },
+              h(
+                "button",
+                {
+                  type: "button",
+                  id: m.id + "-next-year",
+                  onclick: function () {
+                    var y = proposeYear(m, dm);
+                    var amt = Math.max(0, Math.min(remaining(d), dueFor(m, y)));
+                    var row = newRow(y, amt);
+                    dm.rows.push(row);
+                    dm.rows.sort(function (a, b) {
+                      return a.year - b.year;
+                    });
+                    d.formError = "";
+                    announce("Dodano rok " + y + " dla: " + memberName(m) + ". " + totalsText(d));
+                    rerenderSettle(row.id + "-amount");
+                  },
+                },
+                "Dodaj kolejny rok",
+                h("span", { class: "vh" }, " dla: " + memberName(m)),
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "btn-link",
+                  id: m.id + "-remove",
+                  onclick: function () {
+                    d.members = d.members.filter(function (x) {
+                      return x !== dm;
+                    });
+                    d.formError = "";
+                    announce("Usunięto członka: " + memberName(m) + ". " + totalsText(d));
+                    rerenderSettle("add-member-select");
+                  },
+                },
+                "Usuń członka",
+                h("span", { class: "vh" }, " " + memberName(m)),
+              ),
+            ),
+          );
+          return fs;
+        }
+        function rerenderSettle(focusId) {
+          if (!state.draft) return;
+          renderSettle(state.draft.transferId, true);
+          var target = focusId && $(focusId);
+          if (target) target.focus();
+        }
+        function totalsText(d) {
+          var amount = transfer(d.transferId).amount,
+            alloc = allocatedTotal(d),
+            rest = amount - alloc;
+          var base = "Przypisano " + fmtMoney(alloc) + " z " + fmtMoney(amount) + ". ";
+          if (rest > 0) return base + "Pozostało do przypisania: " + fmtMoney(rest) + ".";
+          if (rest < 0) return base + "Przypisano o " + fmtMoney(-rest) + " za dużo.";
+          return base + "Przypisano całą kwotę.";
+        }
+        function updateTotals() {
+          var el = $("settle-totals");
+          if (el && state.draft) el.textContent = totalsText(state.draft);
+        }
+
+        function saveSettlement() {
+          var d = state.draft;
+          if (!d || d.pending) return;
+          var t = transfer(d.transferId);
+          d.rowErrors = {};
+          d.formError = "";
+          d.pickerError = "";
+          // Settle any typed excess first (P10), as on a change event.
+          d.members.forEach(function (dm) {
+            dm.rows.slice().forEach(function (r) {
+              spill(dm, r);
+            });
+          });
+          var firstErr = null;
+          d.members.forEach(function (dm) {
+            var m = member(dm.memberId),
+              seen = {};
+            dm.rows.forEach(function (r) {
+              var p = parseAmount(r.raw),
+                msg = "";
+              if (seen[r.year])
+                msg = "Rok " + r.year + " jest już przypisany temu członkowi."; // P07
+              else if (p.error)
+                msg = p.error === "missing" ? "Podaj kwotę większą od zera." : AMOUNT_MSG[p.error];
+              else if (p.value > dueFor(m, r.year))
+                msg =
+                  "Kwota przekracza składkę należną za rok " +
+                  r.year +
+                  " (" +
+                  fmtMoney(dueFor(m, r.year)) +
+                  ").";
+              seen[r.year] = true;
+              if (msg) {
+                d.rowErrors[r.id] = msg;
+                if (!firstErr) firstErr = r.id + "-amount";
+              }
+            });
+          });
+          if (!d.members.length) d.formError = "Dodaj co najmniej jednego członka.";
+          else if (!firstErr) {
+            var rest = t.amount - allocatedTotal(d);
+            if (rest > 0)
+              d.formError =
+                "Przypisz całą kwotę przelewu. Pozostało do przypisania: " + fmtMoney(rest) + "."; // R03
+            else if (rest < 0)
+              d.formError = "Przypisania przekraczają kwotę przelewu o " + fmtMoney(-rest) + ".";
+          }
+          if (d.formError || firstErr) {
+            rerenderSettle(firstErr || "settle-error");
+            if (firstErr) announce("Rozliczenie zawiera błędy. Popraw zaznaczone pola.");
+            return;
+          }
+          d.pending = true;
+          rerenderSettle("save-settlement");
+          setTimeout(function () {
+            d.pending = false;
+            if (state.failSettlement) {
+              // P08, D16, R08: nothing saved, the Transfer stays unsettled
+              d.formError =
+                "Nie udało się zapisać rozliczenia. Nic nie zostało zapisane, a przelew pozostaje nierozliczony. Spróbuj ponownie albo rozlicz go później.";
+              rerenderSettle("settle-error");
+              return;
+            }
+            // R08: all Allocations together.
+            d.members.forEach(function (dm) {
+              var m = member(dm.memberId);
+              dm.rows.forEach(function (r) {
+                var key = String(r.year);
+                m.partial[key] = (m.partial[key] || 0) + rowAmount(r);
+              });
+              while (paidFor(m, m.paidThrough + 1) >= RATE) {
+                // R06: only a full year moves the date
+                m.paidThrough++;
+                delete m.partial[String(m.paidThrough)];
+              }
+            });
+            t.settled = true;
+            state.flash = { type: "settled", id: t.id };
+            state.draft = null;
+            go("przelewy");
+          }, 400);
+        }
+
+        // ---- Member panel placeholder (outside the prototype) ----
+        function renderMember(redirected) {
+          var body = $("member-body");
+          clear(body);
+          if (redirected)
+            append(
+              body,
+              h(
+                "div",
+                { class: "notice", role: "status" },
+                "Strona panelu zarządu jest dostępna tylko dla zarządu. Przekierowano do Twojego panelu.",
+              ),
+            );
+          append(
+            body,
+            h(
+              "div",
+              { class: "boundary" },
+              h(
+                "p",
+                null,
+                h("strong", null, "Poza tym prototypem: "),
+                "panel członka (karta, dane, historia przelewów).",
+              ),
+              state.role === "operator"
+                ? h("p", null, h("a", { href: "#panel" }, "Wróć do panelu zarządu"))
+                : h(
+                    "p",
+                    null,
+                    "Aby wrócić do panelu zarządu, w sekcji „Stan testowy” wybierz zalogowanie jako zarząd.",
+                  ),
+            ),
+          );
+        }
+
+        // ---- Test-state controls ----
+        $("t-fail-transfer").addEventListener("change", function (e) {
+          state.failTransfer = e.target.checked;
+          announce(
+            state.failTransfer
+              ? "Zapis przelewu będzie odrzucany."
+              : "Zapis przelewu działa normalnie.",
+          );
+        });
+        $("t-fail-settle").addEventListener("change", function (e) {
+          state.failSettlement = e.target.checked;
+          announce(
+            state.failSettlement
+              ? "Zapis rozliczenia będzie odrzucany."
+              : "Zapis rozliczenia działa normalnie.",
+          );
+        });
+        ["t-role-operator", "t-role-member"].forEach(function (id) {
+          $(id).addEventListener("change", function (e) {
+            state.role = e.target.value;
+            announce(
+              state.role === "operator" ? "Zalogowano jako zarząd." : "Zalogowano jako członek.",
+            );
+            render(true);
+          });
+        });
+        $("t-empty").addEventListener("click", function () {
+          state.transfers = [];
+          state.draft = null;
+          state.flash = null;
+          announce("Rejestr jest pusty.");
+          go("przelewy");
+        });
+        $("t-reset").addEventListener("click", function () {
+          state = freshState();
+          resetAddForm();
+          $("t-fail-transfer").checked = false;
+          $("t-fail-settle").checked = false;
+          $("t-role-operator").checked = true;
+          go("panel");
+          announce("Symulacja została zresetowana.");
+        });
+        $("skip-link").addEventListener("click", function (e) {
+          e.preventDefault();
+          var h1 = document.querySelector("section[data-screen]:not([hidden]) h1");
+          (h1 || $("main")).focus();
+        });
+
+        window.addEventListener("hashchange", function () {
+          render(true);
+        });
+        render(false);
+      })();
+    </script>
+  </body>
+</html>

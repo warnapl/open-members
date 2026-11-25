@@ -1,0 +1,86 @@
+{
+  "format": "discovery-prototype-v1",
+  "skill": "om-mockup-prototype",
+  "slug": "f3-csv-import",
+  "revision": 1,
+  "revisionPath": ".ai/prototypes/discovery/f3-csv-import/revision-001",
+  "previousRevision": null,
+  "brief": ".ai/specs/product-brief.md",
+  "flow": "F3. An Operator imports a bank CSV export (outline)",
+  "panelReport": null,
+  "verification": "passed",
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "19f31ea2298291327c34a67317be00e72d129035396b7af94af957848aedaff9"
+    },
+    {
+      "path": "README.md",
+      "sha256": "833ba163011125cf5fc509a0b454deb697746fd694bb270533f7dcd23368732d"
+    },
+    {
+      "path": "evidence/01-rejestr.png",
+      "sha256": "b8a35a4171ed228af64b1202af26f97c0693ae9d9d47432776c0d914daad3e79"
+    },
+    {
+      "path": "evidence/02-brak-pliku.png",
+      "sha256": "4b785879c8ed72e7f869abf77be87441f62fee4460ba958795a869a7d8f701d3"
+    },
+    {
+      "path": "evidence/03-plik-nie-csv.png",
+      "sha256": "8e5d0290fe209c3cb5be03d2a9c3a949b8278e996c87e12c6122785b0a73f4fa"
+    },
+    {
+      "path": "evidence/04-podglad.png",
+      "sha256": "6af7aaf0a512f9cfa7feeaf83478e9dbbd8fab12a0a967a735d2b72b398575b0"
+    },
+    {
+      "path": "evidence/05-nic-nie-zaznaczono.png",
+      "sha256": "9d002f1bf7ebfaef25b9e09ac66e8e26c30825d215c0f43c941d9b574eebed48"
+    },
+    {
+      "path": "evidence/06-zaznaczone.png",
+      "sha256": "802fab3eb158da155a1eece3b3a19e220952f9287ddee04120a7a00870ad6393"
+    },
+    {
+      "path": "evidence/07-import-odrzucony.png",
+      "sha256": "12c2323ab33dd551ccea3deedd8a320304aada0ccbf4d872df418cd8dedd48f0"
+    },
+    {
+      "path": "evidence/08-rejestr-po-imporcie.png",
+      "sha256": "abb565e1a439c875af2affac4796aebce3915d728bbc0697dc808f404d812ea4"
+    },
+    {
+      "path": "evidence/09-ponowny-import-oznaczenia.png",
+      "sha256": "c3e13998b2baaaf7cf6a95161b634444fb58956477b623ba47c7365e7566fcea"
+    },
+    {
+      "path": "evidence/10-nieznany-adres.png",
+      "sha256": "4f64b6aa4aa32ad26b2d56518adf9995954641997a6206caed1eb4968739d481"
+    },
+    {
+      "path": "evidence/11-poza-prototypem.png",
+      "sha256": "384baa5f66ffda7f472140e288a55b6c3553e7792775420a071c2b1844fd9158"
+    },
+    {
+      "path": "evidence/12-czlonek-przekierowany.png",
+      "sha256": "dca006552a9a8a7cf7ff7ae2748ec92a0b21609b76be41a8df7c99b70abbebcd"
+    },
+    {
+      "path": "evidence/13-pusty-rejestr-import.png",
+      "sha256": "c16ce3040432a2a1ba08c5b24afd414aad451c7cd89558f2282e0cadb32caf4c"
+    },
+    {
+      "path": "evidence/14-waski-rejestr.png",
+      "sha256": "6d040951a0a7aad3ca6dff8c6c8bca8f4c7baba2e51a7177db9df5558acdeb55"
+    },
+    {
+      "path": "evidence/15-waski-wybor-pliku.png",
+      "sha256": "0fc1e110096d689808955de949a54bbf86f417e4875b9a51fa6f0b4952e97be6"
+    },
+    {
+      "path": "evidence/16-waski-podglad.png",
+      "sha256": "49a5a2bfa21666e2de83a05bc3e6e3b804100b1825e87b955b321ce5a6cb950f"
+    }
+  ]
+}

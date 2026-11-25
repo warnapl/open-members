@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel zarządu – Open Members (prototyp)</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #111;
+        background: #fff;
+      }
+      a {
+        color: #111;
+      }
+      :focus-visible {
+        outline: 3px solid #000;
+        outline-offset: 2px;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 0;
+        background: #fff;
+        padding: 0.5rem;
+        z-index: 10;
+      }
+      .skip:focus {
+        left: 0.5rem;
+      }
+      .proto-banner {
+        background: #222;
+        color: #fff;
+        padding: 0.35rem 1rem;
+        font-size: 0.875rem;
+      }
+      header.app {
+        border-bottom: 1px solid #999;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header.app .org {
+        font-weight: 700;
+      }
+      header.app nav {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      header.app nav a[aria-current="page"] {
+        font-weight: 700;
+        text-decoration-thickness: 3px;
+      }
+      .who {
+        font-size: 0.875rem;
+        color: #333;
+      }
+      .layout {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      main:focus,
+      h1:focus {
+        outline: none;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0.25rem 0 1rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      section[hidden] {
+        display: none;
+      }
+      .notice {
+        border: 1px solid #555;
+        border-left: 6px solid #555;
+        background: #f2f2f2;
+        padding: 0.6rem 0.8rem;
+        margin: 0 0 1rem;
+      }
+      .boundary {
+        border: 1px dashed #666;
+        padding: 0.6rem 0.8rem;
+        background: #fafafa;
+      }
+      .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      button {
+        font: inherit;
+        padding: 0.5rem 1rem;
+        border: 2px solid #111;
+        background: #fff;
+        color: #111;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .table-wrap {
+        position: relative;
+        overflow-x: auto;
+        border: 1px solid #999;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 520px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid #ccc;
+        vertical-align: top;
+      }
+      th {
+        background: #eee;
+      }
+      td.nr {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .years p {
+        margin: 0;
+      }
+      .partial {
+        font-weight: 600;
+      }
+      nav.pager {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      nav.pager p {
+        margin: 0;
+      }
+      aside.test-panel {
+        margin: 2rem auto 1rem;
+        max-width: 980px;
+        border: 2px dashed #444;
+        padding: 0.75rem 1rem;
+        background: #f7f7f7;
+      }
+      aside.test-panel h2 {
+        margin-top: 0;
+      }
+      aside.test-panel label {
+        display: block;
+        margin: 0.3rem 0;
+      }
+      aside.test-panel fieldset {
+        border: 1px solid #999;
+        margin: 0.5rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main" id="skip-link">Przejdź do treści</a>
+    <div class="proto-banner">Prototyp do odkrywania. Dane symulowane.</div>
+    <header class="app">
+      <span class="org">Open Members · Klub Gumowej Kaczki</span>
+      <nav aria-label="Panel">
+        <a href="#moj-panel" data-nav="moj-panel">Mój panel</a>
+        <a href="#panel" data-nav="panel" id="nav-operator">Panel zarządu</a>
+      </nav>
+      <span class="who" id="who">Zalogowano: Halina Kwak (zarząd)</span>
+    </header>
+    <div id="live" class="vh" role="status" aria-live="polite"></div>
+
+    <div class="layout">
+      <main id="main" tabindex="-1">
+        <section data-screen="panel" aria-labelledby="h-panel">
+          <h1 id="h-panel" tabindex="-1">Panel zarządu</h1>
+          <ul>
+            <li><a href="#czlonkowie" id="members-link">Członkowie</a></li>
+          </ul>
+          <div class="boundary">
+            <p><strong>Poza tym prototypem</strong> (bez działania):</p>
+            <ul>
+              <li>Przelewy (przepływy F1–F4, pokazane w innych prototypach)</li>
+            </ul>
+          </div>
+        </section>
+
+        <section data-screen="czlonkowie" aria-labelledby="h-members" hidden>
+          <h1 id="h-members" tabindex="-1">Członkowie</h1>
+          <div id="members-body"></div>
+        </section>
+
+        <section data-screen="moj-panel" aria-labelledby="h-member" hidden>
+          <h1 id="h-member" tabindex="-1">Mój panel</h1>
+          <div id="member-body"></div>
+        </section>
+
+        <section data-screen="nie-znaleziono" aria-labelledby="h-404" hidden>
+          <h1 id="h-404" tabindex="-1">Nie znaleziono strony</h1>
+          <p>Ten adres nie istnieje w prototypie.</p>
+          <ul>
+            <li><a href="#panel">Przejdź do panelu zarządu</a></li>
+            <li><a href="#czlonkowie">Przejdź do listy członków</a></li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="test-panel" aria-labelledby="h-test">
+      <h2 id="h-test">Stan testowy</h2>
+      <p>Sterowanie symulacją. Nie jest częścią aplikacji.</p>
+      <fieldset>
+        <legend>Wielkość klubu</legend>
+        <label
+          ><input type="radio" name="t-size" value="small" id="t-size-small" checked /> Mały klub
+          (12 członków)</label
+        >
+        <label
+          ><input type="radio" name="t-size" value="large" id="t-size-large" /> Duży klub (240
+          członków)</label
+        >
+        <label
+          ><input type="radio" name="t-size" value="empty" id="t-size-empty" /> Brak członków (stan
+          pusty)</label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Zalogowany jako</legend>
+        <label
+          ><input type="radio" name="t-role" value="operator" id="t-role-operator" checked /> Halina
+          Kwak (zarząd)</label
+        >
+        <label
+          ><input type="radio" name="t-role" value="member" id="t-role-member" /> Ola Jankowska
+          (członek)</label
+        >
+      </fieldset>
+      <div class="actions-row">
+        <button type="button" id="t-reset">Resetuj symulację</button>
+      </div>
+    </aside>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ---- Simulation constants and fictitious fixtures (M04) ----
+        var RATE = 12000; // D01: 120,00 zł for every dues year
+        var PAGE_SIZE = 50; // M07: placeholder only; the real limit is set during implementation
+
+        // The 12 Members of the F1 prototype, with join years. `partial` is the amount
+        // allocated to the year after `paidThrough` (R06: that year is not paid).
+        var SMALL = [
+          { no: 1, first: "Ewa", last: "Kaczmarek", joined: 2019, paidThrough: 2025, partial: 0 },
+          { no: 2, first: "Kuba", last: "Nowak", joined: 2021, paidThrough: 2025, partial: 0 },
+          { no: 3, first: "Anna", last: "Wiśniewska", joined: 2018, paidThrough: 2026, partial: 0 },
+          { no: 4, first: "Piotr", last: "Zieliński", joined: 2020, paidThrough: 2024, partial: 0 },
+          {
+            no: 5,
+            first: "Marta",
+            last: "Lewandowska",
+            joined: 2021,
+            paidThrough: 2025,
+            partial: 6000,
+          },
+          { no: 6, first: "Tomasz", last: "Wójcik", joined: 2022, paidThrough: 2026, partial: 0 },
+          { no: 7, first: "Zofia", last: "Kamińska", joined: 2023, paidThrough: 2025, partial: 0 },
+          {
+            no: 8,
+            first: "Michał",
+            last: "Dąbrowski",
+            joined: 2017,
+            paidThrough: 2023,
+            partial: 0,
+          },
+          { no: 9, first: "Agnieszka", last: "Mazur", joined: 2024, paidThrough: 2025, partial: 0 },
+          {
+            no: 10,
+            first: "Krzysztof",
+            last: "Pawlak",
+            joined: 2026,
+            paidThrough: 2025,
+            partial: 0,
+          },
+          { no: 11, first: "Ola", last: "Jankowska", joined: 2020, paidThrough: 2026, partial: 0 },
+          {
+            no: 12,
+            first: "Bartek",
+            last: "Kowalczyk",
+            joined: 2025,
+            paidThrough: 2025,
+            partial: 0,
+          },
+        ];
+        // Deterministic fictitious names for the large club.
+        var FIRST = [
+          "Adam",
+          "Alicja",
+          "Bogdan",
+          "Celina",
+          "Damian",
+          "Dorota",
+          "Edward",
+          "Felicja",
+          "Grzegorz",
+          "Halina",
+          "Igor",
+          "Iwona",
+          "Jerzy",
+          "Karolina",
+          "Leszek",
+          "Lidia",
+          "Marek",
+          "Natalia",
+          "Oskar",
+          "Paulina",
+          "Robert",
+          "Sylwia",
+          "Wiktor",
+          "Zuzanna",
+        ];
+        var LAST = [
+          "Adamczyk",
+          "Baran",
+          "Chmielewski",
+          "Czarnecki",
+          "Duda",
+          "Głowacki",
+          "Jasiński",
+          "Kaczor",
+          "Kołodziej",
+          "Kurek",
+          "Lis",
+          "Majewski",
+          "Michalak",
+          "Nowicki",
+          "Olszewski",
+          "Pietrzak",
+          "Rutkowski",
+          "Sadowski",
+          "Sikora",
+          "Szulc",
+          "Urban",
+          "Walczak",
+          "Wróbel",
+          "Zając",
+        ];
+        function feminine(first, last) {
+          if (!/a$/.test(first) || first === "Kuba") return last;
+          return last.replace(/ski$/, "ska").replace(/cki$/, "cka");
+        }
+        function largeClub() {
+          var out = SMALL.slice();
+          for (var i = 0; i < 228; i++) {
+            var first = FIRST[(i * 7) % FIRST.length];
+            var last = feminine(first, LAST[(i * 5 + Math.floor(i / 24)) % LAST.length]);
+            var joined = 2014 + (i % 13); // 2014–2026
+            var pattern = i % 9;
+            var paidThrough =
+              pattern < 4 ? 2026 : pattern < 7 ? 2025 : pattern === 7 ? 2023 : joined - 1;
+            if (paidThrough < joined - 1) paidThrough = joined - 1;
+            var partial = i % 11 === 0 && paidThrough < 2026 ? (i % 2 ? 6000 : 9000) : 0;
+            out.push({
+              no: 13 + i,
+              first: first,
+              last: last,
+              joined: joined,
+              paidThrough: paidThrough,
+              partial: partial,
+            });
+          }
+          return out;
+        }
+        function membersFor(size) {
+          return size === "large" ? largeClub() : size === "empty" ? [] : SMALL.slice();
+        }
+
+        function freshState() {
+          return { size: "small", role: "operator" };
+        }
+        var state = freshState();
+
+        // ---- Helpers ----
+        function h(tag, props) {
+          var e = document.createElement(tag);
+          if (props)
+            Object.keys(props).forEach(function (k) {
+              var v = props[k];
+              if (v === null || v === undefined || v === false) return;
+              if (k === "class") e.className = v;
+              else e.setAttribute(k, v === true ? "" : String(v));
+            });
+          for (var i = 2; i < arguments.length; i++) append(e, arguments[i]);
+          return e;
+        }
+        function append(e, c) {
+          if (c === null || c === undefined || c === false) return;
+          if (Array.isArray(c)) {
+            c.forEach(function (x) {
+              append(e, x);
+            });
+            return;
+          }
+          e.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+        }
+        function $(id) {
+          return document.getElementById(id);
+        }
+        function clear(e) {
+          while (e.firstChild) e.removeChild(e.firstChild);
+        }
+        function fmtMoney(g) {
+          var zl = String(Math.floor(g / 100)),
+            gr = String(g % 100);
+          return zl + "," + (gr.length < 2 ? "0" + gr : gr) + " zł";
+        }
+        function memberNo(n) {
+          var s = String(n);
+          while (s.length < 4) s = "0" + s;
+          return "#" + s;
+        }
+        var liveTimer = null;
+        function announce(msg) {
+          var live = $("live");
+          live.textContent = "";
+          clearTimeout(liveTimer);
+          liveTimer = setTimeout(function () {
+            live.textContent = msg;
+          }, 60);
+        }
+
+        // M02: paid years are contiguous from the join year (R04 fills the oldest year first).
+        function paidText(m) {
+          if (m.paidThrough < m.joined) return "brak";
+          return m.paidThrough === m.joined ? String(m.joined) : m.joined + "–" + m.paidThrough;
+        }
+
+        // ---- Routing ----
+        var OPERATOR_ROUTES = ["panel", "czlonkowie"];
+        var TITLES = {
+          panel: "Panel zarządu",
+          czlonkowie: "Członkowie",
+          "moj-panel": "Mój panel",
+          "nie-znaleziono": "Nie znaleziono strony",
+        };
+        function parseRoute() {
+          var raw = location.hash.slice(1);
+          try {
+            raw = decodeURIComponent(raw);
+          } catch (e) {
+            return { name: "nie-znaleziono" };
+          }
+          if (!raw) return { name: "panel" };
+          if (raw === "panel" || raw === "moj-panel") return { name: raw };
+          if (raw === "czlonkowie") return { name: "czlonkowie", page: 1 };
+          var m = /^czlonkowie\/strona-(\d{1,4})$/.exec(raw);
+          if (m) return { name: "czlonkowie", page: parseInt(m[1], 10) };
+          return { name: "nie-znaleziono" };
+        }
+        function go(hash) {
+          if (location.hash === "#" + hash) render(true);
+          else location.hash = hash;
+        }
+        function render(focus) {
+          var r = parseRoute();
+          if (state.role === "member" && OPERATOR_ROUTES.indexOf(r.name) >= 0) {
+            history.replaceState(null, "", "#moj-panel");
+            r = { name: "moj-panel", redirected: true };
+          }
+          var sections = document.querySelectorAll("section[data-screen]");
+          for (var i = 0; i < sections.length; i++)
+            sections[i].hidden = sections[i].getAttribute("data-screen") !== r.name;
+          var titleExtra = "";
+          if (r.name === "czlonkowie") titleExtra = renderMembers(r.page);
+          else if (r.name === "moj-panel") renderMember(r.redirected);
+
+          var navTarget =
+            r.name === "moj-panel"
+              ? "moj-panel"
+              : OPERATOR_ROUTES.indexOf(r.name) >= 0
+                ? "panel"
+                : "";
+          var links = document.querySelectorAll("[data-nav]");
+          for (var j = 0; j < links.length; j++) {
+            if (links[j].getAttribute("data-nav") === navTarget)
+              links[j].setAttribute("aria-current", "page");
+            else links[j].removeAttribute("aria-current");
+          }
+          $("nav-operator").hidden = state.role !== "operator";
+          $("who").textContent =
+            state.role === "operator"
+              ? "Zalogowano: Halina Kwak (zarząd)"
+              : "Zalogowano: Ola Jankowska (członek)";
+          document.title = TITLES[r.name] + titleExtra + " – Open Members (prototyp)";
+          if (focus) {
+            var h1 = document.querySelector('section[data-screen="' + r.name + '"] h1');
+            if (h1) h1.focus();
+            window.scrollTo(0, 0);
+          }
+        }
+
+        // ---- Members list (F5, #22) ----
+        function renderMembers(requested) {
+          var body = $("members-body");
+          clear(body);
+          var all = membersFor(state.size).sort(function (a, b) {
+            // M01
+            return (
+              a.last.localeCompare(b.last, "pl") ||
+              a.first.localeCompare(b.first, "pl") ||
+              a.no - b.no
+            );
+          });
+          if (!all.length) {
+            append(body, h("p", { id: "members-empty" }, "W organizacji nie ma jeszcze członków."));
+            return "";
+          }
+          var pageCount = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+          var page = requested >= 1 ? Math.min(requested, pageCount) : 1; // M08: clamp like the Transfer register
+          if (page !== requested)
+            history.replaceState(
+              null,
+              "",
+              page === 1 ? "#czlonkowie" : "#czlonkowie/strona-" + page,
+            );
+          var rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+          var tbody = h("tbody");
+          rows.forEach(function (m) {
+            var partialYear = m.paidThrough + 1;
+            tbody.appendChild(
+              h(
+                "tr",
+                { "data-member": memberNo(m.no) },
+                h("td", { class: "nr" }, memberNo(m.no)),
+                h("td", null, m.last + " " + m.first),
+                h(
+                  "td",
+                  { class: "years" },
+                  h("p", null, "Opłacone: " + paidText(m)),
+                  m.partial
+                    ? h(
+                        "p",
+                        { class: "partial" },
+                        "Częściowo: " +
+                          partialYear +
+                          " (brakuje " +
+                          fmtMoney(RATE - m.partial) +
+                          ")",
+                      )
+                    : null,
+                ),
+              ),
+            ); // M05, R06
+          });
+          append(
+            body,
+            h(
+              "div",
+              { class: "table-wrap" },
+              h(
+                "table",
+                null,
+                h(
+                  "caption",
+                  { class: "vh" },
+                  "Członkowie organizacji, według nazwiska" +
+                    (pageCount > 1 ? ", strona " + page + " z " + pageCount : ""),
+                ),
+                h(
+                  "thead",
+                  null,
+                  h(
+                    "tr",
+                    null,
+                    h("th", { scope: "col" }, "Nr"),
+                    h("th", { scope: "col" }, "Nazwisko i imię"),
+                    h("th", { scope: "col" }, "Lata składkowe"),
+                  ),
+                ),
+                tbody,
+              ),
+            ),
+          );
+
+          var pager = h("nav", { class: "pager", "aria-label": "Strony listy członków" });
+          if (pageCount > 1) {
+            if (page > 1)
+              append(
+                pager,
+                h(
+                  "a",
+                  {
+                    href: page - 1 === 1 ? "#czlonkowie" : "#czlonkowie/strona-" + (page - 1),
+                    id: "prev-page",
+                  },
+                  "Poprzednia strona",
+                ),
+              );
+            append(pager, h("p", { id: "page-info" }, "Strona " + page + " z " + pageCount));
+            if (page < pageCount)
+              append(
+                pager,
+                h(
+                  "a",
+                  { href: "#czlonkowie/strona-" + (page + 1), id: "next-page" },
+                  "Następna strona",
+                ),
+              );
+          }
+          append(pager, h("p", { id: "members-total" }, "Członków: " + all.length));
+          append(body, pager);
+          if (pageCount > 1) announce("Strona " + page + " z " + pageCount + ".");
+          return pageCount > 1 ? ", strona " + page : "";
+        }
+
+        // ---- Member panel placeholder (outside the prototype) ----
+        function renderMember(redirected) {
+          var body = $("member-body");
+          clear(body);
+          if (redirected)
+            append(
+              body,
+              h(
+                "div",
+                { class: "notice", role: "status" },
+                "Strona panelu zarządu jest dostępna tylko dla zarządu. Przekierowano do Twojego panelu.",
+              ),
+            );
+          append(
+            body,
+            h(
+              "div",
+              { class: "boundary" },
+              h(
+                "p",
+                null,
+                h("strong", null, "Poza tym prototypem: "),
+                "panel członka (karta, dane, historia przelewów).",
+              ),
+              state.role === "operator"
+                ? h("p", null, h("a", { href: "#panel" }, "Wróć do panelu zarządu"))
+                : h(
+                    "p",
+                    null,
+                    "Aby wrócić do panelu zarządu, w sekcji „Stan testowy” wybierz zalogowanie jako zarząd.",
+                  ),
+            ),
+          );
+        }
+
+        // ---- Test-state controls ----
+        ["t-size-small", "t-size-large", "t-size-empty"].forEach(function (id) {
+          $(id).addEventListener("change", function (e) {
+            state.size = e.target.value;
+            announce(e.target.parentNode.textContent.trim() + ".");
+            if (parseRoute().name === "czlonkowie") go("czlonkowie");
+          });
+        });
+        ["t-role-operator", "t-role-member"].forEach(function (id) {
+          $(id).addEventListener("change", function (e) {
+            state.role = e.target.value;
+            announce(
+              state.role === "operator" ? "Zalogowano jako zarząd." : "Zalogowano jako członek.",
+            );
+            render(true);
+          });
+        });
+        $("t-reset").addEventListener("click", function () {
+          state = freshState();
+          $("t-size-small").checked = true;
+          $("t-role-operator").checked = true;
+          go("panel");
+          announce("Symulacja została zresetowana.");
+        });
+        $("skip-link").addEventListener("click", function (e) {
+          e.preventDefault();
+          var h1 = document.querySelector("section[data-screen]:not([hidden]) h1");
+          (h1 || $("main")).focus();
+        });
+
+        window.addEventListener("hashchange", function () {
+          render(true);
+        });
+        render(false);
+      })();
+    </script>
+  </body>
+</html>

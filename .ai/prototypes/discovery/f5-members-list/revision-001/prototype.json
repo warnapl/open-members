@@ -1,0 +1,54 @@
+{
+  "format": "discovery-prototype-v1",
+  "skill": "om-mockup-prototype",
+  "slug": "f5-members-list",
+  "revision": 1,
+  "revisionPath": ".ai/prototypes/discovery/f5-members-list/revision-001",
+  "previousRevision": null,
+  "brief": ".ai/specs/product-brief.md",
+  "flow": "F5. An Operator checks the members list (outline)",
+  "panelReport": null,
+  "verification": "passed",
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "7c02ad0d80809eac7ec8942b126e5fd3ac947feaac07b7adf0397389a514fa8c"
+    },
+    {
+      "path": "README.md",
+      "sha256": "7f76cdf9f3c84b52fe49fc19cad9ae73b268efcf095e9852dd3b8f8dcc098866"
+    },
+    {
+      "path": "evidence/01-panel-zarzadu.png",
+      "sha256": "7ad2673e9afeb7e87bb02fbc55ae9d21596e99da256d6b6f31b3914be41f3a11"
+    },
+    {
+      "path": "evidence/02-maly-klub.png",
+      "sha256": "bf2f6a6fa09b87c080af8ca53c1af5dbe8f5b348bb0c0a2fd9b5facfa2d33768"
+    },
+    {
+      "path": "evidence/03-duzy-klub-strona-1.png",
+      "sha256": "09be96e83e6bb32d2eeaed5f4abb455ecf5c3d1b7ef07c7a0e9e56d7dd7292d0"
+    },
+    {
+      "path": "evidence/04-duzy-klub-ostatnia-strona.png",
+      "sha256": "8665f1debea2e8904408f65869946bcedf8d424db6c5deffe4f544c2ef1f1d95"
+    },
+    {
+      "path": "evidence/05-nieznany-adres.png",
+      "sha256": "b31f2cfe73a4d153e3141a1a415177b2bd0baa349f17c73a7f58331e56fb26d8"
+    },
+    {
+      "path": "evidence/06-brak-czlonkow.png",
+      "sha256": "59ffed2418244fcef6e5375c5812add9558e03dc92e7c5feb91551080b11cd5e"
+    },
+    {
+      "path": "evidence/07-czlonek-przekierowany.png",
+      "sha256": "4926074cc392234a525a5d6987355b5364cb5e3686f28ef5a40c8ee2f72f3cff"
+    },
+    {
+      "path": "evidence/08-waska-lista.png",
+      "sha256": "f8f5681af89044f39d83f273b34a5aa0cc7343411355bd2cc99d7a44815a3a53"
+    }
+  ]
+}

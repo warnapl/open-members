@@ -22,3 +22,10 @@
 - Decision: the forced insert failure uses a `vi.mock` seam on the core's `settleTransfer` (the last Allocation gets Rate 0, breaking a CHECK), so production code carries no test hook.
 - Decision: `settlement.currency_mismatch` always shows above the buttons, also when the core reports it per row.
 - Problem: one integration run died in Testcontainers setup (connection terminated); the rerun passed.
+
+## 2026-11-26T20:16:36Z — checkpoint 3 (Steps 5.1..5.3)
+
+- Phase 5 closed; check, build and integration green.
+- Decision: the form's state lives in a pure module (`settle-form-state.ts`) tested without a DOM, because the repo has no DOM test library and adding one is a new dependency.
+- Decision: `NativeSelect` is hand-written with `Input`'s classes; shadcn's `native-select` needs `lucide-react`, a new dependency.
+- Decision: browser QA (M1–M6) runs once at the final gate; Phase 6 is docs only.

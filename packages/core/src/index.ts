@@ -29,3 +29,34 @@ export {
   type OrganizationId,
   type TransferId,
 } from "./ids.ts";
+export {
+  duesYearFromNumber,
+  duesYearOf,
+  lastAllocatableYear,
+  lastDayOfDuesYear,
+  type DuesYear,
+  type DuesYearError,
+} from "./dues-year.ts";
+export {
+  rateSchedule,
+  type RateSchedule,
+  type RateScheduleError,
+  type RateStep,
+} from "./rate-schedule.ts";
+export {
+  duesLedger,
+  spreadExcess,
+  type Allocation,
+  type DuesLedger,
+  type DuesLedgerError,
+  type MemberDues,
+  type SpreadRow,
+  type YearDues,
+} from "./dues-ledger.ts";
+export {
+  settleTransfer,
+  type ProposedAllocation,
+  type SettlementErrorCode,
+  type SettlementIssue,
+  type TransferSettled,
+} from "./settlement.ts";

@@ -24,9 +24,11 @@ Source doc: .ai/specs/product-brief.md
 
 ## Progress
 
+PR: #56
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Refresh the landing page
 
-- [ ] 1.1 Move technical details to a development guide
-- [ ] 1.2 Refresh the README and verify the documentation
+- [x] 1.1 Move technical details to a development guide — 42761f61fd379eaa487c19e4e114d97b55a31
+- [x] 1.2 Refresh the README and verify the documentation — 92e777d6f15d55b1b62c3219dd231de9e5ec3366

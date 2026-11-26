@@ -30,6 +30,12 @@ CREATE TABLE "dues_rates" (
 );
 
 -- CreateIndex
+CREATE UNIQUE INDEX "allocations_organization_id_id_key" ON "allocations"("organization_id", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "dues_rates_organization_id_id_key" ON "dues_rates"("organization_id", "id");
+
+-- CreateIndex
 CREATE INDEX "allocations_organization_id_member_id_dues_year_idx" ON "allocations"("organization_id", "member_id", "dues_year");
 
 -- CreateIndex
@@ -66,7 +72,7 @@ ALTER TABLE "dues_rates" ADD CONSTRAINT "dues_rates_valid_from_first_of_year" CH
 -- baseline Rate, 120 zł, in its own currency, from 1 January of the year it was created in
 -- Europe/Warsaw. Allocations start empty, so rate_minor needs no backfill.
 INSERT INTO "dues_rates" ("id", "organization_id", "valid_from", "amount_minor", "currency")
-SELECT gen_random_uuid(), "id", make_date(EXTRACT(YEAR FROM "created_at" AT TIME ZONE 'Europe/Warsaw')::int, 1, 1), 12000, "currency"
+SELECT uuidv7(), "id", make_date(EXTRACT(YEAR FROM "created_at" AT TIME ZONE 'Europe/Warsaw')::int, 1, 1), 12000, "currency"
 FROM "organizations";
 
 -- Every existing profile owes dues from the day it was created, in Europe/Warsaw.

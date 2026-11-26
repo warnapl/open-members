@@ -245,6 +245,20 @@ describe("dues start date constraint", () => {
   });
 });
 
+describe("organization keys (engineering standards, Data and migrations)", () => {
+  it("gives allocations and dues_rates a unique (organization_id, id)", async () => {
+    const indexes = await db.$queryRaw<{ indexname: string }[]>`
+      SELECT indexname FROM pg_indexes
+      WHERE tablename IN ('allocations', 'dues_rates') AND indexdef LIKE 'CREATE UNIQUE INDEX%(organization_id, id)'
+      ORDER BY indexname`;
+
+    expect(indexes.map((index) => index.indexname)).toEqual([
+      "allocations_organization_id_id_key",
+      "dues_rates_organization_id_id_key",
+    ]);
+  });
+});
+
 describe("allocation constraints (settle-transfer spec, #23)", () => {
   async function scene() {
     const org = await buildOrganization();
@@ -361,6 +375,12 @@ describe("rollback", () => {
       expect(rates.rows).toEqual([
         { valid_from: "2026-01-01", amount_minor: "12000", currency: "PLN" },
       ]);
+      // UUID v7, as every id the app creates (engineering standards).
+      const versions = await client.query(
+        "SELECT uuid_extract_version(id) AS version FROM dues_rates WHERE organization_id = $1",
+        [organizationId],
+      );
+      expect(versions.rows).toEqual([{ version: 7 }]);
       const starts = await client.query(
         `SELECT membership_number, to_char(dues_start_date, 'YYYY-MM-DD') AS start
          FROM member_profiles WHERE organization_id = $1 ORDER BY membership_number`,

@@ -27,8 +27,8 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 6     | 6.1            | Apply the approved standards amendments and the glossary term              | group:A | done   | ee03326 |
 | 6     | 6.2            | Archive the Delta into the settlement and transfers capabilities           | group:A | done   | 5a2b05f |
 | 6     | 4.1-ds-fix     | Keep the register's hidden link text inside its scroll box                 | inline  | done   | 82adcdb |
-| 5     | 5.1-review-fix | Keep the settle form reducer pure and clear errors only on edits           | inline  | done   | (next)  |
-| 3     | 3.1-review-fix | Give allocations and dues_rates the standard keys and UUID v7 backfill     | inline  | todo   | —       |
+| 5     | 5.1-review-fix | Keep the settle form reducer pure and clear errors only on edits           | inline  | done   | 0c461a0 |
+| 3     | 3.1-review-fix | Give allocations and dues_rates the standard keys and UUID v7 backfill     | inline  | done   | (next)  |
 | 4     | 4.5-review-fix | Report amount conversion errors together with the rule failures            | inline  | todo   | —       |
 
 ## Goal

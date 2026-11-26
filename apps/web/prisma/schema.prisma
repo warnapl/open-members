@@ -188,6 +188,8 @@ model Allocation {
   transfer       Transfer      @relation(fields: [organizationId, transferId], references: [organizationId, id], onDelete: Restrict)
   member         MemberProfile @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
 
+  // Engineering standards: every Organization-owned table has a unique (organization_id, id).
+  @@unique([organizationId, id])
   // P07: one Allocation per Member and year within a Transfer.
   @@unique([organizationId, transferId, memberId, duesYear])
   // The ledger's read: one Member's Allocations by year.
@@ -206,6 +208,7 @@ model DuesRate {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
+  @@unique([organizationId, id])
   @@unique([organizationId, validFrom])
   @@map("dues_rates")
 }

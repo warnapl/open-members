@@ -6,7 +6,7 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync, closeSync } from "node:fs";
-import { cp } from "node:fs/promises";
+import { cp, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -20,6 +20,9 @@ const DATABASE = "open_members_e2e";
 // The demo seed's Organization (prisma/demo-seed.ts).
 const ORGANIZATION_SLUG = "klub-gumowej-kaczki";
 const HEALTH_TIMEOUT_MS = 30_000;
+// The free port is released before the server binds it, so another process can take it
+// in between. The server then exits with EADDRINUSE and the setup tries a new port.
+const START_ATTEMPTS = 3;
 
 const webRoot = path.resolve(import.meta.dirname, "../..");
 const standaloneRoot = path.join(webRoot, ".next/standalone");
@@ -107,13 +110,15 @@ async function freePort(): Promise<number> {
   });
 }
 
-/** The standalone server, as the earlier specs' manual QA launched it. */
-async function startServer(port: number, databaseUrl: string): Promise<ChildProcess> {
-  // `next build` leaves the static assets outside the standalone tree.
+/** `next build` leaves the static assets outside the standalone tree. */
+async function copyStaticAssets(): Promise<void> {
   await cp(path.join(webRoot, ".next/static"), path.join(standaloneApp, ".next/static"), {
     recursive: true,
   });
+}
 
+/** The standalone server, as the earlier specs' manual QA launched it. */
+function startServer(port: number, databaseUrl: string): ChildProcess {
   mkdirSync(path.dirname(serverLog), { recursive: true });
   const log = openSync(serverLog, "w");
   try {
@@ -144,6 +149,8 @@ async function waitForHealth(baseUrl: string, server: ChildProcess): Promise<voi
   const deadline = Date.now() + HEALTH_TIMEOUT_MS;
   while (Date.now() < deadline) {
     if (server.exitCode !== null) {
+      const log = await readFile(serverLog, "utf8");
+      if (log.includes("EADDRINUSE")) throw new PortInUseError();
       throw new Error(`The server exited with code ${server.exitCode}. See ${serverLog}.`);
     }
     try {
@@ -157,6 +164,32 @@ async function waitForHealth(baseUrl: string, server: ChildProcess): Promise<voi
     await new Promise((wait) => setTimeout(wait, 250));
   }
   throw new Error(`The server was not healthy within 30 seconds. See ${serverLog}.`);
+}
+
+class PortInUseError extends Error {
+  constructor() {
+    super(`Another process took the server's port. See ${serverLog}.`);
+    this.name = "PortInUseError";
+  }
+}
+
+/** Starts the server on a free port until it is healthy, trying a new port if one is taken. */
+async function startHealthyServer(
+  databaseUrl: string,
+): Promise<{ server: ChildProcess; baseUrl: string }> {
+  await copyStaticAssets();
+  for (let attempt = 1; ; attempt++) {
+    const port = await freePort();
+    const baseUrl = `http://localhost:${port}`;
+    const server = startServer(port, databaseUrl);
+    try {
+      await waitForHealth(baseUrl, server);
+      return { server, baseUrl };
+    } catch (error) {
+      await stopServer(server);
+      if (!(error instanceof PortInUseError) || attempt === START_ATTEMPTS) throw error;
+    }
+  }
 }
 
 async function stopServer(server: ChildProcess): Promise<void> {
@@ -181,10 +214,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await prepareDatabase(databaseUrl, demoPassword);
     const otherMember = await otherMemberId(databaseUrl);
 
-    const port = await freePort();
-    const baseUrl = `http://localhost:${port}`;
-    server = await startServer(port, databaseUrl);
-    await waitForHealth(baseUrl, server);
+    const started = await startHealthyServer(databaseUrl);
+    server = started.server;
+    const { baseUrl } = started;
 
     // Read only by the test harness (fixtures.ts), never by the app. Workers inherit them.
     process.env[E2E_ENV.baseUrl] = baseUrl;

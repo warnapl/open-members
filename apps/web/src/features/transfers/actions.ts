@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { operatorAction, type ActionResult } from "@/server/action-wrappers";
-import { transferSavedHref } from "./routes";
+import { settleHref, transferSavedHref } from "./routes";
 import { insertTransfer } from "./save-transfer";
 import { createTransferInputSchema } from "./schemas";
 
@@ -19,5 +19,20 @@ export const createTransferAction = operatorAction(
     if (!inserted.ok) return inserted.result;
     // Outside the save's failure handling, so the redirect is never caught as a failed save.
     redirect(transferSavedHref(inserted.id));
+  },
+);
+
+/**
+ * „Zapisz i rozlicz”: saves the Transfer exactly as `createTransferAction` does, then opens
+ * its settle screen with the arrival notice (settle-transfer spec, section 4; P11). The
+ * Transfer stays saved whatever happens on the settle screen (D16).
+ */
+export const createTransferAndSettleAction = operatorAction(
+  "createTransferAndSettleAction",
+  createTransferInputSchema,
+  async (ctx, fields): Promise<ActionResult<never>> => {
+    const inserted = await insertTransfer(ctx, fields, "createTransferAndSettleAction");
+    if (!inserted.ok) return inserted.result;
+    redirect(settleHref(inserted.id, "new"));
   },
 );

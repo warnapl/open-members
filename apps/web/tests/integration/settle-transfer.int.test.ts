@@ -7,6 +7,7 @@ import * as core from "@open-members/core";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleTransferAction } from "@/features/settlement/actions";
+import { createTransferAndSettleAction } from "@/features/transfers/actions";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
 import { requireOperator } from "@/server/guards";
@@ -403,6 +404,33 @@ describe("refused Settlements save nothing and keep the version", () => {
 
     expect(result).toEqual({ result: { ok: false, error: "transfer.not_found" } });
     expect(await snapshotDatabase()).toEqual(before);
+  });
+});
+
+describe("a Settlement started from „Zapisz i rozlicz” (D16)", () => {
+  it("leaves the Transfer saved and unsettled when the Settlement is refused", async () => {
+    const ewa = await buildMemberProfile(ctx.organizationId, { duesStartDate: "2026-01-10" });
+    const created = await outcome(
+      createTransferAndSettleAction({
+        transferDate: "2026-11-20",
+        amount: "240,00",
+        sender: "Ewa Nowak",
+        title: "Składka 2026 Ewa i Kuba",
+      }),
+    );
+    const [transfer] = await db.transfer.findMany();
+    expect(created).toEqual({
+      redirect: `/operator/transfers/${transfer?.id}/settle?from=new`,
+    });
+
+    const refused = await settle({ id: transfer?.id ?? "" }, [
+      { memberId: ewa.id, duesYear: 2026, amount: "120" },
+    ]);
+
+    expect(refused).toMatchObject({ result: { ok: false, formErrors: [expect.any(String)] } });
+    expect(await db.transfer.count()).toBe(1);
+    expect(await versionOf(transfer?.id ?? "")).toBe(1);
+    expect(await listTransfers(ctx, { page: 1 })).toMatchObject({ total: 1, unsettledTotal: 1 });
   });
 });
 

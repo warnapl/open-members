@@ -19,8 +19,8 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 4     | 4.2     | Move the Transfer check and insert into save-transfer.ts                   | inline  | done   | 89c4a7c |
 | 4     | 4.3     | Add settlement input schema and error messages                             | inline  | done   | 84977b8 |
 | 4     | 4.4     | Add getSettleForm query                                                    | inline  | done   | d336549 |
-| 4     | 4.5     | Add settleTransferAction with the locked atomic save                       | inline  | done   | (next)  |
-| 4     | 4.6     | Add createTransferAndSettleAction                                          | inline  | todo   | —       |
+| 4     | 4.5     | Add settleTransferAction with the locked atomic save                       | inline  | done   | f3f13a9 |
+| 4     | 4.6     | Add createTransferAndSettleAction                                          | inline  | done   | (next)  |
 | 5     | 5.1     | Add the SettleTransferForm client component                                | inline  | todo   | —       |
 | 5     | 5.2     | Add the settle page with the settled view                                  | inline  | todo   | —       |
 | 5     | 5.3     | Add „Zapisz i rozlicz” to the add form                                     | inline  | todo   | —       |

@@ -6,13 +6,13 @@
 // An Operator story adds its actions and queries here in the same PR (CODE_REVIEW.md).
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
-import { createTransferAction } from "@/features/transfers/actions";
+import { createTransferAction, createTransferAndSettleAction } from "@/features/transfers/actions";
 import {
   listTransfers,
   organizationCurrency,
   type TransferPage,
 } from "@/features/transfers/queries";
-import { transferSavedHref, transferSettledHref } from "@/features/transfers/routes";
+import { settleHref, transferSavedHref, transferSettledHref } from "@/features/transfers/routes";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import type { WrappedAction } from "@/server/action-wrappers";
@@ -209,6 +209,37 @@ export const operatorOperations: OperatorOperation[] = [
     },
     successRedirect: (_world, before, after) =>
       transferSavedHref(onlyAddedTransferId(before, after)),
+    formData: true,
+  },
+  {
+    kind: "action",
+    key: `${TRANSFERS}/actions.ts#createTransferAndSettleAction`,
+    action: createTransferAndSettleAction,
+    validInput: () => ({
+      transferDate: "2026-11-20",
+      amount: "240,00",
+      sender: "Ewa Nowak",
+      title: "Składka 2026 Ewa i Kuba",
+    }),
+    expectEffect(world, before, after) {
+      const added = addedTransferRows(before, after);
+      expect(added).toEqual([
+        expect.objectContaining({
+          organization_id: world.a.id,
+          amount_minor: 24_000n,
+          sender: "Ewa Nowak",
+          title: "Składka 2026 Ewa i Kuba",
+          version: 1,
+        }),
+      ]);
+      // Saved unsettled: no Allocation, nothing else changes (D16).
+      expect({
+        ...after,
+        transfers: (after.transfers ?? []).filter((row) => !added.includes(row)),
+      }).toEqual(before);
+    },
+    successRedirect: (_world, before, after) =>
+      settleHref(onlyAddedTransferId(before, after), "new"),
     formData: true,
   },
   {

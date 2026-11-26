@@ -27,7 +27,7 @@ beforeEach(async () => {
   testRequest.reset();
   vi.restoreAllMocks();
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   const org = await buildConfiguredOrganization();
   const operator = await buildMember(org.id, { role: "operator" });

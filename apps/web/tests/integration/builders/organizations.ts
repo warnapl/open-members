@@ -1,6 +1,7 @@
 // Test-data builders for Organizations and member profiles. Data is synthetic.
 import { randomUUID } from "node:crypto";
 import { db } from "@/server/db";
+import { buildDuesRate, type DuesRateOverrides } from "./dues-rates";
 import { buildUserWithPassword, type UserOverrides } from "./users";
 
 type OrganizationRow = Awaited<ReturnType<typeof db.organization.create>>;
@@ -11,16 +12,30 @@ export type OrgRoleValue = MemberProfileRow["role"];
 
 let nextMembershipNumber = 1;
 
-/** Inserts an Organization with a unique slug unless one is given. */
+export interface OrganizationOverrides {
+  slug?: string;
+  name?: string;
+  /**
+   * The Organization's one Rate row (settle-transfer spec, Seed and builders): 120 zł from
+   * 2026-01-01 by default. `null` creates none, for tests that add their own or need none.
+   */
+  duesRate?: DuesRateOverrides | null;
+}
+
+/** Inserts an Organization with a unique slug unless one is given, and its Rate row. */
 export async function buildOrganization(
-  overrides: { slug?: string; name?: string } = {},
+  overrides: OrganizationOverrides = {},
 ): Promise<OrganizationRow> {
-  return db.organization.create({
+  const organization = await db.organization.create({
     data: {
       slug: overrides.slug ?? `org-${randomUUID()}`,
       name: overrides.name ?? "Klub Testowy",
     },
   });
+  if (overrides.duesRate !== null) {
+    await buildDuesRate(organization.id, overrides.duesRate);
+  }
+  return organization;
 }
 
 export interface MemberProfileOverrides {
@@ -29,6 +44,8 @@ export interface MemberProfileOverrides {
   membershipNumber?: number;
   firstName?: string;
   lastName?: string;
+  /** `YYYY-MM-DD`; 2026-01-01 by default. */
+  duesStartDate?: string;
 }
 
 /** Inserts a MemberProfile in the Organization. Without `userId` it has no account. */
@@ -44,6 +61,7 @@ export async function buildMemberProfile(
       membershipNumber: overrides.membershipNumber ?? nextMembershipNumber++,
       firstName: overrides.firstName ?? "Test",
       lastName: overrides.lastName ?? "Member",
+      duesStartDate: new Date(`${overrides.duesStartDate ?? "2026-01-01"}T00:00:00Z`),
     },
   });
 }
@@ -53,7 +71,8 @@ export async function buildMember(
   organizationId: string,
   overrides: UserOverrides & { password?: string } & Omit<MemberProfileOverrides, "userId"> = {},
 ): Promise<UserWithPassword & { profile: MemberProfileRow }> {
-  const { role, membershipNumber, firstName, lastName, ...userOverrides } = overrides;
+  const { role, membershipNumber, firstName, lastName, duesStartDate, ...userOverrides } =
+    overrides;
   const account = await buildUserWithPassword(userOverrides);
   const profile = await buildMemberProfile(organizationId, {
     userId: account.user.id,
@@ -61,11 +80,18 @@ export async function buildMember(
     membershipNumber,
     firstName,
     lastName,
+    duesStartDate,
   });
   return { ...account, profile };
 }
 
 /** Inserts the Organization that `OPEN_MEMBERS_ORG_SLUG` names for this test run. */
-export async function buildConfiguredOrganization(): Promise<OrganizationRow> {
-  return buildOrganization({ slug: process.env.OPEN_MEMBERS_ORG_SLUG, name: "Klub Testowy" });
+export async function buildConfiguredOrganization(
+  overrides: Pick<OrganizationOverrides, "duesRate"> = {},
+): Promise<OrganizationRow> {
+  return buildOrganization({
+    ...overrides,
+    slug: process.env.OPEN_MEMBERS_ORG_SLUG,
+    name: "Klub Testowy",
+  });
 }

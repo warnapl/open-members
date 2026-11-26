@@ -101,6 +101,8 @@ model Organization {
   updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   members   MemberProfile[]
   transfers Transfer[]
+  // The Rates by year (settle-transfer spec, Q2). No Rate column on the Organization.
+  duesRates DuesRate[]
 
   @@map("organizations")
 }
@@ -117,8 +119,12 @@ model MemberProfile {
   membershipNumber Int          @map("membership_number")
   firstName        String       @map("first_name")
   lastName         String       @map("last_name")
+  // The date from which the Member owes dues (settle-transfer spec, Q3). Their first dues
+  // year is this date's year, at the full Rate; the day and month wait for pro-rating.
+  duesStartDate    DateTime     @map("dues_start_date") @db.Date
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  allocations      Allocation[]
 
   // Target for later composite foreign keys that include organization_id.
   @@unique([organizationId, id])
@@ -150,10 +156,56 @@ model Transfer {
   version        Int          @default(1)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  allocations    Allocation[]
 
   // Target for the Allocations' composite foreign key (#23).
   @@unique([organizationId, id])
   // The register's order and paging.
   @@index([organizationId, transferDate(sort: Desc), createdAt(sort: Desc)])
   @@map("transfers")
+}
+
+// ---------------------------------------------------------------------------
+// Settlement (settle-transfer story #17, task #23). A Transfer is settled exactly when it
+// has Allocations. A Member's dues are computed by the core from the Rates by year, the
+// Member's dues start date and their Allocations, and never stored. CHECK constraints and
+// the backfills are hand-written in the add_allocations_and_dues migration.
+// ---------------------------------------------------------------------------
+
+model Allocation {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  transferId     String        @map("transfer_id") @db.Uuid
+  memberId       String        @map("member_id") @db.Uuid
+  duesYear       Int           @map("dues_year")
+  // Minor units of `currency`, the Transfer's currency (ADR-0004).
+  amountMinor    BigInt        @map("amount_minor")
+  currency       String        @db.Char(3)
+  // The Rate of `duesYear` when saved, in `currency` (Q2). Read by the R07 rule later.
+  rateMinor      BigInt        @map("rate_minor")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Composite keys: an Allocation cannot point at another Organization's row (ADR-0002).
+  transfer       Transfer      @relation(fields: [organizationId, transferId], references: [organizationId, id], onDelete: Restrict)
+  member         MemberProfile @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+
+  // P07: one Allocation per Member and year within a Transfer.
+  @@unique([organizationId, transferId, memberId, duesYear])
+  // The ledger's read: one Member's Allocations by year.
+  @@index([organizationId, memberId, duesYear])
+  @@map("allocations")
+}
+
+model DuesRate {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  // A 1 January in the MVP (R01). A date, so the name stays right for other periods.
+  validFrom      DateTime     @map("valid_from") @db.Date
+  // Minor units of `currency`, the Organization's currency (ADR-0004).
+  amountMinor    BigInt       @map("amount_minor")
+  currency       String       @db.Char(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, validFrom])
+  @@map("dues_rates")
 }

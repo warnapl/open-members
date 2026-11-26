@@ -12,7 +12,9 @@ let ctxA: OrgContext;
 let orgB: string;
 
 beforeEach(async () => {
-  await db.$executeRawUnsafe("TRUNCATE TABLE transfers, member_profiles, organizations");
+  await db.$executeRawUnsafe(
+    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, organizations",
+  );
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization()).id;
   // listTransfers reads only the Organization from the context.

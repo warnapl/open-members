@@ -10,21 +10,21 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 
 > Authoritative status table. `Status` is one of `todo` or `done`. On landing a Step, flip `Status` to `done` and fill the `Commit` column with the short SHA. The first row whose `Status` is not `done` is the resume point for `om-auto-continue-pr-loop`. Step ids and `Exec` cells are immutable once the plan is committed — per-Step commits touch only `Status` and `Commit`.
 
-| Phase | Step | Title                                                                      | Exec    | Status | Commit |
-| ----- | ---- | -------------------------------------------------------------------------- | ------- | ------ | ------ |
-| 2     | 2.1  | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | done   | (next) |
-| 3     | 3.1  | Add allocations, dues_rates and dues start date with seed and builders     | inline  | todo   | —      |
-| 4     | 4.1  | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | todo   | —      |
-| 4     | 4.2  | Move the Transfer check and insert into save-transfer.ts                   | inline  | todo   | —      |
-| 4     | 4.3  | Add settlement input schema and error messages                             | inline  | todo   | —      |
-| 4     | 4.4  | Add getSettleForm query                                                    | inline  | todo   | —      |
-| 4     | 4.5  | Add settleTransferAction with the locked atomic save                       | inline  | todo   | —      |
-| 4     | 4.6  | Add createTransferAndSettleAction                                          | inline  | todo   | —      |
-| 5     | 5.1  | Add the SettleTransferForm client component                                | inline  | todo   | —      |
-| 5     | 5.2  | Add the settle page with the settled view                                  | inline  | todo   | —      |
-| 5     | 5.3  | Add „Zapisz i rozlicz” to the add form                                     | inline  | todo   | —      |
-| 6     | 6.1  | Apply the approved standards amendments and the glossary term              | group:A | todo   | —      |
-| 6     | 6.2  | Archive the Delta into the settlement and transfers capabilities           | group:A | todo   | —      |
+| Phase | Step | Title                                                                      | Exec    | Status | Commit  |
+| ----- | ---- | -------------------------------------------------------------------------- | ------- | ------ | ------- |
+| 2     | 2.1  | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | done   | fc956e3 |
+| 3     | 3.1  | Add allocations, dues_rates and dues start date with seed and builders     | inline  | done   | (next)  |
+| 4     | 4.1  | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | todo   | —       |
+| 4     | 4.2  | Move the Transfer check and insert into save-transfer.ts                   | inline  | todo   | —       |
+| 4     | 4.3  | Add settlement input schema and error messages                             | inline  | todo   | —       |
+| 4     | 4.4  | Add getSettleForm query                                                    | inline  | todo   | —       |
+| 4     | 4.5  | Add settleTransferAction with the locked atomic save                       | inline  | todo   | —       |
+| 4     | 4.6  | Add createTransferAndSettleAction                                          | inline  | todo   | —       |
+| 5     | 5.1  | Add the SettleTransferForm client component                                | inline  | todo   | —       |
+| 5     | 5.2  | Add the settle page with the settled view                                  | inline  | todo   | —       |
+| 5     | 5.3  | Add „Zapisz i rozlicz” to the add form                                     | inline  | todo   | —       |
+| 6     | 6.1  | Apply the approved standards amendments and the glossary term              | group:A | todo   | —       |
+| 6     | 6.2  | Archive the Delta into the settlement and transfers capabilities           | group:A | todo   | —       |
 
 ## Goal
 

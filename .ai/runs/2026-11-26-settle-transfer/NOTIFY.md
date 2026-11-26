@@ -37,3 +37,11 @@
 - Blocker resolved: Docker Desktop stopped mid-gate; asked the user, who restarted it.
 - Not verified: M4 type-ahead in the native picker (headless limitation); left for human QA.
 - Delegation: Steps 6.1–6.2 ran in one executor subagent (group A, standard tier); its commits were verified before the gate.
+
+## 2026-11-26T22:49:50Z — review and run end
+
+- Merged `origin/main` (#55 Playwright, #56 README) into the branch; the full gate plus `test:e2e` passed on the merged head.
+- Delegation: an independent reviewer subagent (same model, read-only) reviewed the diff, then re-reviewed the fixes.
+- Review: 1 major (impure reducer under StrictMode) and 4 minors fixed as `5.1-review-fix`, `3.1-review-fix` and `4.5-review-fix`. Re-review approved; nits 6–7 left with reasons.
+- Decision: added the standards' unique `(organization_id, id)` to both new tables, which the spec's Data Model omitted.
+- Run ended: PR https://github.com/warnapl/open-members/pull/54 marked ready; lock released.

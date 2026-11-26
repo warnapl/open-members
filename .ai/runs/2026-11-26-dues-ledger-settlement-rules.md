@@ -50,3 +50,4 @@ Each step exits on `npm run check`; the gate (step 8 of the skill) also runs `np
 - [x] 1.1 Add dues-year.ts and rate-schedule.ts with tests — d8d934ee
 - [x] 1.2 Add dues-ledger.ts (duesLedger, spreadExcess) with tests — ebca38be
 - [x] 1.3 Add settlement.ts (settleTransfer) with tests, export from index.ts, record coverage — 1578aae7
+- [x] Post-review fix: descriptive names for spread entries in `spreadExcess` — f4df8376

@@ -13,6 +13,7 @@ import {
   type TransferPage,
 } from "@/features/transfers/queries";
 import { transferSavedHref } from "@/features/transfers/routes";
+import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import type { WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
 import { fixtureListProfileIds, fixtureRenameProfileAction } from "./fixtures";
@@ -105,6 +106,41 @@ function transferPageOfA(world: World): TransferPage {
   } as TransferPage;
 }
 
+const SETTLEMENT = "src/features/settlement";
+
+/** A's first Transfer on its settle screen: unsettled, with every profile of A (D15). */
+function settleFormOfA(world: World): SettleForm {
+  const [transfer] = world.a.transfers;
+  if (!transfer) throw new Error("The world has no Transfers in A.");
+  const members = [...world.a.profiles]
+    .sort(
+      (left, right) =>
+        left.firstName.localeCompare(right.firstName, "pl") ||
+        left.membershipNumber - right.membershipNumber,
+    )
+    .map((profile) => ({
+      id: profile.id,
+      label: `${profile.lastName} ${profile.firstName} (#${String(profile.membershipNumber).padStart(4, "0")})`,
+      duesStartDate: profile.duesStartDate.toISOString().slice(0, 10),
+      allocatedByYear: [],
+    }));
+  return {
+    kind: "unsettled",
+    transfer: {
+      id: transfer.id,
+      version: transfer.version,
+      transferDate: transfer.transferDate.toISOString().slice(0, 10),
+      amountMinor: Number(transfer.amountMinor),
+      currency: transfer.currency,
+      sender: transfer.sender,
+      title: transfer.title,
+    },
+    rates: [{ validFrom: "2026-01-01", rate: 12_000, currency: "PLN" }],
+    lastYear: Number(transfer.transferDate.toISOString().slice(0, 4)) + 10,
+    members,
+  } as unknown as SettleForm;
+}
+
 export const operatorOperations: OperatorOperation[] = [
   {
     kind: "action",
@@ -175,6 +211,16 @@ export const operatorOperations: OperatorOperation[] = [
       transferPageOfA(world),
       transferPageOfA(world),
     ],
+  },
+  {
+    kind: "query",
+    key: `${SETTLEMENT}/queries.ts#getSettleForm`,
+    // Twice: A's Transfer, and B's Transfer id, which must read as missing (matrix row 4).
+    run: async (ctx, world) => [
+      await getSettleForm(ctx, firstRow(world.a.transfers)),
+      await getSettleForm(ctx, firstRow(world.b.transfers)),
+    ],
+    expectedForA: (world) => [settleFormOfA(world), null],
   },
   {
     kind: "query",

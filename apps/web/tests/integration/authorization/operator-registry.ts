@@ -101,6 +101,7 @@ function transferPageOfA(world: World): TransferPage {
     total: rows.length,
     unsettledTotal: rows.length,
     savedId: null,
+    settledId: null,
   } as TransferPage;
 }
 
@@ -162,12 +163,18 @@ export const operatorOperations: OperatorOperation[] = [
   {
     kind: "query",
     key: `${TRANSFERS}/queries.ts#listTransfers`,
-    // Twice: a plain first page, and with `savedId` naming a Transfer of B (E19).
+    // Three times: a plain first page, and with `savedId` or `settledId` naming a Transfer
+    // of B (E19; settle-transfer spec, Delta › transfers).
     run: async (ctx, world) => [
       await listTransfers(ctx, { page: 1 }),
       await listTransfers(ctx, { page: 1, savedId: firstRow(world.b.transfers) }),
+      await listTransfers(ctx, { page: 1, settledId: firstRow(world.b.transfers) }),
     ],
-    expectedForA: (world) => [transferPageOfA(world), transferPageOfA(world)],
+    expectedForA: (world) => [
+      transferPageOfA(world),
+      transferPageOfA(world),
+      transferPageOfA(world),
+    ],
   },
   {
     kind: "query",

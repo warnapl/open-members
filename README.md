@@ -1,77 +1,46 @@
-# Open Members
+<h1 align="center">Open Members</h1>
 
-Open Members is an open-source web app that lets clubs and associations keep their member register and settle annual membership dues, so each member can check for themselves when their dues are paid until.
+<p align="center">Open-source membership dues tracking for clubs and associations.</p>
 
-> **Status:** early development. The app skeleton runs. Domain features arrive story by story.
+Open Members is in early development. The first release is designed to be self-hosted by one club or association.
 
-## Run it locally
+## ✨ Features
 
-You need [Node.js 26 LTS](https://nodejs.org/) (24.12 or newer works) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) running. The commands work the same in PowerShell, Git Bash, macOS and Linux. Run them from the repository root.
+**Available in this early version**
+
+- 👤 **Member panel** to sign in and view your own membership details.
+- 🧾 **Transfer register** for treasurers to record bank transfers by hand and review them in one place.
+
+**Planned for the MVP**
+
+- 💳 **Digital member card and transfer history** so members can see their paid-through date and their share of each payment.
+- 🏦 **CSV import and dues settlement** so treasurers can select transfers from a bank export and allocate payments across members and dues years.
+- 📋 **Member dues overview** so treasurers can see which years each member has paid and how much remains on partially paid years.
+
+## 📸 Screenshots
+
+_Screenshots of the member and treasurer panels will go here._
+
+<a id="run-it-locally"></a>
+
+## 🚀 Getting started
+
+With Node.js 24.12 or newer and Docker running, use these commands from the repository root.
 
 ```sh
-# 1. Install dependencies (this also generates the Prisma client)
 npm install
-
-# 2. Create your local .env from .env.example (never overwrites an existing .env)
 npm run env:init
-
-# 3. Start PostgreSQL 18 (Docker Compose service "postgres") and wait until it is healthy
 npm run db:up
-
-# 4. Apply database migrations
 npm run db:migrate
-
-# 5. Run the app at http://localhost:3000
 npm run dev
 ```
 
-The starter page shows "Baza danych: połączona" (database connected) when everything works. `http://localhost:3000/healthz` returns `{"status":"ok","database":"ok"}`.
+Open [localhost:3000](http://localhost:3000). For demo sign-in, troubleshooting, and test commands, see the [development guide](docs/development.md).
 
-An `.env` created before the sign-in story lacks `OPEN_MEMBERS_ORG_SLUG`. Add `OPEN_MEMBERS_ORG_SLUG=klub-gumowej-kaczki` from `.env.example`, or the app stops with "Invalid server environment".
+## 🤝 Contributing
 
-### Local demo: sign in
+See the [contributing guide](CONTRIBUTING.md) for the CLA and pull request workflow.
 
-There is no public sign-up. Accounts come from a demo seed, which is **off by default** and is only for a local database:
+## 📄 Licence
 
-1. In your `.env`, set `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and choose a password in `OPEN_MEMBERS_DEMO_PASSWORD`. Never set either on a deployment.
-2. Run `npm run db:seed`. It creates the Organization "Klub Gumowej Kaczki" (`klub-gumowej-kaczki`) with two Members and one Operator, all using that password:
-   - `ewa@klub-gumowej-kaczki.example` (Member #1)
-   - `kuba@klub-gumowej-kaczki.example` (Member #2)
-   - `skarbnik@klub-gumowej-kaczki.example` (Operator #3)
-3. Sign in at `http://localhost:3000/sign-in`.
-
-Running the seed again only checks the demo rows. It never resets passwords or roles, and it stops with `seed.conflict` if existing rows disagree. To remove the demo accounts, run `DELETE FROM users WHERE email LIKE '%@klub-gumowej-kaczki.example';` after deleting their member profiles.
-
-Other useful commands:
-
-| Command                                                      | What it does                                                      |
-| ------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `npm run check`                                              | Format check, lint, typecheck and unit tests                      |
-| `npm run test:integration`                                   | Integration tests against PostgreSQL in Docker (Testcontainers)   |
-| `npm run build`                                              | Production build                                                  |
-| `npm run db:seed`                                            | Seed the local demo Organization (needs the opt-in, see above)    |
-| `npm run db:down`                                            | Stop PostgreSQL (data is kept in a Docker volume)                 |
-| `npm run db:migrate -w @open-members/web -- --name <change>` | Create a migration after changing `apps/web/prisma/schema.prisma` |
-
-## What is free
-
-Everything in this repository is open source under the **GNU AGPL-3.0**: the dues rules, the member panel, the board panel, CSV import, and the files you need to host it yourself.
-
-**Our promise:** the membership and dues workflow is free forever. Paid options (managed EU hosting, a mobile app, online payments, advanced reporting) add convenience, integrations and scale. They never take features away from the free app. See [ADR-0003](docs/adr/0003-open-core-licensing-and-cla.md).
-
-## Repository layout
-
-| Path                             | What it is                                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/core`](packages/core) | `@open-members/core`: the dues rules as a pure TypeScript library ([ADR-0002](docs/adr/0002-core-boundary.md))                                              |
-| [`apps/web`](apps/web)           | The Next.js web app, Prisma schema and migrations                                                                                                           |
-| [`.ai/specs`](.ai/specs)         | [Product brief](.ai/specs/product-brief.md) (product interview in `research/`), [engineering standards](.ai/specs/engineering-standards.md) and story specs |
-| [`docs`](docs)                   | [Architecture](docs/architecture.md), [ADRs](docs/adr), [hosting options](docs/hosting-options.md)                                                          |
-
-## Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md). External contributions require signing a contributor licence agreement (CLA).
-
-## Licence
-
-[GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code.
+The membership and dues workflow will stay free to self-host under the [GNU Affero General Public License v3.0 only](LICENSE). If you run a modified version for others over a network, you must offer them its source code. See the [licensing decision](docs/adr/0003-open-core-licensing-and-cla.md) for how future paid options fit alongside the free app.

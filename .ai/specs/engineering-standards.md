@@ -22,7 +22,7 @@ Pinned versions and the reasons for them are in [ADR-0001](../../docs/adr/0001-t
 
 ```text
 .ai/specs/                      specs for people and agents (this file; story specs)
-.github/workflows/ci.yml        CI: format, lint, typecheck, unit and integration tests, migrations, build, smoke test, dependency audit
+.github/workflows/ci.yml        CI: format, lint, typecheck, unit, integration and E2E tests, migrations, build, smoke test, dependency audit
 compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)
@@ -250,17 +250,18 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 
 ## Commands
 
-| Purpose                                                 | Command                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Install dependencies (also generates the Prisma client) | `npm install`                                                          |
-| Create `.env` from `.env.example`                       | `npm run env:init`                                                     |
-| Start PostgreSQL and wait until it is healthy           | `npm run db:up`                                                        |
-| Apply migrations                                        | `npm run db:migrate`                                                   |
-| Run the app at http://localhost:3000                    | `npm run dev`                                                          |
-| Stop PostgreSQL (data is kept in a volume)              | `npm run db:down`                                                      |
-| Everything CI checks before the build                   | `npm run check` (format, lint, typecheck, unit tests, CI script tests) |
-| Production build                                        | `npm run build`                                                        |
-| Format files                                            | `npm run format`                                                       |
+| Purpose                                                   | Command                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Install dependencies (also generates the Prisma client)   | `npm install`                                                          |
+| Create `.env` from `.env.example`                         | `npm run env:init`                                                     |
+| Start PostgreSQL and wait until it is healthy             | `npm run db:up`                                                        |
+| Apply migrations                                          | `npm run db:migrate`                                                   |
+| Run the app at http://localhost:3000                      | `npm run dev`                                                          |
+| Stop PostgreSQL (data is kept in a volume)                | `npm run db:down`                                                      |
+| Everything CI checks before the build                     | `npm run check` (format, lint, typecheck, unit tests, CI script tests) |
+| Production build                                          | `npm run build`                                                        |
+| E2E smoke journeys on the built app (Docker, build first) | `npm run test:e2e`                                                     |
+| Format files                                              | `npm run format`                                                       |
 
 ## Workflow
 

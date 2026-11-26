@@ -62,7 +62,7 @@ The app maps them to Polish messages, and tests assert them.
 
 ### 6. Local development and self-hosting tooling
 
-**Where:** root `package.json` scripts (`dev`, `build`, `check`, `test:integration`, `db:up`, `db:migrate`, `db:migrate:deploy`, `db:seed`, `env:init`), `compose.yaml` (service `postgres`), and the standalone server output (`apps/web/.next/standalone/apps/web/server.js`)
+**Where:** root `package.json` scripts (`dev`, `build`, `check`, `test:integration`, `test:e2e`, `db:up`, `db:migrate`, `db:migrate:deploy`, `db:seed`, `env:init`), `compose.yaml` (service `postgres`), and the standalone server output (`apps/web/.next/standalone/apps/web/server.js`)
 
 The README, CONTRIBUTING, CI and hosting docs rely on these.
 

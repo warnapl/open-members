@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SettleMember } from "../queries";
 import {
+  editedRowKeys,
   INITIAL_SETTLE_FORM_STATE,
   rowNote,
   serializeRows,
@@ -22,6 +23,7 @@ import {
   type SettleFormState,
 } from "./settle-form-state";
 import {
+  currentRowErrors,
   rowErrorsOf,
   settleFormMessage,
   SettleTransferForm,
@@ -224,6 +226,71 @@ describe("R09: an excess moves on (P10)", () => {
     const { state } = run(rowFor(EWA, "2026", "12,345", 1));
 
     expect(rowsOf(state, EWA)).toEqual([["2026", "12,345"]]);
+  });
+});
+
+describe("the reducer is pure (React StrictMode runs it twice)", () => {
+  function deepFreeze<T>(value: T): T {
+    if (value && typeof value === "object") {
+      Object.values(value).forEach(deepFreeze);
+      Object.freeze(value);
+    }
+    return value;
+  }
+
+  it("tops up a following year without changing the state it was given", () => {
+    const { context, state } = run([
+      ...rowFor(EWA, "2026", "", 1),
+      { type: "addRow", memberId: EWA },
+      { type: "setYear", memberId: EWA, key: 2, year: "2027" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "20" },
+      { type: "setAmount", memberId: EWA, key: 1, amount: "200" },
+    ]);
+    const reducer = settleFormReducer(context);
+    const frozen = deepFreeze(state);
+    const event: SettleFormEvent = { type: "commitAmount", memberId: EWA, key: 1 };
+
+    const first = reducer(frozen, event);
+    const second = reducer(frozen, event);
+
+    expect(second).toEqual(first);
+    expect(rowsOf(first, EWA)).toEqual([
+      ["2026", "120,00"],
+      ["2027", "100,00"],
+    ]);
+    expect(rowsOf(frozen, EWA)).toEqual([
+      ["2026", "200"],
+      ["2027", "20"],
+    ]);
+  });
+});
+
+describe("which events make a server message stale (prototype fix 2)", () => {
+  const { context, state } = run(rowFor(EWA, "2026", "60", 1));
+  const reducer = settleFormReducer(context);
+  const edited = (event: SettleFormEvent) => editedRowKeys(state, reducer(state, event));
+
+  it("ignores leaving a field without a change, and the picker", () => {
+    expect(edited({ type: "commitAmount", memberId: EWA, key: 1 })).toEqual([]);
+    expect(edited({ type: "pick", memberId: OLA })).toEqual([]);
+  });
+
+  it("names the rows an edit, a spread, an added or a removed row touches", () => {
+    expect(edited({ type: "setAmount", memberId: EWA, key: 1, amount: "70" })).toEqual([1]);
+    expect(edited({ type: "setYear", memberId: EWA, key: 1, year: "2027" })).toEqual([1]);
+    expect(edited({ type: "addRow", memberId: EWA })).toEqual([2]);
+    expect(edited({ type: "removeMember", memberId: EWA })).toEqual([1]);
+    const spread = reducer(
+      reducer(state, { type: "setAmount", memberId: EWA, key: 1, amount: "240" }),
+      { type: "commitAmount", memberId: EWA, key: 1 },
+    );
+    expect(editedRowKeys(state, spread).sort()).toEqual([1, 2]);
+  });
+
+  it("drops the row errors of edited rows only", () => {
+    const errors: RowErrors = { 1: { amount: ["a"] }, 2: { year: ["b"] } };
+    expect(currentRowErrors(errors, new Set([1]))).toEqual({ 2: { year: ["b"] } });
+    expect(currentRowErrors(errors, new Set())).toEqual(errors);
   });
 });
 

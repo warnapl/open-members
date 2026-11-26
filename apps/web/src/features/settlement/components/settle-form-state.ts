@@ -228,12 +228,17 @@ function spreadRow(
       : candidate,
   );
   for (const entry of moved) {
-    const target = rows.find(
+    const index = rows.findIndex(
       (candidate) => candidate.key !== key && rowYear(candidate) === entry.year,
     );
+    const target = rows[index];
     if (target) {
+      // A new object: the reducer never changes the state it was given (StrictMode runs it twice).
       const current = parseRowAmount(target.amount, context.digits) ?? 0;
-      target.amount = amountText((current + entry.amount) as Money, context.digits);
+      rows[index] = {
+        ...target,
+        amount: amountText((current + entry.amount) as Money, context.digits),
+      };
     } else {
       rows.push({
         key: nextKey++,
@@ -316,6 +321,24 @@ export function settleFormReducer(context: SettleFormContext) {
         return spreadRow(context, state, event.memberId, event.key);
     }
   };
+}
+
+/**
+ * The rows an event added, removed or changed (year or amount), by key. An empty list means
+ * the event edited nothing the form submits, so a server message about it is still current.
+ */
+export function editedRowKeys(previous: SettleFormState, next: SettleFormState): number[] {
+  const rowsOf = (state: SettleFormState) =>
+    new Map(state.blocks.flatMap((block) => block.rows.map((row) => [row.key, row] as const)));
+  const before = rowsOf(previous);
+  const after = rowsOf(next);
+  const edited = new Set<number>();
+  for (const [key, row] of after) {
+    const old = before.get(key);
+    if (!old || old.year !== row.year || old.amount !== row.amount) edited.add(key);
+  }
+  for (const key of before.keys()) if (!after.has(key)) edited.add(key);
+  return [...edited];
 }
 
 /** The rows in submit order, with each row's key, so returned row errors find their row. */

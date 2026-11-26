@@ -13,6 +13,7 @@ import type { ActionResult } from "@/server/action-wrappers";
 import { settleTransferAction } from "../actions";
 import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
 import {
+  editedRowKeys,
   INITIAL_SETTLE_FORM_STATE,
   memberSummary,
   rowNote,
@@ -53,6 +54,13 @@ export function rowErrorsOf(
   return errors;
 }
 
+/** Row errors without those of rows edited since the submit: they may no longer apply. */
+export function currentRowErrors(errors: RowErrors, edited: ReadonlySet<number>): RowErrors {
+  return Object.fromEntries(
+    Object.entries(errors).filter(([key]) => !edited.has(Number(key))),
+  ) as RowErrors;
+}
+
 /** The message above the buttons for a refused or failed call, or null. */
 export function settleFormMessage(state: SettleTransferState): string | null {
   if (!state || state.ok) return null;
@@ -76,11 +84,18 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
   const [state, dispatch] = useReducer(reducer, INITIAL_SETTLE_FORM_STATE);
   const [dismissed, setDismissed] = useState<SettleTransferState>(null);
   const [submittedKeys, setSubmittedKeys] = useState<number[]>([]);
+  const [editedKeys, setEditedKeys] = useState<ReadonlySet<number>>(new Set());
   const pickerRef = useRef<HTMLSelectElement>(null);
 
   function onEvent(event: SettleFormEvent) {
+    // Only an edit makes a server message stale (prototype fix 2): leaving a field or using
+    // the picker changes nothing that was submitted.
+    const edited = editedRowKeys(state, reducer(state, event));
     dispatch(event);
-    if (serverState !== dismissed) setDismissed(serverState);
+    if (edited.length > 0) {
+      if (serverState !== dismissed) setDismissed(serverState);
+      setEditedKeys((current) => new Set([...current, ...edited]));
+    }
     if (event.type === "addMember") pickerRef.current?.focus();
   }
 
@@ -90,11 +105,14 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
       context={context}
       state={state}
       serverState={serverState === dismissed ? null : serverState}
-      rowErrors={rowErrorsOf(serverState, submittedKeys)}
+      rowErrors={currentRowErrors(rowErrorsOf(serverState, submittedKeys), editedKeys)}
       pending={pending}
       from={from}
       onEvent={onEvent}
-      onSubmit={() => setSubmittedKeys(submittedRows(state).map((row) => row.key))}
+      onSubmit={() => {
+        setSubmittedKeys(submittedRows(state).map((row) => row.key));
+        setEditedKeys(new Set());
+      }}
       pickerRef={pickerRef}
     />
   );

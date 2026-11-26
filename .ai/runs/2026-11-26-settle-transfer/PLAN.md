@@ -10,23 +10,26 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 
 > Authoritative status table. `Status` is one of `todo` or `done`. On landing a Step, flip `Status` to `done` and fill the `Commit` column with the short SHA. The first row whose `Status` is not `done` is the resume point for `om-auto-continue-pr-loop`. Step ids and `Exec` cells are immutable once the plan is committed — per-Step commits touch only `Status` and `Commit`.
 
-| Phase | Step       | Title                                                                      | Exec    | Status | Commit  |
-| ----- | ---------- | -------------------------------------------------------------------------- | ------- | ------ | ------- |
-| 2     | 2.1        | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | done   | fc956e3 |
-| 3     | 3.1        | Add allocations, dues_rates and dues start date with seed and builders     | inline  | done   | 6114c65 |
-| 4     | 4.1        | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | done   | fdc8c42 |
-| 4     | 4.1-fix    | Add settledId to the authorization matrix's register probe                 | inline  | done   | d1512c4 |
-| 4     | 4.2        | Move the Transfer check and insert into save-transfer.ts                   | inline  | done   | 89c4a7c |
-| 4     | 4.3        | Add settlement input schema and error messages                             | inline  | done   | 84977b8 |
-| 4     | 4.4        | Add getSettleForm query                                                    | inline  | done   | d336549 |
-| 4     | 4.5        | Add settleTransferAction with the locked atomic save                       | inline  | done   | f3f13a9 |
-| 4     | 4.6        | Add createTransferAndSettleAction                                          | inline  | done   | 5b7b09c |
-| 5     | 5.1        | Add the SettleTransferForm client component                                | inline  | done   | 2e1f85d |
-| 5     | 5.2        | Add the settle page with the settled view                                  | inline  | done   | 607e233 |
-| 5     | 5.3        | Add „Zapisz i rozlicz” to the add form                                     | inline  | done   | bdb1407 |
-| 6     | 6.1        | Apply the approved standards amendments and the glossary term              | group:A | done   | ee03326 |
-| 6     | 6.2        | Archive the Delta into the settlement and transfers capabilities           | group:A | done   | 5a2b05f |
-| 6     | 4.1-ds-fix | Keep the register's hidden link text inside its scroll box                 | inline  | done   | 82adcdb |
+| Phase | Step           | Title                                                                      | Exec    | Status | Commit  |
+| ----- | -------------- | -------------------------------------------------------------------------- | ------- | ------ | ------- |
+| 2     | 2.1            | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | done   | fc956e3 |
+| 3     | 3.1            | Add allocations, dues_rates and dues start date with seed and builders     | inline  | done   | 6114c65 |
+| 4     | 4.1            | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | done   | fdc8c42 |
+| 4     | 4.1-fix        | Add settledId to the authorization matrix's register probe                 | inline  | done   | d1512c4 |
+| 4     | 4.2            | Move the Transfer check and insert into save-transfer.ts                   | inline  | done   | 89c4a7c |
+| 4     | 4.3            | Add settlement input schema and error messages                             | inline  | done   | 84977b8 |
+| 4     | 4.4            | Add getSettleForm query                                                    | inline  | done   | d336549 |
+| 4     | 4.5            | Add settleTransferAction with the locked atomic save                       | inline  | done   | f3f13a9 |
+| 4     | 4.6            | Add createTransferAndSettleAction                                          | inline  | done   | 5b7b09c |
+| 5     | 5.1            | Add the SettleTransferForm client component                                | inline  | done   | 2e1f85d |
+| 5     | 5.2            | Add the settle page with the settled view                                  | inline  | done   | 607e233 |
+| 5     | 5.3            | Add „Zapisz i rozlicz” to the add form                                     | inline  | done   | bdb1407 |
+| 6     | 6.1            | Apply the approved standards amendments and the glossary term              | group:A | done   | ee03326 |
+| 6     | 6.2            | Archive the Delta into the settlement and transfers capabilities           | group:A | done   | 5a2b05f |
+| 6     | 4.1-ds-fix     | Keep the register's hidden link text inside its scroll box                 | inline  | done   | 82adcdb |
+| 5     | 5.1-review-fix | Keep the settle form reducer pure and clear errors only on edits           | inline  | done   | (next)  |
+| 3     | 3.1-review-fix | Give allocations and dues_rates the standard keys and UUID v7 backfill     | inline  | todo   | —       |
+| 4     | 4.5-review-fix | Report amount conversion errors together with the rule failures            | inline  | todo   | —       |
 
 ## Goal
 

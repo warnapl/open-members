@@ -1,5 +1,7 @@
 # Member panel: a Member's home shows their card
 
+> ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues and extracts nothing; #22 extracts the shared loading). Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-member-panel-details.md
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Data Model › Seed and builders, one sentence ("… Ola shows an unpaid 2025"); Implementation Plan › Follow-ups, #25 line, in part ("the demo Transfers stay with #25", except Ola's one demo Transfer)

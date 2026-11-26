@@ -12,9 +12,8 @@ Before we can merge your first pull request, you need to sign our CLA. A bot wil
 
 ## Set up
 
-1. Install Node.js 26 LTS (24.12 or newer works) and Docker Desktop.
-2. Follow the commands in the [README](README.md#run-it-locally): `npm install`, `npm run env:init`, `npm run db:up`, `npm run db:migrate`, `npm run dev`.
-3. Run `npx next telemetry disable` once.
+1. Follow the [local development guide](docs/development.md#run-it-locally).
+2. Run `npx next telemetry disable` once.
 
 ## Making a change
 

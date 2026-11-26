@@ -147,7 +147,8 @@ async function waitForHealth(baseUrl: string, server: ChildProcess): Promise<voi
       throw new Error(`The server exited with code ${server.exitCode}. See ${serverLog}.`);
     }
     try {
-      const response = await fetch(`${baseUrl}/healthz`);
+      // A per-request limit, so a server that accepts but stalls cannot outlast the deadline.
+      const response = await fetch(`${baseUrl}/healthz`, { signal: AbortSignal.timeout(2_000) });
       const body = (await response.json()) as { database?: unknown };
       if (body.database === "ok") return;
     } catch {

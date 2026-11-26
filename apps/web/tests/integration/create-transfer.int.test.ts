@@ -1,7 +1,8 @@
 // Add-transfer spec: AC1, AC2 and AC3 stage 1 at the action boundary, and the safe failure
-// path (E13). The authorization matrix covers who may call the action (AC5).
+// path (E13). The authorization matrix covers who may call the action (AC5). Settle-transfer
+// spec: „Zapisz i rozlicz” saves the same way and opens the settle screen (section 4, D16).
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTransferAction } from "@/features/transfers/actions";
+import { createTransferAction, createTransferAndSettleAction } from "@/features/transfers/actions";
 import { todayInWarsaw } from "@/features/transfers/dates";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
@@ -27,7 +28,7 @@ beforeEach(async () => {
   testRequest.reset();
   vi.restoreAllMocks();
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   const org = await buildConfiguredOrganization();
   const operator = await buildMember(org.id, { role: "operator" });
@@ -180,5 +181,57 @@ describe("a failed save (E13)", () => {
     for (const secret of [sender, title, "Failing row"]) {
       expect(serialized).not.toContain(secret);
     }
+  });
+});
+
+describe("„Zapisz i rozlicz” (settle-transfer spec, D12, D16)", () => {
+  it.each<Encoding>(["object", "FormData"])(
+    "saves the Transfer unsettled from %s input and opens its settle screen",
+    async (encoding) => {
+      const target = await redirectTarget(createTransferAndSettleAction(encode(valid, encoding)));
+
+      const [row, ...others] = await savedRows();
+      expect(others).toEqual([]);
+      expect(target).toBe(`/operator/transfers/${row?.id}/settle?from=new`);
+      expect(row).toMatchObject({
+        organizationId: ctx.organizationId,
+        amountMinor: 24_000n,
+        sender: "Ewa Nowak",
+        title: "Składka 2027 Ewa i Kuba",
+        version: 1,
+      });
+      expect(await listTransfers(ctx, { page: 1 })).toMatchObject({ unsettledTotal: 1 });
+    },
+  );
+
+  it("refuses invalid input exactly as „Zapisz przelew” does and saves nothing", async () => {
+    const input = { ...valid, amount: "0", sender: " " };
+
+    const settleResult = await createTransferAndSettleAction(input);
+
+    expect(settleResult).toEqual(await createTransferAction(input));
+    expect(settleResult).toMatchObject({ ok: false, fieldErrors: { amount: expect.any(Array) } });
+    expect(await savedRows()).toEqual([]);
+  });
+
+  it("answers transfer.save_failed and logs only its own action name", async () => {
+    vi.spyOn(db.transfer, "create").mockRejectedValue(
+      Object.assign(new Error("Ewa"), { code: "P2000" }),
+    );
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await createTransferAndSettleAction(valid)).toEqual({
+      ok: false,
+      error: "transfer.save_failed",
+    });
+    expect(logged.mock.calls).toEqual([
+      [
+        {
+          event: "transfer.save_failed",
+          action: "createTransferAndSettleAction",
+          error: { name: "Error", code: "P2000" },
+        },
+      ],
+    ]);
   });
 });

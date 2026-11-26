@@ -107,6 +107,7 @@ src/app/
 - Transfers and their allocations.
 - The dues ledger and the "paid until" date.
 - The allocation suggestion (oldest unpaid year first).
+- The R09 spread of an excess to the following years (`spreadExcess`).
 - The duplicate-transfer rule and the rate-correction policy.
 
 **Not in `packages/core`:**
@@ -140,6 +141,8 @@ A piece of code belongs in the core only if all three answers are yes:
 2. Call the core.
 3. Save the result in `db.$transaction(...)`.
 4. Return a DTO.
+
+Pages and queries never compute dues years or periods; they use the core ledger's results.
 
 ## Server-side role and ownership checks
 
@@ -209,6 +212,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 - **Timestamps** use `DateTime @db.Timestamptz(3)`. **Calendar dates**, such as a transfer date, use `@db.Date`.
 - **Organisation scoping:** every organisation-owned table has `organization_id` and a unique `(organization_id, id)`.
 - **Atomic writes** use `db.$transaction(async (tx) => …)`. Concurrent edits of one transfer are blocked by a `version` column checked in the `where` clause (optimistic concurrency).
+- **Cross-row checks lock their rows.** A write that checks a rule across rows locks the rows it reads (`FOR UPDATE`, in id order) inside the transaction.
 - **"Paid until" is computed** by the core from rates and allocations, never stored.
 - **Migration commands:**
 

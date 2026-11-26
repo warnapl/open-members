@@ -11,17 +11,21 @@ const pageParam = z
   .regex(/^\d+$/)
   .transform((text) => Math.min(Number(text), Number.MAX_SAFE_INTEGER))
   .refine((page) => page >= 1);
-const savedParam = z.uuid();
+const idParam = z.uuid().transform((id) => id.toLowerCase());
 
 /**
  * The register's query string: `page` is a positive integer (a page after the last one
- * shows the last page); anything else, including a repeated parameter, means 1 (E15); `saved` is a UUID, anything else is ignored (E19).
+ * shows the last page); anything else, including a repeated parameter, means 1 (E15);
+ * `saved` and `settled` are UUIDs, anything else is ignored (E19). When both are valid,
+ * `saved` wins and `settled` is dropped (settle-transfer spec, section 5).
  * A page after the last one is clamped by the query.
  */
 export function parseTransfersPageParams(params: SearchParams): TransferPageRequest {
   const page = pageParam.safeParse(params.page);
-  const saved = savedParam.safeParse(params.saved);
-  return saved.success
-    ? { page: page.success ? page.data : 1, savedId: saved.data.toLowerCase() }
-    : { page: page.success ? page.data : 1 };
+  const saved = idParam.safeParse(params.saved);
+  const settled = idParam.safeParse(params.settled);
+  const request: TransferPageRequest = { page: page.success ? page.data : 1 };
+  if (saved.success) request.savedId = saved.data;
+  else if (settled.success) request.settledId = settled.data;
+  return request;
 }

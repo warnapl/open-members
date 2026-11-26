@@ -1,6 +1,7 @@
 // The add_organization_membership migration (task #12): its constraints, and a rollback
 // with the down SQL documented in the PR, followed by a clean re-apply. The
-// add_transfers_and_currency migration (#15): its CHECK constraints and column default.
+// add_transfers_and_currency migration (#15): its CHECK constraints and column default. The
+// add_allocations_and_dues migration (#23): its CHECKs, composite keys and backfills.
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -8,17 +9,31 @@ import { promisify } from "node:util";
 import { Client } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
+import { buildAllocation } from "./builders/allocations";
+import { buildDuesRate } from "./builders/dues-rates";
 import { buildMemberProfile, buildOrganization } from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
 import { buildUser, buildUserWithPassword } from "./builders/users";
 
 const MIGRATION = "20261124075549_add_organization_membership";
 const TRANSFERS_MIGRATION = "20261125212717_add_transfers_and_currency";
+const DUES_MIGRATION = "20261126193900_add_allocations_and_dues";
+
+// Kept in step with the rollback section of the PR that adds the dues migration. It loses
+// every Settlement, so it is for a database with no real data only (settle-transfer spec,
+// Data Model, Rollback).
+const DUES_DOWN_SQL = `
+  DROP TABLE allocations;
+  DROP TABLE dues_rates;
+  ALTER TABLE member_profiles DROP COLUMN dues_start_date;
+  DELETE FROM _prisma_migrations WHERE migration_name = '${DUES_MIGRATION}';
+`;
 
 // Kept in step with the rollback section of the PR that adds the migration. The later
 // transfers migration depends on `organizations`, so it is undone first. (Its own rollback
 // keeps the table: add-transfer spec, Data Model.)
 const DOWN_SQL = `
+  ${DUES_DOWN_SQL}
   DROP TABLE transfers;
   ALTER TABLE organizations DROP COLUMN currency;
   DELETE FROM _prisma_migrations WHERE migration_name = '${TRANSFERS_MIGRATION}';
@@ -173,7 +188,213 @@ describe("transfer constraints (add-transfer spec, AC2)", () => {
   });
 });
 
+describe("dues rate constraints (settle-transfer spec, Data Model)", () => {
+  it("accepts a Rate from 1 January, from 1 and up to the largest safe integer", async () => {
+    const org = await buildOrganization({ duesRate: null });
+
+    await expect(
+      buildDuesRate(org.id, { validFrom: "1900-01-01", amountMinor: 1n }),
+    ).resolves.toMatchObject({ amountMinor: 1n });
+    await expect(
+      buildDuesRate(org.id, { validFrom: "9999-01-01", amountMinor: 9_007_199_254_740_991n }),
+    ).resolves.toMatchObject({ amountMinor: 9_007_199_254_740_991n });
+  });
+
+  it.each([
+    ["amount 0", { amountMinor: 0n }, /dues_rates_amount_minor_range/],
+    ["a negative amount", { amountMinor: -1n }, /dues_rates_amount_minor_range/],
+    ["an unsafe amount", { amountMinor: 9_007_199_254_740_992n }, /dues_rates_amount_minor_range/],
+    ["the currency pln", { currency: "pln" }, /dues_rates_currency_format/],
+    ["a start on 1 February", { validFrom: "2026-02-01" }, /dues_rates_valid_from_first_of_year/],
+    ["a start on 2 January", { validFrom: "2026-01-02" }, /dues_rates_valid_from_first_of_year/],
+    ["a start in 1899", { validFrom: "1899-01-01" }, /dues_rates_valid_from_first_of_year/],
+  ])("rejects %s", async (_, overrides, constraint) => {
+    const org = await buildOrganization({ duesRate: null });
+
+    await expect(buildDuesRate(org.id, overrides)).rejects.toThrow(constraint);
+  });
+
+  it("rejects two Rates of one Organization from the same date, but not of two", async () => {
+    const first = await buildOrganization();
+    const second = await buildOrganization();
+
+    await expect(buildDuesRate(first.id)).rejects.toThrow();
+    await expect(buildDuesRate(second.id, { validFrom: "2027-01-01" })).resolves.toBeDefined();
+  });
+
+  it("blocks deleting an Organization that a Rate still links to", async () => {
+    const org = await buildOrganization();
+
+    await expect(db.organization.delete({ where: { id: org.id } })).rejects.toThrow();
+  });
+});
+
+describe("dues start date constraint", () => {
+  it.each(["1900-01-01", "9999-12-31"])("accepts %s", async (duesStartDate) => {
+    const org = await buildOrganization();
+
+    await expect(buildMemberProfile(org.id, { duesStartDate })).resolves.toBeDefined();
+  });
+
+  it("rejects a start date before 1900 on member_profiles_dues_start_date_range", async () => {
+    const org = await buildOrganization();
+
+    await expect(buildMemberProfile(org.id, { duesStartDate: "1899-12-31" })).rejects.toThrow(
+      /member_profiles_dues_start_date_range/,
+    );
+  });
+});
+
+describe("organization keys (engineering standards, Data and migrations)", () => {
+  it("gives allocations and dues_rates a unique (organization_id, id)", async () => {
+    const indexes = await db.$queryRaw<{ indexname: string }[]>`
+      SELECT indexname FROM pg_indexes
+      WHERE tablename IN ('allocations', 'dues_rates') AND indexdef LIKE 'CREATE UNIQUE INDEX%(organization_id, id)'
+      ORDER BY indexname`;
+
+    expect(indexes.map((index) => index.indexname)).toEqual([
+      "allocations_organization_id_id_key",
+      "dues_rates_organization_id_id_key",
+    ]);
+  });
+});
+
+describe("allocation constraints (settle-transfer spec, #23)", () => {
+  async function scene() {
+    const org = await buildOrganization();
+    const member = await buildMemberProfile(org.id);
+    const transfer = await buildTransfer(org.id, { amountMinor: 24_000 });
+    return { org, member, transfer };
+  }
+
+  it("accepts the bounds of every range", async () => {
+    const { org, member, transfer } = await scene();
+    const target = { transferId: transfer.id, memberId: member.id };
+
+    await expect(
+      buildAllocation(org.id, { ...target, duesYear: 1900, amountMinor: 1n, rateMinor: 1n }),
+    ).resolves.toBeDefined();
+    await expect(
+      buildAllocation(org.id, {
+        ...target,
+        duesYear: 9999,
+        amountMinor: 9_007_199_254_740_991n,
+        rateMinor: 9_007_199_254_740_991n,
+      }),
+    ).resolves.toMatchObject({
+      amountMinor: 9_007_199_254_740_991n,
+      rateMinor: 9_007_199_254_740_991n,
+    });
+  });
+
+  it.each([
+    ["amount 0", { amountMinor: 0n }, /allocations_amount_minor_range/],
+    ["an unsafe amount", { amountMinor: 9_007_199_254_740_992n }, /allocations_amount_minor_range/],
+    ["Rate 0", { rateMinor: 0n }, /allocations_rate_minor_range/],
+    ["an unsafe Rate", { rateMinor: 9_007_199_254_740_992n }, /allocations_rate_minor_range/],
+    ["the currency pln", { currency: "pln" }, /allocations_currency_format/],
+    ["dues year 1899", { duesYear: 1899 }, /allocations_dues_year_range/],
+    ["dues year 10000", { duesYear: 10_000 }, /allocations_dues_year_range/],
+  ])("rejects %s", async (_, overrides, constraint) => {
+    const { org, member, transfer } = await scene();
+
+    await expect(
+      buildAllocation(org.id, { transferId: transfer.id, memberId: member.id, ...overrides }),
+    ).rejects.toThrow(constraint);
+  });
+
+  it("rejects a second Allocation of one Transfer to the same Member and year (P07)", async () => {
+    const { org, member, transfer } = await scene();
+    const target = { transferId: transfer.id, memberId: member.id };
+    await buildAllocation(org.id, target);
+
+    await expect(buildAllocation(org.id, target)).rejects.toThrow();
+    await expect(buildAllocation(org.id, { ...target, duesYear: 2027 })).resolves.toBeDefined();
+  });
+
+  it("rejects an Allocation to another Organization's Member or Transfer (ADR-0002)", async () => {
+    const { org, member, transfer } = await scene();
+    const other = await scene();
+
+    await expect(
+      db.$executeRaw`
+        INSERT INTO allocations (id, organization_id, transfer_id, member_id, dues_year, amount_minor, currency, rate_minor)
+        VALUES (gen_random_uuid(), ${org.id}::uuid, ${transfer.id}::uuid, ${other.member.id}::uuid, 2026, 12000, 'PLN', 12000)`,
+    ).rejects.toThrow(/allocations_organization_id_member_id_fkey/);
+    await expect(
+      db.$executeRaw`
+        INSERT INTO allocations (id, organization_id, transfer_id, member_id, dues_year, amount_minor, currency, rate_minor)
+        VALUES (gen_random_uuid(), ${org.id}::uuid, ${other.transfer.id}::uuid, ${member.id}::uuid, 2026, 12000, 'PLN', 12000)`,
+    ).rejects.toThrow(/allocations_organization_id_transfer_id_fkey/);
+    expect(await db.allocation.count({ where: { organizationId: org.id } })).toBe(0);
+  });
+
+  it("blocks deleting a Transfer or a Member that an Allocation still links to", async () => {
+    const { org, member, transfer } = await scene();
+    await buildAllocation(org.id, { transferId: transfer.id, memberId: member.id });
+
+    await expect(db.transfer.delete({ where: { id: transfer.id } })).rejects.toThrow();
+    await expect(db.memberProfile.delete({ where: { id: member.id } })).rejects.toThrow();
+  });
+});
+
 describe("rollback", () => {
+  it("backfills a Rate and dues start dates for rows created before the dues migration", async () => {
+    await db.$disconnect();
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    try {
+      await client.query(DUES_DOWN_SQL);
+      // 23:30 UTC on New Year's Eve is already 2026 in Europe/Warsaw.
+      const organization = await client.query<{ id: string }>(
+        `INSERT INTO organizations (id, slug, name, currency, created_at, updated_at)
+         VALUES (gen_random_uuid(), $1, 'Klub', 'PLN', '2025-12-31T23:30:00Z', now())
+         RETURNING id`,
+        [`org-backfill-${Date.now()}`],
+      );
+      const organizationId = organization.rows[0]?.id;
+      // 22:30 UTC on 30 June is 1 July in Warsaw (summer time); 21:30 UTC is still 30 June.
+      await client.query(
+        `INSERT INTO member_profiles
+           (id, organization_id, membership_number, first_name, last_name, created_at, updated_at)
+         VALUES (gen_random_uuid(), $1, 1, 'Ewa', 'Nowak', '2025-06-30T22:30:00Z', now()),
+                (gen_random_uuid(), $1, 2, 'Kuba', 'Wiśniewski', '2025-06-30T21:30:00Z', now())`,
+        [organizationId],
+      );
+
+      await promisify(execFile)(process.execPath, [prismaCli, "migrate", "deploy"], {
+        cwd: webRoot,
+        env: { ...process.env },
+      });
+
+      const rates = await client.query(
+        `SELECT to_char(valid_from, 'YYYY-MM-DD') AS valid_from, amount_minor::text, currency
+         FROM dues_rates WHERE organization_id = $1`,
+        [organizationId],
+      );
+      expect(rates.rows).toEqual([
+        { valid_from: "2026-01-01", amount_minor: "12000", currency: "PLN" },
+      ]);
+      // UUID v7, as every id the app creates (engineering standards).
+      const versions = await client.query(
+        "SELECT uuid_extract_version(id) AS version FROM dues_rates WHERE organization_id = $1",
+        [organizationId],
+      );
+      expect(versions.rows).toEqual([{ version: 7 }]);
+      const starts = await client.query(
+        `SELECT membership_number, to_char(dues_start_date, 'YYYY-MM-DD') AS start
+         FROM member_profiles WHERE organization_id = $1 ORDER BY membership_number`,
+        [organizationId],
+      );
+      expect(starts.rows).toEqual([
+        { membership_number: 1, start: "2025-07-01" },
+        { membership_number: 2, start: "2025-06-30" },
+      ]);
+    } finally {
+      await client.end();
+    }
+  });
+
   // Runs last: it drops and re-creates the tables under the shared Prisma client.
   it("rolls back without touching existing accounts, then applies again", async () => {
     const { user, account } = await buildUserWithPassword();

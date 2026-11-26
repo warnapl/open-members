@@ -11,6 +11,7 @@ import { initialSignInState } from "@/features/auth/schemas";
 import { db } from "@/server/db";
 import { findMemberProfile } from "@/server/org-context";
 import {
+  DEMO_DUES_RATE,
   DEMO_ORGANIZATION,
   DEMO_PEOPLE,
   readSeedConfig,
@@ -34,6 +35,7 @@ async function emptyDatabase(): Promise<void> {
   await db.memberProfile.deleteMany();
   await db.account.deleteMany();
   await db.user.deleteMany();
+  await db.duesRate.deleteMany();
   await db.organization.deleteMany();
 }
 
@@ -43,6 +45,7 @@ async function snapshot() {
     users: await db.user.findMany({ orderBy: { email: "asc" } }),
     accounts: await db.account.findMany({ orderBy: { id: "asc" } }),
     profiles: await db.memberProfile.findMany({ orderBy: { membershipNumber: "asc" } }),
+    duesRates: await db.duesRate.findMany({ orderBy: { validFrom: "asc" } }),
   };
 }
 
@@ -123,6 +126,43 @@ describe("runDemoSeed", () => {
       [3, "operator"],
     ]);
     expect(profiles.every((profile) => profile.organizationId === organizations[0]?.id)).toBe(true);
+  });
+
+  it("gives the demo Organization one 120 zł Rate from 2025 and each person a dues start date", async () => {
+    await runDemoSeed(db, config);
+
+    const { organizations, profiles, duesRates } = await snapshot();
+    expect(
+      duesRates.map((rate) => [
+        rate.organizationId,
+        rate.validFrom.toISOString().slice(0, 10),
+        rate.amountMinor,
+        rate.currency,
+      ]),
+    ).toEqual([[organizations[0]?.id, "2025-01-01", DEMO_DUES_RATE.amountMinor, "PLN"]]);
+    expect(
+      profiles.map((profile) => [
+        profile.membershipNumber,
+        profile.duesStartDate.toISOString().slice(0, 10),
+      ]),
+    ).toEqual([
+      [1, "2026-01-10"],
+      [2, "2026-02-01"],
+      [3, "2025-01-15"],
+    ]);
+  });
+
+  it("keeps an existing demo Organization's Rate and start dates on a rerun", async () => {
+    await runDemoSeed(db, config);
+    // As the migration's backfill leaves an existing demo database.
+    await db.duesRate.updateMany({ data: { validFrom: new Date("2024-01-01T00:00:00Z") } });
+    await db.memberProfile.updateMany({
+      data: { duesStartDate: new Date("2024-06-30T00:00:00Z") },
+    });
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 0, verified: 3 });
+    expect(await snapshot()).toEqual(before);
   });
 
   it("leaves every value, link and password hash unchanged on a rerun", async () => {

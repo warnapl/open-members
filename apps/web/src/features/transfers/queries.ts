@@ -20,27 +20,31 @@ export interface TransferRow {
   currency: CurrencyCode;
   sender: string;
   title: string;
-  /** False until #17 derives it from Allocations (Q1). */
+  /** True exactly when the Transfer has Allocations (settle-transfer spec, section 2). */
   settled: boolean;
 }
 
 export interface TransferPage {
   rows: TransferRow[];
-  /** After clamping, or the page that holds `savedId`. */
+  /** After clamping, or the page that holds `savedId` or `settledId`. */
   page: number;
   /** At least 1. */
   pageCount: number;
   total: number;
-  /** Q16. Equals `total` until #17 derives the settled state from Allocations. */
+  /** Q16. The Transfers with no Allocations. */
   unsettledTotal: number;
   /** The requested `savedId` when it is a Transfer of this Organization, else null. */
   savedId: string | null;
+  /** The requested `settledId`, handled as `savedId`; null whenever `savedId` was requested. */
+  settledId: string | null;
 }
 
 export interface TransferPageRequest {
   page: number;
   /** A well-formed UUID from `?saved=`. */
   savedId?: string;
+  /** A well-formed UUID from `?settled=`. Ignored when `savedId` is given. */
+  settledId?: string;
 }
 
 function parseCurrency(code: string): CurrencyCode {
@@ -62,43 +66,49 @@ export async function organizationCurrency(ctx: OrgContext): Promise<CurrencyCod
 
 /**
  * One page of the Organization's Transfer register, newest date first. Counts and rows
- * come from one snapshot, so they agree within a response. With `savedId` of a Transfer
- * in this Organization, the page that holds it is returned instead of `page`; any other
- * id is ignored, and the answer is the same for another Organization's id as for an
- * unknown one (E19).
+ * come from one snapshot, so they agree within a response. A Transfer is settled exactly
+ * when it has Allocations. With `savedId` (or, without it, `settledId`) of a Transfer in
+ * this Organization, the page that holds it is returned instead of `page`; any other id is
+ * ignored, and the answer is the same for another Organization's id as for an unknown one
+ * (E19).
  */
 export async function listTransfers(
   ctx: OrgContext,
   request: TransferPageRequest,
 ): Promise<TransferPage> {
   const organizationId = ctx.organizationId;
+  // `saved` wins: a request naming both is handled as if it named only `saved`.
+  const markedKind = request.savedId ? "saved" : request.settledId ? "settled" : null;
+  const markedId = request.savedId ?? request.settledId;
   return db.$transaction(
     async (tx) => {
       const total = await tx.transfer.count({ where: { organizationId } });
-      // #17 replaces this with the same derivation as `settled`, in this query (Q16).
-      const unsettledTotal = total;
+      // The same derivation as each row's `settled` below (Q16).
+      const unsettledTotal = await tx.transfer.count({
+        where: { organizationId, allocations: { none: {} } },
+      });
       const pageCount = Math.max(1, Math.ceil(total / TRANSFERS_PAGE_SIZE));
 
-      const saved = request.savedId
+      const marked = markedId
         ? await tx.transfer.findFirst({
-            where: { organizationId, id: request.savedId },
+            where: { organizationId, id: markedId },
             select: { id: true, transferDate: true, createdAt: true },
           })
         : null;
 
       let page: number;
-      if (saved) {
-        // Transfers listed before the saved one, in the register's order below.
+      if (marked) {
+        // Transfers listed before the marked one, in the register's order below.
         const before = await tx.transfer.count({
           where: {
             organizationId,
             OR: [
-              { transferDate: { gt: saved.transferDate } },
-              { transferDate: saved.transferDate, createdAt: { gt: saved.createdAt } },
+              { transferDate: { gt: marked.transferDate } },
+              { transferDate: marked.transferDate, createdAt: { gt: marked.createdAt } },
               {
-                transferDate: saved.transferDate,
-                createdAt: saved.createdAt,
-                id: { gt: saved.id },
+                transferDate: marked.transferDate,
+                createdAt: marked.createdAt,
+                id: { gt: marked.id },
               },
             ],
           },
@@ -120,6 +130,7 @@ export async function listTransfers(
           currency: true,
           sender: true,
           title: true,
+          _count: { select: { allocations: true } },
         },
       });
 
@@ -135,15 +146,15 @@ export async function listTransfers(
             currency: parseCurrency(row.currency),
             sender: row.sender,
             title: row.title,
-            // #17 derives this from Allocations in this query (Q1). Nothing settles yet.
-            settled: false,
+            settled: row._count.allocations > 0,
           };
         }),
         page,
         pageCount,
         total,
         unsettledTotal,
-        savedId: saved?.id ?? null,
+        savedId: markedKind === "saved" ? (marked?.id ?? null) : null,
+        settledId: markedKind === "settled" ? (marked?.id ?? null) : null,
       };
     },
     { isolationLevel: "RepeatableRead" },

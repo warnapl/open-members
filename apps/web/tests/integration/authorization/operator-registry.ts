@@ -6,13 +6,15 @@
 // An Operator story adds its actions and queries here in the same PR (CODE_REVIEW.md).
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
-import { createTransferAction } from "@/features/transfers/actions";
+import { createTransferAction, createTransferAndSettleAction } from "@/features/transfers/actions";
 import {
   listTransfers,
   organizationCurrency,
   type TransferPage,
 } from "@/features/transfers/queries";
-import { transferSavedHref } from "@/features/transfers/routes";
+import { settleHref, transferSavedHref, transferSettledHref } from "@/features/transfers/routes";
+import { settleTransferAction } from "@/features/settlement/actions";
+import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import type { WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
 import { fixtureListProfileIds, fixtureRenameProfileAction } from "./fixtures";
@@ -101,7 +103,57 @@ function transferPageOfA(world: World): TransferPage {
     total: rows.length,
     unsettledTotal: rows.length,
     savedId: null,
+    settledId: null,
   } as TransferPage;
+}
+
+const SETTLEMENT = "src/features/settlement";
+
+/** A's first Transfer on its settle screen: unsettled, with every profile of A (D15). */
+function settleFormOfA(world: World): SettleForm {
+  const [transfer] = world.a.transfers;
+  if (!transfer) throw new Error("The world has no Transfers in A.");
+  const members = [...world.a.profiles]
+    .sort(
+      (left, right) =>
+        left.firstName.localeCompare(right.firstName, "pl") ||
+        left.membershipNumber - right.membershipNumber,
+    )
+    .map((profile) => ({
+      id: profile.id,
+      label: `${profile.lastName} ${profile.firstName} (#${String(profile.membershipNumber).padStart(4, "0")})`,
+      duesStartDate: profile.duesStartDate.toISOString().slice(0, 10),
+      allocatedByYear: [],
+    }));
+  return {
+    kind: "unsettled",
+    transfer: {
+      id: transfer.id,
+      version: transfer.version,
+      transferDate: transfer.transferDate.toISOString().slice(0, 10),
+      amountMinor: Number(transfer.amountMinor),
+      currency: transfer.currency,
+      sender: transfer.sender,
+      title: transfer.title,
+    },
+    rates: [{ validFrom: "2026-01-01", rate: 12_000, currency: "PLN" }],
+    lastYear: Number(transfer.transferDate.toISOString().slice(0, 4)) + 10,
+    members,
+  } as unknown as SettleForm;
+}
+
+/** A's first Transfer (240 zł) settled as 120 zł to each of A's two plain profiles for 2026. */
+function settleInputOfA(world: World): ActionInput {
+  const [first, second] = world.a.rows;
+  if (!first || !second) throw new Error("The world needs two profiles in A.");
+  return {
+    transferId: firstRow(world.a.transfers),
+    version: "1",
+    allocations: JSON.stringify([
+      { memberId: first.id, duesYear: 2026, amount: "120" },
+      { memberId: second.id, duesYear: 2026, amount: "120,00" },
+    ]),
+  };
 }
 
 export const operatorOperations: OperatorOperation[] = [
@@ -160,14 +212,103 @@ export const operatorOperations: OperatorOperation[] = [
     formData: true,
   },
   {
+    kind: "action",
+    key: `${TRANSFERS}/actions.ts#createTransferAndSettleAction`,
+    action: createTransferAndSettleAction,
+    validInput: () => ({
+      transferDate: "2026-11-20",
+      amount: "240,00",
+      sender: "Ewa Nowak",
+      title: "Składka 2026 Ewa i Kuba",
+    }),
+    expectEffect(world, before, after) {
+      const added = addedTransferRows(before, after);
+      expect(added).toEqual([
+        expect.objectContaining({
+          organization_id: world.a.id,
+          amount_minor: 24_000n,
+          sender: "Ewa Nowak",
+          title: "Składka 2026 Ewa i Kuba",
+          version: 1,
+        }),
+      ]);
+      // Saved unsettled: no Allocation, nothing else changes (D16).
+      expect({
+        ...after,
+        transfers: (after.transfers ?? []).filter((row) => !added.includes(row)),
+      }).toEqual(before);
+    },
+    successRedirect: (_world, before, after) =>
+      settleHref(onlyAddedTransferId(before, after), "new"),
+    formData: true,
+  },
+  {
     kind: "query",
     key: `${TRANSFERS}/queries.ts#listTransfers`,
-    // Twice: a plain first page, and with `savedId` naming a Transfer of B (E19).
+    // Three times: a plain first page, and with `savedId` or `settledId` naming a Transfer
+    // of B (E19; settle-transfer spec, Delta › transfers).
     run: async (ctx, world) => [
       await listTransfers(ctx, { page: 1 }),
       await listTransfers(ctx, { page: 1, savedId: firstRow(world.b.transfers) }),
+      await listTransfers(ctx, { page: 1, settledId: firstRow(world.b.transfers) }),
     ],
-    expectedForA: (world) => [transferPageOfA(world), transferPageOfA(world)],
+    expectedForA: (world) => [
+      transferPageOfA(world),
+      transferPageOfA(world),
+      transferPageOfA(world),
+    ],
+  },
+  {
+    kind: "action",
+    key: `${SETTLEMENT}/actions.ts#settleTransferAction`,
+    action: settleTransferAction,
+    validInput: settleInputOfA,
+    expectEffect(world, before, after) {
+      const transferId = firstRow(world.a.transfers);
+      const known = new Set((before.allocations ?? []).map((row) => row.id));
+      const added = (after.allocations ?? []).filter((row) => !known.has(row.id));
+      const allocation = (memberId: string) => ({
+        id: expect.any(String),
+        organization_id: world.a.id,
+        transfer_id: transferId,
+        member_id: memberId,
+        dues_year: 2026,
+        amount_minor: 12_000n,
+        currency: "PLN",
+        rate_minor: 12_000n,
+        created_at: expect.any(Date),
+      });
+      expect(added).toHaveLength(2);
+      expect(added).toEqual(
+        expect.arrayContaining(world.a.rows.slice(0, 2).map((row) => allocation(row.id))),
+      );
+      // The claimed Transfer's version moves on; nothing else changes.
+      const bump = (row: Row): Row =>
+        row.id === transferId
+          ? { ...row, version: Number(row.version) + 1, updated_at: expect.any(Date) }
+          : row;
+      expect({
+        ...after,
+        allocations: (after.allocations ?? []).filter((row) => known.has(row.id)),
+      }).toEqual({ ...before, transfers: (before.transfers ?? []).map(bump) });
+    },
+    crossOrgTargetInput: (world) => ({
+      ...settleInputOfA(world),
+      transferId: firstRow(world.b.transfers),
+    }),
+    missingTargetInput: (world) => ({ ...settleInputOfA(world), transferId: randomUUID() }),
+    successRedirect: (world) => transferSettledHref(firstRow(world.a.transfers)),
+    formData: true,
+  },
+  {
+    kind: "query",
+    key: `${SETTLEMENT}/queries.ts#getSettleForm`,
+    // Twice: A's Transfer, and B's Transfer id, which must read as missing (matrix row 4).
+    run: async (ctx, world) => [
+      await getSettleForm(ctx, firstRow(world.a.transfers)),
+      await getSettleForm(ctx, firstRow(world.b.transfers)),
+    ],
+    expectedForA: (world) => [settleFormOfA(world), null],
   },
   {
     kind: "query",

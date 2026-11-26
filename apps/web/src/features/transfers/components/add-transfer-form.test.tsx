@@ -9,7 +9,10 @@ import {
 } from "./add-transfer-form";
 
 // The action is covered by integration tests; here only the form's markup.
-vi.mock("../actions", () => ({ createTransferAction: vi.fn() }));
+vi.mock("../actions", () => ({
+  createTransferAction: vi.fn(),
+  createTransferAndSettleAction: vi.fn(),
+}));
 
 const EMPTY: AddTransferValues = { transferDate: "", amount: "", sender: "", title: "" };
 
@@ -17,6 +20,7 @@ function render(state: AddTransferState, values: AddTransferValues = EMPTY, pend
   return renderToStaticMarkup(
     <AddTransferFormView
       action={() => {}}
+      settleAction={() => {}}
       state={state}
       pending={pending}
       values={values}
@@ -48,6 +52,7 @@ describe("AddTransferForm", () => {
     ]);
     expect(html).toMatch(/<form[^>]*novalidate/i);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz przelew<\/button>/);
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz i rozlicz<\/button>/);
   });
 
   it("uses a date picker capped at today, and a decimal keyboard for the amount", () => {
@@ -132,8 +137,19 @@ describe("AddTransferFormView", () => {
     expect(html).not.toContain('href="/sign-in"');
   });
 
-  it("disables the save button while pending", () => {
-    expect(render(null, EMPTY, true)).toMatch(/<button[^>]*disabled=""[^>]*>Zapisz przelew/);
+  it("disables both buttons while either save is pending (P15)", () => {
+    const html = render(null, EMPTY, true);
+
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Zapisz przelew/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Zapisz i rozlicz/);
+    expect(render(null, EMPTY, false)).not.toMatch(/<button[^>]*disabled=""/);
+  });
+
+  it("offers „Zapisz i rozlicz” after „Zapisz przelew”, as a second submit button", () => {
+    const html = render(null);
+    const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((match) => match[1]);
+
+    expect(buttons).toEqual(["Zapisz przelew", "Zapisz i rozlicz"]);
   });
 });
 

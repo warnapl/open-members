@@ -2,12 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { operatorAction, type ActionResult } from "@/server/action-wrappers";
-import { db } from "@/server/db";
-import { safeErrorLabel } from "@/server/safe-error";
-import { calendarDateToDb, todayInWarsaw } from "./dates";
-import { organizationCurrency } from "./queries";
-import { transferSavedHref } from "./routes";
-import { checkTransfer, createTransferInputSchema } from "./schemas";
+import { settleHref, transferSavedHref } from "./routes";
+import { insertTransfer } from "./save-transfer";
+import { createTransferInputSchema } from "./schemas";
 
 /**
  * Saves one Transfer typed in by an Operator, unsettled, in the caller's Organization,
@@ -18,37 +15,24 @@ export const createTransferAction = operatorAction(
   "createTransferAction",
   createTransferInputSchema,
   async (ctx, fields): Promise<ActionResult<never>> => {
-    // Throws for a currency missing from the core's table (E18): a configuration error.
-    const currency = await organizationCurrency(ctx);
-    const checked = checkTransfer(fields, currency, todayInWarsaw());
-    if (!checked.ok) return { ok: false, formErrors: [], fieldErrors: checked.fieldErrors };
-    const transfer = checked.value;
+    const inserted = await insertTransfer(ctx, fields, "createTransferAction");
+    if (!inserted.ok) return inserted.result;
+    // Outside the save's failure handling, so the redirect is never caught as a failed save.
+    redirect(transferSavedHref(inserted.id));
+  },
+);
 
-    let id: string;
-    try {
-      ({ id } = await db.transfer.create({
-        data: {
-          organizationId: ctx.organizationId,
-          transferDate: calendarDateToDb(transfer.transferDate),
-          amountMinor: BigInt(transfer.amount),
-          currency: transfer.currency,
-          sender: transfer.sender,
-          title: transfer.title,
-        },
-        select: { id: true },
-      }));
-    } catch (error) {
-      // A database message can quote the row, and so the Sender and the title: log only
-      // the event, the action and the error's name and code (spec, section 3).
-      console.error({
-        event: "transfer.save_failed",
-        action: "createTransferAction",
-        error: safeErrorLabel(error),
-      });
-      return { ok: false, error: "transfer.save_failed" };
-    }
-
-    // Outside the try, so the redirect is never caught as a failed save.
-    redirect(transferSavedHref(id));
+/**
+ * „Zapisz i rozlicz”: saves the Transfer exactly as `createTransferAction` does, then opens
+ * its settle screen with the arrival notice (settle-transfer spec, section 4; P11). The
+ * Transfer stays saved whatever happens on the settle screen (D16).
+ */
+export const createTransferAndSettleAction = operatorAction(
+  "createTransferAndSettleAction",
+  createTransferInputSchema,
+  async (ctx, fields): Promise<ActionResult<never>> => {
+    const inserted = await insertTransfer(ctx, fields, "createTransferAndSettleAction");
+    if (!inserted.ok) return inserted.result;
+    redirect(settleHref(inserted.id, "new"));
   },
 );

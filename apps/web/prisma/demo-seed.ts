@@ -7,6 +7,10 @@ import type { PrismaClient } from "../src/generated/prisma/client";
 
 export const DEMO_ORGANIZATION = { slug: "klub-gumowej-kaczki", name: "Klub Gumowej Kaczki" };
 
+// The demo Organization's one Rate row: the brief's 120 zł, from 2025 (settle-transfer
+// spec, Seed and builders). In the Organization's currency, PLN by default.
+export const DEMO_DUES_RATE = { validFrom: "2025-01-01", amountMinor: 12_000n } as const;
+
 // Synthetic people on a reserved `.example` domain (engineering standards, principle 5).
 export const DEMO_PEOPLE = [
   {
@@ -15,6 +19,7 @@ export const DEMO_PEOPLE = [
     lastName: "Nowak",
     membershipNumber: 1,
     role: "member",
+    duesStartDate: "2026-01-10",
   },
   {
     email: "kuba@klub-gumowej-kaczki.example",
@@ -22,6 +27,7 @@ export const DEMO_PEOPLE = [
     lastName: "Wiśniewski",
     membershipNumber: 2,
     role: "member",
+    duesStartDate: "2026-02-01",
   },
   {
     email: "skarbnik@klub-gumowej-kaczki.example",
@@ -29,6 +35,7 @@ export const DEMO_PEOPLE = [
     lastName: "Zając",
     membershipNumber: 3,
     role: "operator",
+    duesStartDate: "2025-01-15",
   },
 ] as const;
 
@@ -70,10 +77,16 @@ export interface SeedResult {
   verified: number;
 }
 
+/** A `YYYY-MM-DD` date as `@db.Date` stores it: UTC midnight. */
+function dbDate(iso: string): Date {
+  return new Date(`${iso}T00:00:00Z`);
+}
+
 /**
- * Creates the demo Organization and people, or verifies that they are already there, in
- * one transaction. Existing rows are never changed: no password reset, no relinking, no
- * role change. Any mismatch aborts everything with `SeedConflictError`.
+ * Creates the demo Organization, its Rate row and people, or verifies that they are
+ * already there, in one transaction. Existing rows are never changed: no password reset,
+ * no relinking, no role change, no new Rate or start date (an existing demo database keeps
+ * its backfilled values). Any mismatch aborts everything with `SeedConflictError`.
  */
 export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise<SeedResult> {
   // Hash once, outside the transaction: hashing is deliberately slow.
@@ -87,6 +100,17 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
       throw new SeedConflictError("slug");
     }
     organization ??= await tx.organization.create({ data: DEMO_ORGANIZATION });
+    // Only an Organization with no Rate at all gets one; the migration backfills the rest.
+    if ((await tx.duesRate.count({ where: { organizationId: organization.id } })) === 0) {
+      await tx.duesRate.create({
+        data: {
+          organizationId: organization.id,
+          validFrom: dbDate(DEMO_DUES_RATE.validFrom),
+          amountMinor: DEMO_DUES_RATE.amountMinor,
+          currency: organization.currency,
+        },
+      });
+    }
 
     const result: SeedResult = { created: 0, verified: 0 };
     for (const person of DEMO_PEOPLE) {
@@ -124,6 +148,7 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
             membershipNumber: person.membershipNumber,
             firstName: person.firstName,
             lastName: person.lastName,
+            duesStartDate: dbDate(person.duesStartDate),
           },
         });
         result.created += 1;

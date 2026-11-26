@@ -34,7 +34,7 @@ Each step exits on `npm run check`; the gate (step 8 of the skill) also runs `np
 
 - **`spreadExcess` returns the Member's rows in year order.** The spec fixes the signature but not the order of `rows`. It returns every pending row (topped up where the excess went), the capped row, and one new row per year that received excess and had no pending row, sorted by year (stable, so repeated years keep their input order). The form in PR 2 shows a Member's rows oldest first. A row capped to nothing stays in `rows` with a zero amount; saving refuses it (P07).
 - **`settleTransfer` reports a Member's ledger currency error on that Member's rows** as `settlement.currency_mismatch` with the row index: an existing Allocation in another currency than the schedule's makes that Member's dues unreadable.
-- **Branch coverage is measured with a temporary `npm install --no-save @vitest/coverage-v8@5.1.1`**, not a committed dependency: adding one needs the owner's approval (AGENTS.md). The figures go in the PR body.
+- **Branch coverage is measured with Node's built-in test coverage** (`node --experimental-test-coverage`, with a scratch adapter mapping the `vitest` API onto `node:test`), not a new dependency: adding `@vitest/coverage-v8` needs the owner's approval (AGENTS.md). Result: `dues-ledger.ts` 100%, `settlement.ts` 100%, `dues-year.ts` 100%, `rate-schedule.ts` 96% branches.
 
 ## Risks
 
@@ -47,6 +47,6 @@ Each step exits on `npm run check`; the gate (step 8 of the skill) also runs `np
 
 ### Phase 1: Core (#20)
 
-- [ ] 1.1 Add dues-year.ts and rate-schedule.ts with tests
-- [ ] 1.2 Add dues-ledger.ts (duesLedger, spreadExcess) with tests
-- [ ] 1.3 Add settlement.ts (settleTransfer) with tests, export from index.ts, record coverage
+- [x] 1.1 Add dues-year.ts and rate-schedule.ts with tests — d8d934ee
+- [x] 1.2 Add dues-ledger.ts (duesLedger, spreadExcess) with tests — ebca38be
+- [x] 1.3 Add settlement.ts (settleTransfer) with tests, export from index.ts, record coverage — 1578aae7

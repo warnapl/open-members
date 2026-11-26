@@ -2,7 +2,7 @@
 
 Source doc: .ai/specs/2026-11-26-settlement-settle-transfer.md (revision 2, approved 2026-11-26)
 Issue: #20 (task of story #17), closed by this PR
-Status: in-progress
+Status: complete
 
 ## Goal
 
@@ -42,6 +42,8 @@ Each step exits on `npm run check`; the gate (step 8 of the skill) also runs `np
 - The API is unused until PR 2; a change to it later is a spec revision (spec, Dependencies).
 
 ## Progress
+
+PR: #51
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 

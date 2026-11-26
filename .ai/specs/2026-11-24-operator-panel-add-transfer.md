@@ -1,5 +1,7 @@
 # Operator panel: an Operator adds a Transfer by hand
 
+> ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-card.md` (2026-11-26) — sections: Scope and exclusions, the "Demo seed Transfers" line, in part (Ola's one demo Transfer). Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-access-operator-only.md
 
 Status: **Approved (revision 4), 2026-11-24.** The owner approved revision 4 on 2026-11-24. Revision 4 applies the [product brief](product-brief.md) refresh of 2026-11-24 (Key flows F1, decisions 11–20) and the owner's answers Q13–Q16 of the same day: a required Sender, the register after saving, an unsettled count, and room for #17's settle step. It supersedes Q6. Revision 3 was approved on 2026-11-24; the owner then reopened its add-only flow (brief decision 13). The owner answered Q1–Q9 and approved revision 2 on 2026-11-24, then approved revision 3 the same day. Revision 3 applies the owner's money decisions Q10–Q12 of the same day: amounts are integer minor units with an ISO 4217 currency on every row, in `BIGINT` columns, and the money standards and ADRs change in this spec PR. Revision 2 applied the [pre-implementation review](../analysis/pre-implement-2026-11-24-operator-panel-add-transfer.md) (see Review response). Implementation can start: #13 merged as `060bfe28` (see the readiness gate in Dependencies).

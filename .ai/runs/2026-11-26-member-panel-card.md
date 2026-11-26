@@ -53,6 +53,6 @@ From the spec's Out of scope and the PR split (Q1):
 
 ### Phase 1: Playwright harness
 
-- [ ] 1.1 Add Playwright, the E2E harness and a first sign-in page test
+- [x] 1.1 Add Playwright, the E2E harness and a first sign-in page test — 6c94bf1b
 - [ ] 1.2 Add the member-signs-in journey
 - [ ] 1.3 Add the e2e CI job and the docs

@@ -317,6 +317,29 @@ describe("refused Settlements save nothing and keep the version", () => {
     });
   });
 
+  it("reports an amount that does not convert together with the other rows' failures", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+
+    const result = await settle(transfer, [
+      { memberId: ewa.id, duesYear: 2026, amount: "0,001" },
+      { memberId: kuba.id, duesYear: 2025, amount: "120" },
+      { memberId: ewa.id, duesYear: 2026, amount: "60" },
+    ]);
+
+    expect(result).toEqual({
+      result: {
+        ok: false,
+        formErrors: [],
+        fieldErrors: {
+          "allocations.0.amount": ["Kwota ma za dużo miejsc po przecinku."],
+          "allocations.1.year": ["Składki tego członka są należne od roku 2026."],
+          "allocations.2.year": ["Rok 2026 jest już przypisany temu członkowi."],
+        },
+      },
+    });
+    expect(await versionOf(transfer.id)).toBe(1);
+  });
+
   it("refuses an amount with more decimals than the currency has", async () => {
     const { ewa, transfer } = await demoScene();
 

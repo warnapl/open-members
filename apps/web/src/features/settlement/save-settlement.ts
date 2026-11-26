@@ -107,23 +107,22 @@ async function claimTransfer(
 function toProposed(
   input: SettleTransferInput,
   transferCurrency: CurrencyCode,
-): ProposedAllocation[] {
+): { proposed: ProposedAllocation[]; conversionErrors: Record<string, string[]> } {
   const digits = minorUnitDigits(transferCurrency);
   const fieldErrors: Record<string, string[]> = {};
   const proposed = input.rows.map((row, index): ProposedAllocation => {
     const minorUnits = toMinorUnits(row.amount, digits);
     const amount = minorUnits.ok ? moneyFromMinorUnits(minorUnits.value) : minorUnits;
     if (!amount.ok) fieldErrors[rowFieldKey(index, "amount")] = [amountTextMessage(amount.error)];
+    // ZERO stands in for an amount that does not convert, so the core still checks the row's
+    // Member and year; its `amount_not_positive` for that row is dropped below.
     return {
       memberId: memberId(row.memberId),
       duesYear: row.duesYear,
       amount: amount.ok ? amount.value : ZERO,
     };
   });
-  if (Object.keys(fieldErrors).length > 0) {
-    throw new SettlementRefused({ formErrors: [], fieldErrors });
-  }
-  return proposed;
+  return { proposed, conversionErrors: fieldErrors };
 }
 
 /** Steps 2 and 3: lock the proposed Members in id order, then read their dues. */
@@ -214,7 +213,9 @@ export async function saveSettlement(
       });
       const transferCurrency = currency(transfer.currency);
       const transferAmount = money(transfer.amountMinor);
-      const proposed = toProposed(input, transferCurrency);
+      const { proposed, conversionErrors } = toProposed(input, transferCurrency);
+      const unconverted = (row: number | null) =>
+        row !== null && rowFieldKey(row, "amount") in conversionErrors;
 
       const members = await lockAndReadMembers(
         tx,
@@ -236,6 +237,8 @@ export async function saveSettlement(
         rates: schedule.value,
         lastYear: lastAllocatableYear(calendarDate(transfer.transferDate)),
       });
+      // Every failed rule shows together (spec, section 1), conversion errors included. A
+      // row whose amount did not convert can never pass the core (ZERO is not positive).
       if (!decided.ok) {
         const ledgers = new Map<MemberId, DuesLedger | null>();
         const ledgerOf = (id: MemberId): DuesLedger | null => {
@@ -246,22 +249,32 @@ export async function saveSettlement(
           }
           return ledgers.get(id) ?? null;
         };
-        throw new SettlementRefused(
-          settlementIssueErrors(decided.error, {
-            currency: transferCurrency,
-            transferAmount,
-            rows: proposed,
-            dueOf: (row) => {
-              const proposedRow = proposed[row];
-              const ledger = proposedRow ? ledgerOf(proposedRow.memberId) : null;
-              return proposedRow && ledger ? ledger.yearDues(proposedRow.duesYear).due : ZERO;
-            },
-            startYearOf: (row) => {
-              const member = members.get(proposed[row]?.memberId ?? memberId(""));
-              return member ? duesYearOf(member.duesStartDate) : 0;
-            },
-          }),
+        const issues = decided.error.filter(
+          (issue) => !(issue.code === "settlement.amount_not_positive" && unconverted(issue.row)),
         );
+        const errors = settlementIssueErrors(issues, {
+          currency: transferCurrency,
+          transferAmount,
+          rows: proposed,
+          dueOf: (row) => {
+            const proposedRow = proposed[row];
+            const ledger = proposedRow ? ledgerOf(proposedRow.memberId) : null;
+            return proposedRow && ledger ? ledger.yearDues(proposedRow.duesYear).due : ZERO;
+          },
+          startYearOf: (row) => {
+            const member = members.get(proposed[row]?.memberId ?? memberId(""));
+            return member ? duesYearOf(member.duesStartDate) : 0;
+          },
+        });
+        throw new SettlementRefused({
+          formErrors: errors.formErrors,
+          fieldErrors: { ...errors.fieldErrors, ...conversionErrors },
+        });
+      }
+
+      // Unreachable while ZERO fails the core; kept so a rule change cannot save a bad row.
+      if (Object.keys(conversionErrors).length > 0) {
+        throw new SettlementRefused({ formErrors: [], fieldErrors: conversionErrors });
       }
 
       await tx.allocation.createMany({

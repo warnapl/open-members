@@ -102,7 +102,7 @@ Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 
 ## Requirement: The register lists Transfers by page with their settlement state
 
-The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) or unsettled („Nierozliczony”), and SHALL show the number of unsettled Transfers above the list.
+The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, and SHALL show the number of unsettled Transfers above the list.
 
 ### Scenario: Second page
 
@@ -116,12 +116,12 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 
 ### Scenario: Unsettled count
 
-- WHEN the Organization has 3 Transfers and none is settled
-- THEN „Nierozliczone: 3” appears above the table
+- WHEN the Organization has 3 Transfers and one has a saved Settlement
+- THEN „Nierozliczone: 2” appears above the table
 
-### Scenario: A saved id from elsewhere
+### Scenario: A saved or settled id from elsewhere
 
-- WHEN the Operator of A opens `/operator/transfers?saved=` with the id of a Transfer of Organization B, an unknown id or a malformed value
+- WHEN the Operator of A opens `/operator/transfers?saved=` or `?settled=` with the id of a Transfer of Organization B, an unknown id or a malformed value
 - THEN page 1 is shown with no notice and no marked row, and the response holds no data of B
 
 ### Scenario: Empty register
@@ -132,9 +132,21 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 ### Scenario: New Transfers are unsettled
 
 - WHEN a Transfer has just been added
-- THEN the register labels it „Nierozliczony”
+- THEN the register labels it „Nierozliczony” and offers „Rozlicz”
 
-Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
+### Scenario: Settled Transfers offer no „Rozlicz”
+
+- WHEN a Transfer has a saved Settlement
+- THEN its row reads „Rozliczony” and has no „Rozlicz” link
+
+### Scenario: Rolled-back Settlement
+
+- WHEN a Settlement of a Transfer fails and is rolled back
+- THEN the register still labels it „Nierozliczony”
+
+Frozen by: `apps/web/tests/integration/list-transfers.int.test.ts` and `apps/web/src/features/transfers/components/transfer-register.test.tsx`
+
+Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md, modified by .ai/specs/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: Only Operators add Transfers
 

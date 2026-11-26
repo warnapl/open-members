@@ -24,8 +24,8 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 5     | 5.1     | Add the SettleTransferForm client component                                | inline  | done   | 2e1f85d |
 | 5     | 5.2     | Add the settle page with the settled view                                  | inline  | done   | 607e233 |
 | 5     | 5.3     | Add „Zapisz i rozlicz” to the add form                                     | inline  | done   | bdb1407 |
-| 6     | 6.1     | Apply the approved standards amendments and the glossary term              | group:A | done   | (next)  |
-| 6     | 6.2     | Archive the Delta into the settlement and transfers capabilities           | group:A | todo   | —       |
+| 6     | 6.1     | Apply the approved standards amendments and the glossary term              | group:A | done   | ee03326 |
+| 6     | 6.2     | Archive the Delta into the settlement and transfers capabilities           | group:A | done   | (next)  |
 
 ## Goal
 

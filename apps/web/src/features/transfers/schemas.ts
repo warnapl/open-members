@@ -90,6 +90,16 @@ function messageOf(code: CheckErrorCode): string {
   return ERROR_MESSAGES[code].message;
 }
 
+/**
+ * The add form's message for an amount typed as text that does not parse or convert. The
+ * settle form shows the same messages for its amounts (settle-transfer spec, section 4).
+ */
+export function amountTextMessage(
+  code: AmountParseError | AmountConversionError | MoneyError,
+): string {
+  return messageOf(code);
+}
+
 /** U+0000–U+001F and U+007F: PostgreSQL rejects NUL, and the register shows one line. */
 function hasControlCharacter(text: string): boolean {
   for (let index = 0; index < text.length; index++) {

@@ -55,4 +55,4 @@ From the spec's Out of scope and the PR split (Q1):
 
 - [x] 1.1 Add Playwright, the E2E harness and a first sign-in page test — 6c94bf1b
 - [x] 1.2 Add the member-signs-in journey — 30e7230e
-- [ ] 1.3 Add the e2e CI job and the docs
+- [x] 1.3 Add the e2e CI job and the docs — 2ca42d0f

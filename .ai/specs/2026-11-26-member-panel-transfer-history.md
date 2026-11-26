@@ -3,7 +3,8 @@
 Extends: .ai/specs/2026-11-23-member-panel-details.md
 Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
 Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
-Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: Implementation Plan › Follow-ups, the "#18 and #22" line, in part (#18 reads no dues, so it never extracts the shared loading of a Member's dues; #22 does)
+Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues, so it never extracts the shared loading of a Member's dues; #22 does)
+Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Dependencies › Downstream and Implementation Plan › Follow-ups, the "#18, #21, #22" line, in part (#18 reads Allocations only, not `dues_rates`, the start date or the ledger)
 
 Status: **Approved (revision 1), 2026-11-26.** The owner approved revision 1 on 2026-11-26, with the partial supersession of the #21 spec's Follow-up it proposes. The owner answered Q1–Q4 on 2026-11-26 (all "a"); the skeleton's defaults P1–P7 drew no objection. Revision 1 applies a fresh-context scope review (10 findings, all applied).
 Story: [#18](https://github.com/warnapl/open-members/issues/18) `member-panel/transfer-history` · Epic [#6](https://github.com/warnapl/open-members/issues/6) · Depends on [#17](https://github.com/warnapl/open-members/issues/17) (the #17 spec's PR 2, approved, not built) and, for the E2E journey, the #21 spec's PR 1 (approved, not built)
@@ -70,7 +71,7 @@ No prior-spec drift: the Details code matches its spec in the parts this story t
 - **Readiness gate: the #17 spec's PR 2 merged.** The query reads `allocations` and joins `transfers`; the integration tests settle through `settleTransferAction` and build rows with `tests/integration/builders/allocations.ts`. If the `allocations` columns change in a #17 spec revision, this spec follows in a revision approved before this PR merges.
 - **E2E gate: the #21 spec's PR 1 merged** (Playwright, `e2e/support/fixtures.ts` with `signIn`, `OPEN_MEMBERS_E2E_OTHER_MEMBER_ID`). Its journey uses #17's settle screen.
 - **Parallel:** #21's PR 2 also changes `/me`, moves `formatCalendarDate` and the surface helpers. Whichever of #18 and #21 ships second uses what the first moved; neither changes the other's behaviour. #19 deletes Allocations; this page shows the result on its next load with no work in either story.
-- **Not a dues reader** (P6): this story loads no Rates, no start date and no ledger, so it has nothing to share with `getOwnCard`. It supersedes, in part, #21's Follow-up _"the second of #18, #21 and #22 to ship extracts the shared loading of a Member's dues"_: #22, the other dues reader, extracts it.
+- **Not a dues reader** (P6): this story loads no Rates, no start date and no ledger, so it has nothing to share with `getOwnCard`. It supersedes, in part, #21's Parallel dependency and Follow-up (_"#18 (history) and #22 (members list) also read a Member's dues through `duesLedger`"_; _"the second of #18, #21 and #22 to ship extracts the shared loading of a Member's dues"_): #22, the other dues reader, extracts it. It also supersedes, in part, #17's Downstream line and Follow-up that group #18 with the ledger readers.
 
 ## 📝 Applicable domain rules
 
@@ -219,7 +220,12 @@ The system SHALL keep a Transfer out of every Member's history until its Settlem
 
 #### ADDED Requirement: Transfer history shows only the Member's own part of a Transfer
 
-The system SHALL show for each Transfer only its date and the Member's own Allocations, never its Sender, its title or its whole amount.
+The system SHALL show for each Transfer only its date and the Member's own Allocations, never its Sender or its title. The amount shown is always the sum of the Member's own Allocations; the Transfer's amount is never read or shown as a field of its own, so it appears only when the Member received all of it.
+
+##### Scenario: Sole recipient
+
+- WHEN a 120 zł Transfer is settled entirely as 120 zł for Ewa's 2026, and Ewa opens „Historia wpłat”
+- THEN her row shows 120,00 zł, the sum of her own Allocation
 
 ##### Scenario: Title naming another Member
 
@@ -317,7 +323,7 @@ Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
 ## 📝 Decisions in play
 
 - **Relies on:** brief Member panel, Users (_"A Member cannot see other Members"_), Demo scenario, R02, R03, R06, R08, D03, N02, Later (arrears view, bank details); #15 spec Q9 (AC4 stage 2) and its `formatMoney` handoff; #17 spec Data Model and Follow-ups; #19 spec (hard delete); #21 spec Q3, PR 1 and its surface helpers; standards Routes, Ownership, Test placement, UI, Security and privacy; ADR-0004.
-- **Supersedes, in part:** the #21 spec's Follow-up on extracting the shared loading of a Member's dues, for #18 only (see Dependencies). The #17 Follow-up _"read a Member's dues through `duesLedger` … never store a paid-through date or compute dues years themselves"_ still holds: the history reads no dues and computes none.
+- **Supersedes, in part, for #18 only** (see Dependencies): the #21 spec's Parallel dependency and Follow-up on the shared loading of a Member's dues, and the #17 spec's Downstream line and Follow-up that list #18 as a ledger reader. The rest of that #17 Follow-up, _"never store a paid-through date or compute dues years themselves"_, still holds: the history reads no dues and computes none.
 - **No brief change.** No Non-goal, Business rule or Decision changes.
 
 ## 📋 Phasing

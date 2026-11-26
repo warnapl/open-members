@@ -134,14 +134,14 @@ export function spreadExcess(
 
   const toppedUp = new Set<number>();
   const rows: SpreadRow[] = pending.map((other) => {
-    const extra = moved.find((m) => m.year === other.year);
+    const extra = moved.find((entry) => entry.year === other.year);
     if (extra === undefined || toppedUp.has(other.year)) return other;
     toppedUp.add(other.year);
     return { year: other.year, amount: addMoney(other.amount, extra.amount) };
   });
   rows.push({ year: row.year, amount: addMoney(kept, excess) });
-  for (const m of moved) {
-    if (!toppedUp.has(m.year)) rows.push(m);
+  for (const entry of moved) {
+    if (!toppedUp.has(entry.year)) rows.push(entry);
   }
   // Array.prototype.sort is stable, so rows of one year keep their order.
   rows.sort((a, b) => a.year - b.year);

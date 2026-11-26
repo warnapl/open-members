@@ -59,6 +59,21 @@ describe("settlementIssueErrors", () => {
     ]);
   });
 
+  it("shows the exact overage when the aggregate exceeds Money's range", () => {
+    const largest = money(Number.MAX_SAFE_INTEGER);
+    const c = context({
+      transferAmount: largest,
+      rows: [
+        { duesYear: 2026, amount: largest },
+        { duesYear: 2027, amount: money(2) },
+      ],
+    });
+
+    expect(errorsOf("settlement.sum_mismatch", null, c).formErrors).toEqual([
+      `Przypisania przekraczają kwotę przelewu o 0,02${NBSP}zł.`,
+    ]);
+  });
+
   it.each<[SettlementErrorCode, string, string]>([
     ["settlement.amount_not_positive", "amount", "Podaj kwotę większą od zera."],
     ["settlement.duplicate_year", "year", "Rok 2026 jest już przypisany temu członkowi."],

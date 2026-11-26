@@ -233,11 +233,12 @@ function spreadRow(
     );
     const target = rows[index];
     if (target) {
-      // A new object: the reducer never changes the state it was given (StrictMode runs it twice).
-      const current = parseRowAmount(target.amount, context.digits) ?? 0;
+      const current = parseRowAmount(target.amount, context.digits);
+      // Leave the inputs intact so the Operator can correct the invalid amount.
+      if (current === null && target.amount.trim() !== "") return { ...state, announcement: "" };
       rows[index] = {
         ...target,
-        amount: amountText((current + entry.amount) as Money, context.digits),
+        amount: amountText(((current ?? 0) + entry.amount) as Money, context.digits),
       };
     } else {
       rows.push({
@@ -417,10 +418,13 @@ export function rowNote(
   if (year === null || amount === null || amount === 0 || !ledger) return null;
   const typed = block.rows
     .filter((candidate) => rowYear(candidate) === year)
-    .reduce((sum, candidate) => sum + (parseRowAmount(candidate.amount, context.digits) ?? 0), 0);
-  const missing = ledger.yearDues(year).due - typed;
-  return missing > 0
-    ? `Rok ${year} pozostanie nieopłacony: brakuje ${formatMoney(missing as Money, context.currency)}.`
+    .reduce(
+      (sum, candidate) => sum + BigInt(parseRowAmount(candidate.amount, context.digits) ?? 0),
+      0n,
+    );
+  const missing = BigInt(ledger.yearDues(year).due) - typed;
+  return missing > 0n
+    ? `Rok ${year} pozostanie nieopłacony: brakuje ${formatMoney(missing, context.currency)}.`
     : `Rok ${year} zostanie opłacony.`;
 }
 
@@ -428,13 +432,13 @@ export function rowNote(
 export function totalsText(context: SettleFormContext, state: SettleFormState): string {
   const allocated = state.blocks
     .flatMap((block) => block.rows)
-    .reduce((sum, row) => sum + (parseRowAmount(row.amount, context.digits) ?? 0), 0);
+    .reduce((sum, row) => sum + BigInt(parseRowAmount(row.amount, context.digits) ?? 0), 0n);
   const total = context.data.transfer.amountMinor;
-  const money = (amount: number) => formatMoney(Math.abs(amount) as Money, context.currency);
+  const money = (amount: Money | bigint) => formatMoney(amount, context.currency);
   const head = `Przypisano: ${money(allocated)} z ${money(total)}.`;
-  const remainder = total - allocated;
-  if (remainder > 0) return `${head} Pozostało do przypisania: ${money(remainder)}.`;
-  if (remainder < 0)
-    return `${head} Przypisania przekraczają kwotę przelewu o ${money(remainder)}.`;
+  const remainder = BigInt(total) - allocated;
+  if (remainder > 0n) return `${head} Pozostało do przypisania: ${money(remainder)}.`;
+  if (remainder < 0n)
+    return `${head} Przypisania przekraczają kwotę przelewu o ${money(-remainder)}.`;
   return head;
 }

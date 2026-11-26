@@ -65,12 +65,12 @@ interface MessageRule {
 const rowYear = (row: number, context: IssueContext) => context.rows[row]?.duesYear ?? "";
 
 function sumMismatchMessage(context: IssueContext): string {
-  const allocated = context.rows.reduce((sum, row) => sum + row.amount, 0);
-  const remainder = context.transferAmount - allocated;
-  const money = (amount: number) => formatMoney(Math.abs(amount) as Money, context.currency);
-  return remainder > 0
+  const allocated = context.rows.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+  const remainder = BigInt(context.transferAmount) - allocated;
+  const money = (amount: bigint) => formatMoney(amount, context.currency);
+  return remainder > 0n
     ? `Przypisz całą kwotę przelewu. Pozostało do przypisania: ${money(remainder)}.`
-    : `Przypisania przekraczają kwotę przelewu o ${money(remainder)}.`;
+    : `Przypisania przekraczają kwotę przelewu o ${money(-remainder)}.`;
 }
 
 // A Record over the core's closed union: a new code without a message is a type error.

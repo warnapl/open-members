@@ -222,6 +222,23 @@ describe("R09: an excess moves on (P10)", () => {
     expect(state.announcement).toBe("");
   });
 
+  it("keeps the typed amounts when a spread would overwrite an invalid amount", () => {
+    const { state } = run([
+      ...rowFor(EWA, "2026", "", 1),
+      { type: "addRow", memberId: EWA },
+      { type: "setYear", memberId: EWA, key: 2, year: "2027" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "20,001" },
+      { type: "setAmount", memberId: EWA, key: 1, amount: "200" },
+      { type: "commitAmount", memberId: EWA, key: 1 },
+    ]);
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2026", "200"],
+      ["2027", "20,001"],
+    ]);
+    expect(state.announcement).toBe("");
+  });
+
   it("leaves an amount that does not parse alone", () => {
     const { state } = run(rowFor(EWA, "2026", "12,345", 1));
 
@@ -356,6 +373,21 @@ describe("what the form shows", () => {
     );
     expect(totalsText(context, run(rowFor(EWA, "2036", "300", 1)).state)).toBe(
       `Przypisano: 300,00${NBSP}zł z 240,00${NBSP}zł. Przypisania przekraczają kwotę przelewu o 60,00${NBSP}zł.`,
+    );
+  });
+
+  it("shows the exact total and remainder beyond Money's range", () => {
+    const defaults = formData();
+    const { context, state } = run(
+      [...rowFor(EWA, "2036", "90071992547409,91", 1), ...rowFor(OLA, "2036", "0,02", 2)],
+      {
+        ...defaults,
+        transfer: { ...defaults.transfer, amountMinor: money(Number.MAX_SAFE_INTEGER) },
+      },
+    );
+
+    expect(totalsText(context, state)).toBe(
+      `Przypisano: 90${NBSP}071${NBSP}992${NBSP}547${NBSP}409,93${NBSP}zł z 90${NBSP}071${NBSP}992${NBSP}547${NBSP}409,91${NBSP}zł. Przypisania przekraczają kwotę przelewu o 0,02${NBSP}zł.`,
     );
   });
 

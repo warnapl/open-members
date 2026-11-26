@@ -16,7 +16,7 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 3     | 3.1     | Add allocations, dues_rates and dues start date with seed and builders     | inline  | done   | 6114c65 |
 | 4     | 4.1     | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | done   | fdc8c42 |
 | 4     | 4.1-fix | Add settledId to the authorization matrix's register probe                 | inline  | done   | d1512c4 |
-| 4     | 4.2     | Move the Transfer check and insert into save-transfer.ts                   | inline  | done   | (next)  |
+| 4     | 4.2     | Move the Transfer check and insert into save-transfer.ts                   | inline  | done   | 89c4a7c |
 | 4     | 4.3     | Add settlement input schema and error messages                             | inline  | todo   | —       |
 | 4     | 4.4     | Add getSettleForm query                                                    | inline  | todo   | —       |
 | 4     | 4.5     | Add settleTransferAction with the locked atomic save                       | inline  | todo   | —       |

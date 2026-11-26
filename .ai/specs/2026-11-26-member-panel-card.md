@@ -320,18 +320,18 @@ The system SHALL return only the caller's own card, whatever the request's path,
 
 ## 📝 Edge Cases & Failure Scenarios
 
-| #   | Case                                                                           | What the user sees                                                                                                 |
-| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| E1  | The profile is unlinked or deleted between the guard and the query             | The not-found page, as on Details.                                                                                 |
-| E2  | No valid `dues_rates` row, or an Allocation in another currency (only via SQL) | The error boundary. The log holds the `rates.*` or `dues.currency_mismatch` code only.                             |
-| E3  | Membership number ≥ 10000, or a very long name                                 | „#10000”; the name wraps, never cut.                                                                               |
-| E4  | A Settlement commits while `/me` loads                                         | The snapshot shows the state before or after it, never a mix; the next load shows the new date. Nothing is cached. |
-| E5  | A start date moved forward by SQL leaves an Allocation before the start year   | The ledger ignores it for the date (#17 spec, section 1); the card follows the ledger.                             |
-| E6  | The paid-through date is long past                                             | The date, without a status (Q3).                                                                                   |
-| E7  | `/me` with any query string, or any sub-path that is not `/me/details`         | Own card, or 404.                                                                                                  |
-| E8  | E2E run without Docker or without `npm run build`                              | `test:e2e` fails before any test with the Testcontainers message or „Run `npm run build` first.”                   |
-| E9  | E2E port already taken                                                         | Cannot happen: the setup asks the OS for a free port.                                                              |
-| E10 | The seed's demo Settlement is refused on an existing database                  | `seed.demo_settlement_skipped` with codes only; the seed still succeeds.                                           |
+| #   | Case                                                                           | What the user sees                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | The profile is unlinked or deleted between the guard and the query             | The not-found page, as on Details.                                                                                                                                          |
+| E2  | No valid `dues_rates` row, or an Allocation in another currency (only via SQL) | The error boundary. The log holds the `rates.*` or `dues.currency_mismatch` code only.                                                                                      |
+| E3  | Membership number ≥ 10000, or a very long name                                 | „#10000”; the name wraps, never cut.                                                                                                                                        |
+| E4  | A Settlement commits while `/me` loads                                         | The snapshot shows the state before or after it, never a mix; the next load shows the new date. Nothing is cached.                                                          |
+| E5  | A start date moved forward by SQL leaves an Allocation before the start year   | The ledger ignores it for the date (#17 spec, section 1); the card follows the ledger.                                                                                      |
+| E6  | The paid-through date is long past                                             | The date, without a status (Q3).                                                                                                                                            |
+| E7  | `/me` with any query string, or any sub-path that is not `/me/details`         | Own card, or 404.                                                                                                                                                           |
+| E8  | E2E run without Docker or without `npm run build`                              | `test:e2e` fails before any test with the Testcontainers message or „Run `npm run build` first.”                                                                            |
+| E9  | E2E port already taken                                                         | The setup asks the OS for a free port. If another process takes it before the server starts, the setup tries a new port, up to three times, then fails with the server log. |
+| E10 | The seed's demo Settlement is refused on an existing database                  | `seed.demo_settlement_skipped` with codes only; the seed still succeeds.                                                                                                    |
 
 ## 📝 Verification plan
 

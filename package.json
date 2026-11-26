@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "npm run test:integration -w @open-members/web",
+    "test:e2e": "npm run test:e2e -w @open-members/web",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

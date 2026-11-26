@@ -30,9 +30,10 @@ Docker Desktop must be running for `db:up`.
 npm run check             # format, lint, typecheck, unit tests, CI script tests
 npm run build             # next build
 npm run test:integration  # PostgreSQL via Testcontainers (needs Docker)
+npm run test:e2e          # Playwright against the built app (needs Docker and npm run build)
 ```
 
-A task is done when `npm run check` and `npm run build` pass, `npm run test:integration` passes if you touched the schema, queries, guards or actions, and every changed behaviour has a test. End with the commands you ran and their results. Name any check you could not run and why.
+A task is done when `npm run check` and `npm run build` pass, `npm run test:integration` passes if you touched the schema, queries, guards or actions, `npm run test:e2e` passes if you touched a page or a journey the E2E tests cover, and every changed behaviour has a test. End with the commands you ran and their results. Name any check you could not run and why.
 
 ## How to work
 

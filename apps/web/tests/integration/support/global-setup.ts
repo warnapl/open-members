@@ -4,9 +4,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type { TestProject } from "vitest/node";
+import { POSTGRES_IMAGE } from "../../support/postgres-image";
 
-// Keep in step with compose.yaml and the CI service image (ADR-0001).
-const POSTGRES_IMAGE = "postgres:18.7";
 // Migrated once per run; every test file gets its own copy (see test-database.ts).
 const TEMPLATE_DATABASE = "open_members_template";
 

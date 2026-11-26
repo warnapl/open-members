@@ -1,11 +1,18 @@
 // Add-transfer spec: the register's paging, order, saved page and unsettled count (Q5, Q14,
-// Q16, E15, E16, E19). The authorization matrix covers who may read it.
+// Q16, E15, E16, E19). Settle-transfer spec: the settled state and count from Allocations,
+// and the settled page (section 2, Delta › transfers). The authorization matrix covers who
+// may read it.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { listTransfers, organizationCurrency } from "@/features/transfers/queries";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
-import { buildConfiguredOrganization, buildOrganization } from "./builders/organizations";
+import { buildAllocation } from "./builders/allocations";
+import {
+  buildConfiguredOrganization,
+  buildMemberProfile,
+  buildOrganization,
+} from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
 
 let ctxA: OrgContext;
@@ -45,6 +52,7 @@ describe("listTransfers", () => {
       total: 0,
       unsettledTotal: 0,
       savedId: null,
+      settledId: null,
     });
   });
 
@@ -135,7 +143,7 @@ describe("listTransfers", () => {
     expect(JSON.stringify(page)).not.toContain(ofB.id);
   });
 
-  it("lists every row on every page as unsettled, with the unsettled count equal to the total", async () => {
+  it("lists Transfers without Allocations as unsettled, with the count equal to the total", async () => {
     await buildDescending(51);
 
     const pages = [await listTransfers(ctxA, { page: 1 }), await listTransfers(ctxA, { page: 2 })];
@@ -146,13 +154,72 @@ describe("listTransfers", () => {
     }
   });
 
-  it("counts every Transfer as unsettled until Settlement exists (Q16)", async () => {
-    await buildDescending(3);
+  it("marks a Transfer with Allocations settled and counts the rest (Q16)", async () => {
+    const [newest, middle, oldest] = await buildDescending(3);
+    const member = await buildMemberProfile(ctxA.organizationId);
+    for (const duesYear of [2026, 2027]) {
+      await buildAllocation(ctxA.organizationId, {
+        transferId: middle?.id ?? "",
+        memberId: member.id,
+        duesYear,
+        amountMinor: 6_000,
+      });
+    }
 
     const page = await listTransfers(ctxA, { page: 1 });
 
-    expect(page).toMatchObject({ total: 3, unsettledTotal: 3 });
-    expect(page.rows.every((row) => !row.settled)).toBe(true);
+    expect(page).toMatchObject({ total: 3, unsettledTotal: 2 });
+    expect(page.rows.map((row) => [row.id, row.settled])).toEqual([
+      [newest?.id, false],
+      [middle?.id, true],
+      [oldest?.id, false],
+    ]);
+  });
+
+  it("does not count another Organization's settled Transfer", async () => {
+    await buildDescending(2);
+    const ofB = await buildTransfer(orgB);
+    const memberOfB = await buildMemberProfile(orgB);
+    await buildAllocation(orgB, { transferId: ofB.id, memberId: memberOfB.id });
+
+    expect(await listTransfers(ctxA, { page: 1 })).toMatchObject({ total: 2, unsettledTotal: 2 });
+  });
+
+  it("opens on the page that holds a settled Transfer, as for a saved one", async () => {
+    await buildDescending(50);
+    const backdated = await buildTransfer(ctxA.organizationId, { transferDate: "2026-01-15" });
+
+    const page = await listTransfers(ctxA, { page: 1, settledId: backdated.id });
+
+    expect(page).toMatchObject({ page: 2, savedId: null, settledId: backdated.id });
+    expect(page.rows.map((row) => row.id)).toEqual([backdated.id]);
+  });
+
+  it("lets saved win when both a saved and a settled id are given", async () => {
+    const [newest, oldest] = await buildDescending(2);
+
+    const page = await listTransfers(ctxA, {
+      page: 1,
+      savedId: oldest?.id ?? "",
+      settledId: newest?.id ?? "",
+    });
+
+    expect(page).toMatchObject({ savedId: oldest?.id, settledId: null });
+  });
+
+  it.each([
+    ["a Transfer of another Organization", "B"],
+    ["an unknown id", "unknown"],
+  ])("ignores a settled id of %s and clamps the page", async (_, kind) => {
+    await buildDescending(3);
+    const ofB = await buildTransfer(orgB, { sender: "B-Obca", title: "B-Składka" });
+    const settledId = kind === "B" ? ofB.id : randomUUID();
+
+    const page = await listTransfers(ctxA, { page: 5, settledId });
+
+    expect(page).toMatchObject({ page: 1, pageCount: 1, total: 3, settledId: null });
+    expect(JSON.stringify(page)).not.toMatch(/B-|Obca/);
+    expect(JSON.stringify(page)).not.toContain(ofB.id);
   });
 });
 

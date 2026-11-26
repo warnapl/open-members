@@ -3,14 +3,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/features/money/format";
 import { formatCalendarDate } from "../format";
 import type { TransferPage, TransferRow } from "../queries";
-import { NEW_TRANSFER_PATH, transfersPageHref } from "../routes";
+import { NEW_TRANSFER_PATH, settleHref, transfersPageHref } from "../routes";
 
 const linkClass = "font-medium underline underline-offset-4";
 
 /**
- * The Transfer register: the saved notice, the unsettled count, the table and the page
- * navigation (add-transfer spec, section 5). Presentational: the page loads the data.
- * Status, the saved mark and every notice are text, so colour is never the only signal.
+ * The Transfer register: the saved or settled notice, the unsettled count, the table and the
+ * page navigation (add-transfer spec, section 5; settle-transfer spec, section 5).
+ * Presentational: the page loads the data. Status, the marks and every notice are text, so
+ * colour is never the only signal.
  */
 export function TransferRegister({ register }: { register: TransferPage }) {
   const addLink = (
@@ -38,6 +39,14 @@ export function TransferRegister({ register }: { register: TransferPage }) {
           Przelew został zapisany.
         </p>
       ) : null}
+      {register.settledId ? (
+        <p
+          role="status"
+          className="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
+        >
+          Przelew został rozliczony.
+        </p>
+      ) : null}
       <p className="font-semibold">Nierozliczone: {register.unsettledTotal}</p>
       {addLink}
       <div className="w-full overflow-x-auto rounded-2xl border">
@@ -63,7 +72,17 @@ export function TransferRegister({ register }: { register: TransferPage }) {
           </thead>
           <tbody>
             {register.rows.map((row) => (
-              <TransferRegisterRow key={row.id} row={row} saved={row.id === register.savedId} />
+              <TransferRegisterRow
+                key={row.id}
+                row={row}
+                mark={
+                  row.id === register.savedId
+                    ? "saved"
+                    : row.id === register.settledId
+                      ? "settled"
+                      : null
+                }
+              />
             ))}
           </tbody>
         </table>
@@ -73,20 +92,26 @@ export function TransferRegister({ register }: { register: TransferPage }) {
   );
 }
 
-function TransferRegisterRow({ row, saved }: { row: TransferRow; saved: boolean }) {
+/** The row the notice is about: just saved (Q14) or just settled (settle-transfer Q5). */
+type RowMark = "saved" | "settled" | null;
+
+const MARK_LABELS = { saved: "Nowy", settled: "Właśnie rozliczony" } as const;
+
+function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark }) {
+  const date = formatCalendarDate(row.transferDate);
+  const amount = formatMoney(row.amountMinor, row.currency);
   return (
     <tr
-      className={saved ? "border-t bg-muted" : "border-t"}
-      data-saved={saved || undefined}
-      aria-current={saved || undefined}
+      className={mark ? "border-t bg-muted" : "border-t"}
+      data-saved={mark === "saved" || undefined}
+      data-settled={mark === "settled" || undefined}
+      aria-current={mark ? true : undefined}
     >
       <td className="px-3 py-2 align-top whitespace-nowrap">
-        {saved ? <strong className="mr-2 font-semibold">Nowy</strong> : null}
-        {formatCalendarDate(row.transferDate)}
+        {mark ? <strong className="mr-2 font-semibold">{MARK_LABELS[mark]}</strong> : null}
+        {date}
       </td>
-      <td className="px-3 py-2 text-right align-top whitespace-nowrap tabular-nums">
-        {formatMoney(row.amountMinor, row.currency)}
-      </td>
+      <td className="px-3 py-2 text-right align-top whitespace-nowrap tabular-nums">{amount}</td>
       <td className="px-3 py-2 align-top break-words">{row.sender}</td>
       <td className="px-3 py-2 align-top break-words">{row.title}</td>
       <td
@@ -96,7 +121,21 @@ function TransferRegisterRow({ row, saved }: { row: TransferRow; saved: boolean 
             : "px-3 py-2 align-top whitespace-nowrap text-attention"
         }
       >
-        {row.settled ? "Rozliczony" : "Nierozliczony"}
+        {row.settled ? (
+          "Rozliczony"
+        ) : (
+          <>
+            Nierozliczony{" "}
+            <Link href={settleHref(row.id)} className={`ml-2 text-foreground ${linkClass}`}>
+              Rozlicz
+              {/* Every row's link reads differently to a screen reader. */}
+              <span className="sr-only">
+                {" "}
+                przelew z {date} na {amount}
+              </span>
+            </Link>
+          </>
+        )}
       </td>
     </tr>
   );

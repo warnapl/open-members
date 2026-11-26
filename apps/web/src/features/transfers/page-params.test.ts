@@ -47,5 +47,28 @@ describe("parseTransfersPageParams", () => {
     ["SQL", "' OR 1=1 --"],
   ])("ignores %s (E19)", (_, saved) => {
     expect(parseTransfersPageParams({ saved })).toEqual({ page: 1 });
+    expect(parseTransfersPageParams({ settled: saved })).toEqual({ page: 1 });
+  });
+
+  it("reads a settled UUID, lower-cased, and keeps the page", () => {
+    expect(parseTransfersPageParams({ settled: ID.toUpperCase(), page: "2" })).toEqual({
+      page: 2,
+      settledId: ID,
+    });
+  });
+
+  it("drops settled when saved is also given (saved wins)", () => {
+    const other = "0195f1a0-1234-7abc-8def-0123456789ac";
+    expect(parseTransfersPageParams({ saved: ID, settled: other })).toEqual({
+      page: 1,
+      savedId: ID,
+    });
+  });
+
+  it("keeps a valid settled id beside a malformed saved value", () => {
+    expect(parseTransfersPageParams({ saved: "x", settled: ID })).toEqual({
+      page: 1,
+      settledId: ID,
+    });
   });
 });

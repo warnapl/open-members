@@ -43,11 +43,14 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
     total: rows.length,
     unsettledTotal: rows.length,
     savedId: null,
+    settledId: null,
     ...overrides,
   };
 }
 
 const render = (page: TransferPage) => renderToStaticMarkup(<TransferRegister register={page} />);
+
+const UNSETTLED_CELL = `Nierozliczony Rozlicz przelew z 20.11.2026 na 240,00${NBSP}zł`;
 
 /** The text of each cell in each body row. */
 function cells(html: string): string[][] {
@@ -71,7 +74,7 @@ describe("TransferRegister", () => {
       /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th>/,
     );
     expect(cells(html)).toEqual([
-      ["20.11.2026", `240,00${NBSP}zł`, "Ewa Nowak", "Składka 2027 Ewa i Kuba", "Nierozliczony"],
+      ["20.11.2026", `240,00${NBSP}zł`, "Ewa Nowak", "Składka 2027 Ewa i Kuba", UNSETTLED_CELL],
     ]);
   });
 
@@ -82,18 +85,53 @@ describe("TransferRegister", () => {
       }),
     );
 
-    expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", "Nierozliczony"]);
+    expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", UNSETTLED_CELL]);
   });
 
-  it("labels every row „Nierozliczony” and offers no „Rozlicz” link before Settlement exists", () => {
-    const html = render(register({ rows: [row({ id: "a" }), row({ id: "b" })] }));
+  it("offers „Rozlicz” on unsettled rows only, each link told apart by its date and amount", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000a", settled: true }),
+          row({ id: "0195f1a0-0000-7000-8000-00000000000b" }),
+          row({
+            id: "0195f1a0-0000-7000-8000-00000000000c",
+            transferDate: date("2026-11-21"),
+            amountMinor: money(6_000),
+          }),
+        ],
+      }),
+    );
 
-    expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual([
-      "Nierozliczony",
-      "Nierozliczony",
+    const settleLinks = [...html.matchAll(/<a[^>]*href="([^"]+\/settle)"[^>]*>(.*?)<\/a>/g)].map(
+      (match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")],
+    );
+    expect(settleLinks).toEqual([
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000b/settle",
+        `Rozlicz przelew z 20.11.2026 na 240,00${NBSP}zł`,
+      ],
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/settle",
+        `Rozlicz przelew z 21.11.2026 na 60,00${NBSP}zł`,
+      ],
     ]);
-    expect(html).not.toContain("Rozlicz<");
-    expect(html).not.toMatch(/href="[^"]*\/settle/);
+    expect(html).toMatch(/<span class="sr-only"> przelew z 20\.11\.2026/);
+  });
+
+  it("shows the settled notice and marks the settled row „Właśnie rozliczony” (Q5)", () => {
+    const settled = row({ id: "settled-id", settled: true });
+    const html = render(
+      register({ rows: [row({ id: "other" }), settled], settledId: "settled-id" }),
+    );
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został rozliczony\.<\/p>/);
+    expect(html).not.toContain("Przelew został zapisany.");
+    expect(cells(html)[0]?.[0]).toBe("20.11.2026");
+    expect(cells(html)[1]?.[0]).toBe("Właśnie rozliczony 20.11.2026");
+    expect(cells(html)[1]?.[4]).toBe("Rozliczony");
+    expect(html.match(/data-settled="true"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-saved");
   });
 
   it("escapes a Sender and a title with HTML (E6)", () => {
@@ -118,7 +156,9 @@ describe("TransferRegister", () => {
     const html = render(register());
 
     expect(html).not.toContain("Przelew został zapisany.");
+    expect(html).not.toContain("Przelew został rozliczony.");
     expect(html).not.toContain("Nowy");
+    expect(html).not.toContain("Właśnie rozliczony");
   });
 
   it("shows the unsettled count above the table (Q16)", () => {

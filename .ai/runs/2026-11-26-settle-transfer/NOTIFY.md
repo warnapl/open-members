@@ -29,3 +29,11 @@
 - Decision: the form's state lives in a pure module (`settle-form-state.ts`) tested without a DOM, because the repo has no DOM test library and adding one is a new dependency.
 - Decision: `NativeSelect` is hand-written with `Input`'s classes; shadcn's `native-select` needs `lucide-react`, a new dependency.
 - Decision: browser QA (M1–M6) runs once at the final gate; Phase 6 is docs only.
+
+## 2026-11-26T22:31:23Z — final gate
+
+- Full validation gate and integration suite green; M1–M6 run on the built standalone server against a dedicated QA database (dropped afterwards).
+- Problem: M6 found the register widening the page at 360 px (hidden link text outside the scroll box); fixed as appended Step `4.1-ds-fix` (`82adcdb`).
+- Blocker resolved: Docker Desktop stopped mid-gate; asked the user, who restarted it.
+- Not verified: M4 type-ahead in the native picker (headless limitation); left for human QA.
+- Delegation: Steps 6.1–6.2 ran in one executor subagent (group A, standard tier); its commits were verified before the gate.

@@ -26,7 +26,7 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 5     | 5.3        | Add „Zapisz i rozlicz” to the add form                                     | inline  | done   | bdb1407 |
 | 6     | 6.1        | Apply the approved standards amendments and the glossary term              | group:A | done   | ee03326 |
 | 6     | 6.2        | Archive the Delta into the settlement and transfers capabilities           | group:A | done   | 5a2b05f |
-| 6     | 4.1-ds-fix | Keep the register's hidden link text inside its scroll box                 | inline  | done   | (next)  |
+| 6     | 4.1-ds-fix | Keep the register's hidden link text inside its scroll box                 | inline  | done   | 82adcdb |
 
 ## Goal
 

@@ -188,6 +188,10 @@ describe("TransferRegister", () => {
     expect(render(register())).toMatch(/<div class="[^"]*overflow-x-auto[^"]*"><table/);
   });
 
+  it("positions the scroll container, so a link's hidden text cannot widen the page (M6)", () => {
+    expect(render(register())).toMatch(/<div class="relative [^"]*overflow-x-auto[^"]*"><table/);
+  });
+
   describe("page navigation", () => {
     const links = (html: string) =>
       [

@@ -49,7 +49,8 @@ export function TransferRegister({ register }: { register: TransferPage }) {
       ) : null}
       <p className="font-semibold">Nierozliczone: {register.unsettledTotal}</p>
       {addLink}
-      <div className="w-full overflow-x-auto rounded-2xl border">
+      {/* `relative` keeps the links' visually hidden text inside the scroll box at 360 px. */}
+      <div className="relative w-full overflow-x-auto rounded-2xl border">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-muted text-left">
             <tr>

@@ -129,6 +129,21 @@ describe("duesLedger: the paid-through date (R06)", () => {
     expect(ledger(start, allocations(...memberAllocations)).paidThrough).toBe(expected);
   });
 
+  it("stops at the latest supported dues year when it is fully paid", () => {
+    const requestedYears: DuesYear[] = [];
+    const schedule: RateSchedule = {
+      currency: PLN,
+      rateFor: (duesYear) => {
+        requestedYears.push(duesYear);
+        return RATE_120.rateFor(duesYear);
+      },
+    };
+
+    const finalYearLedger = ledger("9999-01-01", allocations(["t1", 9999, 12_000]), schedule);
+    expect(finalYearLedger.paidThrough).toBe("9999-12-31");
+    expect(requestedYears).toEqual([9999]);
+  });
+
   it("covers a skipped year with a January 2027 Transfer (R04)", () => {
     const before = allocations(["t2025", 2025, 12_000]);
     expect(ledger("2025-01-01", before).paidThrough).toBe("2025-12-31");
@@ -341,5 +356,17 @@ describe("spreadExcess (R09)", () => {
     spreadExcess(memberLedger, pending, { year: year(2026), amount: money(24_000) }, LAST_YEAR);
     expect(pending).toEqual(rows([2027, 6_000]));
     expect(memberLedger.yearDues(year(2027)).due).toBe(12_000);
+  });
+
+  it("skips a year when pending rows together exceed the Money range", () => {
+    const memberLedger = ledger("2026-01-01");
+    const pending = rows([2027, Number.MAX_SAFE_INTEGER], [2027, 1]);
+
+    expect(
+      spreadExcess(memberLedger, pending, { year: year(2026), amount: money(24_000) }, LAST_YEAR),
+    ).toEqual({
+      rows: rows([2026, 12_000], [2027, Number.MAX_SAFE_INTEGER], [2027, 1], [2028, 12_000]),
+      moved: rows([2028, 12_000]),
+    });
   });
 });

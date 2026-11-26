@@ -1,6 +1,6 @@
 import type { CalendarDate } from "./calendar-date.ts";
 import type { CurrencyCode } from "./currency.ts";
-import { duesYearOf, lastDayOfDuesYear, type DuesYear } from "./dues-year.ts";
+import { duesYearFromNumber, duesYearOf, lastDayOfDuesYear, type DuesYear } from "./dues-year.ts";
 import type { MemberId, OrganizationId, TransferId } from "./ids.ts";
 import { addMoney, ZERO, type Money } from "./money.ts";
 import type { RateSchedule } from "./rate-schedule.ts";
@@ -87,10 +87,12 @@ export function duesLedger(
     return { year, rate, allocated, due: moneyMinus(rate, allocated) };
   };
 
-  // Every Rate is positive, so a year with no Allocation owes something and the walk ends.
   let paidThrough: CalendarDate | null = null;
-  for (let year = startYear; yearDues(year).due === 0; year = nextYear(year)) {
+  for (let year = startYear; yearDues(year).due === 0;) {
     paidThrough = lastDayOfDuesYear(year);
+    const followingYear = duesYearFromNumber(year + 1);
+    if (!followingYear.ok) break;
+    year = followingYear.value;
   }
 
   return ok({ startYear, paidThrough, yearDues });
@@ -114,12 +116,12 @@ export function spreadExcess(
   row: SpreadRow,
   lastYear: DuesYear,
 ): { readonly rows: readonly SpreadRow[]; readonly moved: readonly SpreadRow[] } {
-  const pendingByYear = new Map<number, Money>();
-  for (const other of pending) {
-    pendingByYear.set(other.year, addMoney(pendingByYear.get(other.year) ?? ZERO, other.amount));
-  }
+  const remainingByYear = new Map<DuesYear, Money>();
   const stillDue = (year: DuesYear): Money =>
-    moneyMinus(ledger.yearDues(year).due, pendingByYear.get(year) ?? ZERO);
+    remainingByYear.get(year) ?? ledger.yearDues(year).due;
+  for (const other of pending) {
+    remainingByYear.set(other.year, moneyMinus(stillDue(other.year), other.amount));
+  }
 
   const kept = Math.min(row.amount, stillDue(row.year)) as Money;
   let excess = moneyMinus(row.amount, kept);

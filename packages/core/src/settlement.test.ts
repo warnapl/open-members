@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calendarDateFromIso } from "./calendar-date.ts";
 import { currencyFromCode, type CurrencyCode } from "./currency.ts";
-import { duesLedger, type Allocation, type MemberDues } from "./dues-ledger.ts";
+import { duesLedger, spreadExcess, type Allocation, type MemberDues } from "./dues-ledger.ts";
 import { duesYearFromNumber, type DuesYear } from "./dues-year.ts";
 import { memberId, organizationId, transferId, type MemberId } from "./ids.ts";
 import { moneyFromMinorUnits, type Money } from "./money.ts";
@@ -149,8 +149,34 @@ describe("settleTransfer: saving", () => {
     expect(settle(6_000, rows([EWA, 2026, 6_000]), { members }).ok).toBe(true);
   });
 
-  it("accepts 240 zł for one Member split over 2026 and 2027 (R09)", () => {
-    expect(settle(24_000, rows([EWA, 2026, 12_000], [EWA, 2027, 12_000])).ok).toBe(true);
+  it("retries an over-cap proposal after spreading it across dues years (R09)", () => {
+    const ewa = member(EWA, "2026-01-01");
+    const members = membersOf(ewa);
+    const ledger = unwrap(duesLedger(ewa, RATE_120));
+    const original = rows([EWA, 2026, 24_000]);
+
+    expect(settle(24_000, original, { members })).toEqual({
+      ok: false,
+      error: [{ code: "settlement.exceeds_due", row: 0 }],
+    });
+
+    const spread = spreadExcess(
+      ledger,
+      [],
+      { year: year(2026), amount: money(24_000) },
+      year(2036),
+    );
+    const proposed = spread.rows.map(({ year: duesYear, amount }) => ({
+      memberId: EWA,
+      duesYear,
+      amount,
+    }));
+    const retry = settle(24_000, proposed, { members });
+    const { allocations } = unwrap(retry);
+
+    expect(settle(24_000, proposed, { members })).toEqual(retry);
+    expect(ewa.allocations).toEqual([]);
+    expect(unwrap(duesLedger({ ...ewa, allocations }, RATE_120)).paidThrough).toBe("2027-12-31");
   });
 
   it("gives each Allocation its year's Rate when a higher Rate starts in 2028", () => {
@@ -305,8 +331,35 @@ describe("settleTransfer: refusals", () => {
     });
   });
 
-  it("refuses a Transfer in another currency than the Rate's (ADR-0004)", () => {
-    expect(settle(12_000, rows([EWA, 2026, 12_000]), { currency: EUR })).toEqual({
+  it("refuses duplicate rows whose combined amount exceeds the Money range", () => {
+    const maximum = Number.MAX_SAFE_INTEGER;
+    const schedule = rates(["2025-01-01", maximum]);
+
+    expect(
+      settle(maximum, rows([EWA, 2026, maximum], [EWA, 2026, 1]), { rates: schedule }),
+    ).toEqual({
+      ok: false,
+      error: [
+        { code: "settlement.duplicate_year", row: 1 },
+        { code: "settlement.exceeds_due", row: 1 },
+      ],
+    });
+  });
+
+  it("reports a sum mismatch when valid rows together exceed the Money range", () => {
+    const maximum = Number.MAX_SAFE_INTEGER;
+    const schedule = rates(["2025-01-01", maximum]);
+
+    expect(
+      settle(maximum, rows([EWA, 2026, maximum], [KUBA, 2026, 1]), { rates: schedule }),
+    ).toEqual({
+      ok: false,
+      error: [{ code: "settlement.sum_mismatch", row: null }],
+    });
+  });
+
+  it("refuses a currency mismatch without comparing the row to the Rate (ADR-0004)", () => {
+    expect(settle(13_000, rows([EWA, 2026, 13_000]), { currency: EUR })).toEqual({
       ok: false,
       error: [{ code: "settlement.currency_mismatch", row: null }],
     });

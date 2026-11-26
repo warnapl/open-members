@@ -2,7 +2,7 @@ import type { CurrencyCode } from "./currency.ts";
 import { duesLedger, type Allocation, type DuesLedger, type MemberDues } from "./dues-ledger.ts";
 import type { DuesYear } from "./dues-year.ts";
 import type { MemberId, OrganizationId, TransferId } from "./ids.ts";
-import { addMoney, sumMoney, ZERO, type Money } from "./money.ts";
+import type { Money } from "./money.ts";
 import type { RateSchedule } from "./rate-schedule.ts";
 import { err, ok, type Result } from "./result.ts";
 
@@ -82,7 +82,8 @@ export function settleTransfer(input: {
   const issues: SettlementIssue[] = [];
 
   if (proposed.length === 0) issues.push({ code: "settlement.empty", row: null });
-  if (transfer.currency !== rates.currency) {
+  const matchingCurrency = transfer.currency === rates.currency;
+  if (!matchingCurrency) {
     issues.push({ code: "settlement.currency_mismatch", row: null });
   }
 
@@ -95,17 +96,19 @@ export function settleTransfer(input: {
     return ledger;
   };
 
-  // What the rows before the current one give each Member and year.
-  const proposedSoFar = new Map<string, Money>();
+  // Unvalidated row totals can exceed the range of Money.
+  const proposedSoFar = new Map<string, bigint>();
   proposed.forEach((row, index) => {
     const add = (code: SettlementErrorCode) => issues.push({ code, row: index });
     const key = `${row.memberId}\u0000${row.duesYear}`;
     const before = proposedSoFar.get(key);
     const positive = row.amount > 0;
+    const previousTotal = before ?? 0n;
 
     if (!positive) add("settlement.amount_not_positive");
     if (before !== undefined) add("settlement.duplicate_year");
-    proposedSoFar.set(key, positive ? addMoney(before ?? ZERO, row.amount) : (before ?? ZERO));
+    const proposedTotal = positive ? previousTotal + BigInt(row.amount) : previousTotal;
+    proposedSoFar.set(key, proposedTotal);
 
     const member = members.get(row.memberId);
     if (member === undefined || member.organizationId !== transfer.organizationId) {
@@ -125,12 +128,20 @@ export function settleTransfer(input: {
       add("settlement.year_out_of_range");
       return;
     }
-    const stillDue = ledger.value.yearDues(row.duesYear).due - (before ?? ZERO);
-    if (positive && row.amount > stillDue) add("settlement.exceeds_due");
+    if (
+      matchingCurrency &&
+      positive &&
+      proposedTotal > BigInt(ledger.value.yearDues(row.duesYear).due)
+    ) {
+      add("settlement.exceeds_due");
+    }
   });
 
-  if (issues.length === 0 && sumMoney(proposed.map((row) => row.amount)) !== transfer.amount) {
-    issues.push({ code: "settlement.sum_mismatch", row: null });
+  if (issues.length === 0) {
+    const total = proposed.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+    if (total !== BigInt(transfer.amount)) {
+      issues.push({ code: "settlement.sum_mismatch", row: null });
+    }
   }
   if (issues.length > 0) return err(issues);
 

@@ -85,6 +85,17 @@ describe("TransferRegister", () => {
     expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", "Nierozliczony"]);
   });
 
+  it("labels every row „Nierozliczony” and offers no „Rozlicz” link before Settlement exists", () => {
+    const html = render(register({ rows: [row({ id: "a" }), row({ id: "b" })] }));
+
+    expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual([
+      "Nierozliczony",
+      "Nierozliczony",
+    ]);
+    expect(html).not.toContain("Rozlicz<");
+    expect(html).not.toMatch(/href="[^"]*\/settle/);
+  });
+
   it("escapes a Sender and a title with HTML (E6)", () => {
     const html = render(register({ rows: [row({ sender: "<b>Ewa</b>", title: "A & <i>B</i>" })] }));
 

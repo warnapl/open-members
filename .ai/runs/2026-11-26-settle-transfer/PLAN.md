@@ -12,7 +12,7 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 
 | Phase | Step | Title                                                                      | Exec    | Status | Commit |
 | ----- | ---- | -------------------------------------------------------------------------- | ------- | ------ | ------ |
-| 2     | 2.1  | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | todo   | —      |
+| 2     | 2.1  | Pin today's register: every row unsettled, no „Rozlicz”, unsettled = total | inline  | done   | (next) |
 | 3     | 3.1  | Add allocations, dues_rates and dues start date with seed and builders     | inline  | todo   | —      |
 | 4     | 4.1  | Derive settled state from Allocations; „Rozlicz” link and settled notice   | inline  | todo   | —      |
 | 4     | 4.2  | Move the Transfer check and insert into save-transfer.ts                   | inline  | todo   | —      |

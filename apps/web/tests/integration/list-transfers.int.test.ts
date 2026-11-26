@@ -133,6 +133,17 @@ describe("listTransfers", () => {
     expect(JSON.stringify(page)).not.toContain(ofB.id);
   });
 
+  it("lists every row on every page as unsettled, with the unsettled count equal to the total", async () => {
+    await buildDescending(51);
+
+    const pages = [await listTransfers(ctxA, { page: 1 }), await listTransfers(ctxA, { page: 2 })];
+
+    for (const page of pages) {
+      expect(page).toMatchObject({ total: 51, unsettledTotal: 51 });
+      expect(page.rows.every((row) => !row.settled)).toBe(true);
+    }
+  });
+
   it("counts every Transfer as unsettled until Settlement exists (Q16)", async () => {
     await buildDescending(3);
 

@@ -1,18 +1,18 @@
 # Handoff — 2026-11-26-settle-transfer
 
-**Last updated:** 2026-11-26T19:49:02Z
+**Last updated:** 2026-11-26T20:06:15Z
 **Branch:** feat/settle-transfer
 **PR:** https://github.com/warnapl/open-members/pull/54 (draft)
-**Current phase/step:** Phase 4 Step 4.3
-**Last commit:** 89c4a7c — refactor(web): share the transfer check and insert in save-transfer
+**Current phase/step:** Phase 5 Step 5.1
+**Last commit:** 5b7b09c — feat(web): save a transfer and open its settle screen
 
 ## What just happened
 
-- Checkpoint 1: Steps 2.1–4.2 landed (characterization, data, register derivation, insert extraction); check and integration suites green.
+- Checkpoint 2: Phase 4 closed. Schema, messages, `getSettleForm`, the locked atomic `settleTransferAction` and `createTransferAndSettleAction` are in, registered in the authorization matrix and covered by integration tests.
 
 ## Next concrete action
 
-- Step 4.3: `features/settlement/schemas.ts` and the Polish error messages.
+- Step 5.1: `features/settlement/components/settle-transfer-form.tsx` with `settle-transfer-form.test.tsx`. Read `node_modules/next/dist/docs/` on forms and `useActionState` first.
 
 ## Blockers / open questions
 
@@ -21,7 +21,7 @@
 ## Environment caveats
 
 - Dev runtime runnable: unknown (not started yet)
-- Browser / UI checks: deferred to the final gate (M1–M6)
+- Browser / UI checks: M1–M6 at the final gate
 - Database/migration state: clean; the shared dev database is not migrated by this run
 
 ## Worktree

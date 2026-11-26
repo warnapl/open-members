@@ -15,3 +15,10 @@
 - Problem: Step 4.1 was committed with a failing authorization-matrix probe; fixed forward as appended Step `4.1-fix`.
 - Decision: the Commit column of a Step is filled by the next commit (a commit cannot carry its own SHA without an amend after push).
 - Decision: migration generated with `prisma migrate diff` from the previous schema, so the shared dev database is not migrated mid-run.
+
+## 2026-11-26T20:06:15Z — checkpoint 2 (Steps 4.3..4.6)
+
+- Phase 4 closed; check and full integration suite green. Mutation check: the race test fails without the Member lock.
+- Decision: the forced insert failure uses a `vi.mock` seam on the core's `settleTransfer` (the last Allocation gets Rate 0, breaking a CHECK), so production code carries no test hook.
+- Decision: `settlement.currency_mismatch` always shows above the buttons, also when the core reports it per row.
+- Problem: one integration run died in Testcontainers setup (connection terminated); the rerun passed.

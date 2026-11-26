@@ -30,6 +30,7 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 5     | 5.1-review-fix | Keep the settle form reducer pure and clear errors only on edits           | inline  | done   | 0c461a0 |
 | 3     | 3.1-review-fix | Give allocations and dues_rates the standard keys and UUID v7 backfill     | inline  | done   | 956fd6c |
 | 4     | 4.5-review-fix | Report amount conversion errors together with the rule failures            | inline  | done   | ae14d9e |
+| 5     | 5.1-ds-fix     | Match native controls to the dark theme (color-scheme)                     | inline  | done   | (next)  |
 
 ## Goal
 

@@ -45,3 +45,7 @@
 - Review: 1 major (impure reducer under StrictMode) and 4 minors fixed as `5.1-review-fix`, `3.1-review-fix` and `4.5-review-fix`. Re-review approved; nits 6–7 left with reasons.
 - Decision: added the standards' unique `(organization_id, id)` to both new tables, which the spec's Data Model omitted.
 - Run ended: PR https://github.com/warnapl/open-members/pull/54 marked ready; lock released.
+
+## 2026-11-26T23:25:16Z — user-reported dark-mode bug
+
+- The user saw the Member picker's open list in dark mode as light text on a white popup. Cause: no `color-scheme` was declared, so Chrome drew native popups in the light scheme. Fix: `color-scheme` set per theme in `globals.css` (Step `5.1-ds-fix`), with a token test; check and e2e green.

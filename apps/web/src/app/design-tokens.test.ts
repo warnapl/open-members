@@ -55,6 +55,15 @@ describe("design tokens in globals.css", () => {
     expect([...dark].sort()).toEqual(lightColours.sort());
   });
 
+  it("sets the colour scheme with the theme, so native controls such as a select's list match it", () => {
+    const declaration = (marker: string) => {
+      const open = css.indexOf("{", css.indexOf(marker));
+      return /color-scheme:\s*(\w+)\s*;/.exec(css.slice(open, css.indexOf("}", open)))?.[1];
+    };
+    expect(declaration(":root {")).toBe("light");
+    expect(declaration("@media (prefers-color-scheme: dark) {")).toBe("dark");
+  });
+
   it("backs every Tailwind colour with a token defined for light mode", () => {
     const colours = [...theme].filter((token) => token.startsWith("--color-"));
     expect(colours.length).toBeGreaterThan(0);

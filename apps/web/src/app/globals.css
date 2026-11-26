@@ -12,6 +12,9 @@
  *   dark sidebar palette.
  * - Dark mode follows the operating system (prefers-color-scheme), which is also what
  *   Tailwind's default `dark:` variant uses. Nothing in the app sets a `.dark` class.
+ * - `color-scheme` follows the same switch, so native controls the browser draws itself (the
+ *   open list of a `<select>`, the date picker, scrollbars) match the page instead of showing
+ *   light text on a white popup.
  * - No sidebar or chart tokens until a component needs them.
  */
 
@@ -53,6 +56,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
 
   --background: oklch(1 0 0);
@@ -81,6 +85,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --background: oklch(0.141 0.005 285.823);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.21 0.006 285.885);

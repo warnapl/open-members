@@ -8,7 +8,7 @@ import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { actionErrorMessage } from "@/features/forms/action-error-message";
 import type { ActionResult } from "@/server/action-wrappers";
-import { createTransferAction } from "../actions";
+import { createTransferAction, createTransferAndSettleAction } from "../actions";
 import type { TransferField } from "../schemas";
 
 export type AddTransferState = ActionResult<never> | null;
@@ -24,7 +24,8 @@ const EMPTY_VALUES: AddTransferValues = { transferDate: "", amount: "", sender: 
  * message comes from the server in Polish. The fields are controlled, so a refusal keeps
  * what the Operator typed. A successful save redirects to the register, so the form has no
  * success state. Streamed errors and page content require JavaScript; without it, a
- * native POST still saves and redirects (M6).
+ * native POST still saves and redirects (M6). „Zapisz i rozlicz” posts the same fields to
+ * `createTransferAndSettleAction`, which opens the settle screen (settle-transfer spec, D12).
  */
 export function AddTransferForm({
   maxDate,
@@ -34,17 +35,26 @@ export function AddTransferForm({
   maxDate: string;
   currencySymbol: string;
 }) {
-  const [state, formAction, pending] = useActionState<AddTransferState, FormData>(
+  const [saveState, saveAction, savePending] = useActionState<AddTransferState, FormData>(
     createTransferAction,
     null,
   );
+  const [settleState, settleAction, settlePending] = useActionState<AddTransferState, FormData>(
+    createTransferAndSettleAction,
+    null,
+  );
+  // The result shown is the one of the button pressed last.
+  const [lastSubmit, setLastSubmit] = useState<"save" | "settle">("save");
   const [values, setValues] = useState(EMPTY_VALUES);
 
   return (
     <AddTransferFormView
-      action={formAction}
-      state={state}
-      pending={pending}
+      action={saveAction}
+      settleAction={settleAction}
+      onSubmitWith={setLastSubmit}
+      state={lastSubmit === "settle" ? settleState : saveState}
+      // P15: both buttons wait while either save runs.
+      pending={savePending || settlePending}
       values={values}
       onValueChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
       maxDate={maxDate}
@@ -66,6 +76,10 @@ export function formMessage(state: AddTransferState): string | null {
 
 export interface AddTransferFormViewProps {
   action: (formData: FormData) => void;
+  /** „Zapisz i rozlicz”: the same fields, saved and then settled (D12). */
+  settleAction: (formData: FormData) => void;
+  /** Which button submitted, so the form shows that call's result. */
+  onSubmitWith?: (button: "save" | "settle") => void;
   state: AddTransferState;
   pending: boolean;
   values: AddTransferValues;
@@ -77,6 +91,8 @@ export interface AddTransferFormViewProps {
 /** The form's markup for a given state. Separate from the hooks so it can be rendered in tests. */
 export function AddTransferFormView({
   action,
+  settleAction,
+  onSubmitWith,
   state,
   pending,
   values,
@@ -148,10 +164,19 @@ export function AddTransferFormView({
           <FieldError id="title-error" errors={fieldErrors.title} />
         </Field>
       </FieldGroup>
-      {/* The button row: #17 adds „Zapisz i rozlicz” here. */}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending} onClick={() => onSubmitWith?.("save")}>
           Zapisz przelew
+        </Button>
+        <Button
+          type="submit"
+          size="lg"
+          variant="outline"
+          formAction={settleAction}
+          disabled={pending}
+          onClick={() => onSubmitWith?.("settle")}
+        >
+          Zapisz i rozlicz
         </Button>
       </div>
     </form>

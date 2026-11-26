@@ -22,8 +22,8 @@ Claim-Run: 4dfd6560-48b2-46dd-b260-f5d31227d559
 | 4     | 4.5     | Add settleTransferAction with the locked atomic save                       | inline  | done   | f3f13a9 |
 | 4     | 4.6     | Add createTransferAndSettleAction                                          | inline  | done   | 5b7b09c |
 | 5     | 5.1     | Add the SettleTransferForm client component                                | inline  | done   | 2e1f85d |
-| 5     | 5.2     | Add the settle page with the settled view                                  | inline  | done   | (next)  |
-| 5     | 5.3     | Add „Zapisz i rozlicz” to the add form                                     | inline  | todo   | —       |
+| 5     | 5.2     | Add the settle page with the settled view                                  | inline  | done   | 607e233 |
+| 5     | 5.3     | Add „Zapisz i rozlicz” to the add form                                     | inline  | done   | (next)  |
 | 6     | 6.1     | Apply the approved standards amendments and the glossary term              | group:A | todo   | —       |
 | 6     | 6.2     | Archive the Delta into the settlement and transfers capabilities           | group:A | todo   | —       |
 

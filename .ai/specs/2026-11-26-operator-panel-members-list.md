@@ -6,12 +6,12 @@ Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part (`getOwnCard` loads them through the shared `loadMemberDues`); Implementation Plan › Follow-ups, the "#18 and #22" line, in part (the loader is extracted by whichever of #21's PR 2 and #22 merges second, or built here first)
 
 Status: **Approved (revision 1), 2026-11-27.** The owner approved revision 1 on 2026-11-27, with the partial supersession of the #21 spec's PR 2 query and Follow-up it proposes. The owner answered Q1–Q3 on 2026-11-26 (all "a"); the skeleton's proposed defaults P1–P8 drew no objection and are listed below. Revision 1 applies a fresh-context scope review (11 findings, all applied).
-Story: [#22](https://github.com/warnapl/open-members/issues/22) `operator-panel/members-list` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on [#13](https://github.com/warnapl/open-members/issues/13) (merged) and [#20](https://github.com/warnapl/open-members/issues/20) with [#23](https://github.com/warnapl/open-members/issues/23) (the #17 spec's PR 1 and PR 2, approved, not built)
+Story: [#22](https://github.com/warnapl/open-members/issues/22) `operator-panel/members-list` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on [#13](https://github.com/warnapl/open-members/issues/13) (merged) and [#20](https://github.com/warnapl/open-members/issues/20) with [#23](https://github.com/warnapl/open-members/issues/23) (merged in PRs #51 and #54)
 Design authority: [product brief](product-brief.md) (Key flow F5; R01, R06, R09; D01, D09, D33–D36; N02) · [engineering standards](engineering-standards.md) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 1, Decisions in play, Follow-ups) · [#21 spec](2026-11-26-member-panel-card.md) (`formatMembershipNumber`, `getOwnCard`, Follow-ups) · [#18 spec](2026-11-26-member-panel-transfer-history.md) (Follow-ups: #22 extracts the shared loading) · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (section 3, the register's paging) · [F5 discovery prototype](../prototypes/discovery/f5-members-list/revision-001/README.md) (a reference, not an accepted design, D36)
 
 ## 📝 TLDR
 
-An Operator (for example the treasurer) will open „Członkowie” (`/operator/members`) and see every Member of the Organization, 50 per page, sorted by last name. Each Member is one row with their number, name and fully paid dues years as text, such as „Opłacone: 2021–2023, 2025”. A partly paid year goes on its own line with what is still due, „Częściowo: 2026 (brakuje 60,00 zł)” (D33, D34). There is no search, filter or export (N02). Today the Operator panel has only the Transfer register, so the treasurer answers "has X paid?" from a spreadsheet. The years come from the #17 dues ledger through a new pure core summary, so the list does no dues arithmetic of its own. A Member who opens the list is redirected to `/me`. One PR, after the #17 spec's PR 2 merges.
+An Operator (for example the treasurer) will open „Członkowie” (`/operator/members`) and see every Member of the Organization, 50 per page, sorted by last name. Each Member is one row with their number, name and fully paid dues years as text, such as „Opłacone: 2021–2023, 2025”. Partly paid years go on one line with what is still due for each, „Częściowo: 2026 (brakuje 60,00 zł)” (D33, D34). There is no search, filter or export (N02). Today the Operator panel has only the Transfer register, so the treasurer answers "has X paid?" from a spreadsheet. The years come from the #17 dues ledger through a new pure core summary, so the list does no dues arithmetic of its own. A Member who opens the list is redirected to `/me`. One implementation PR, using the Settlement work already on `main`.
 
 ## 📝 Resolved decisions (owner, 2026-11-26)
 
@@ -19,7 +19,7 @@ An Operator (for example the treasurer) will open „Członkowie” (`/operator/
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Q1  | **50 Members per page**, the same as the Transfer register, as one named constant `MEMBERS_PAGE_SIZE`. 500 Members is 10 pages.                                                                                           | D35: _"the page size is set in the #22 spec or its implementation"_; prototype M07. Owner: _"a"_.                    |
 | Q2  | **Fully paid years are shown as ranges and single years, oldest first**: „Opłacone: 2021–2023, 2025”. A gap is visible because the #17 settle form lets the Operator pick any year from the Member's start year (#17 Q4). | D34 (_"paid years shown as text, such as a range"_); prototype M02 assumed paid years never have gaps. Owner: _"a"_. |
-| Q3  | **Rows are sorted by last name, then first name, then membership number**, the same as the #17 Member picker.                                                                                                             | Prototype M01. Without search (N02, D17) the order is how a Member is found across pages. Owner: _"a"_.              |
+| Q3  | **Rows are sorted by last name, then first name, then membership number**, using the same sort keys as the Settlement Member picker. The list uses database collation (E8).                                               | Prototype M01. Without search (N02, D17) the order is how a Member is found across pages. Owner: _"a"_.              |
 
 **Proposed defaults** (skeleton; no objection, so part of this design):
 
@@ -38,13 +38,12 @@ An Operator (for example the treasurer) will open „Członkowie” (`/operator/
 
 **Problem.** _"A Member has no self-service view of their dues: they search their bank history or ask a board member, who then searches a large Excel sheet. With 200–300 Members these questions take real board time, especially during renewals."_ [INT, issue #22] The board member needs to answer "has this Member paid for this year?" without the spreadsheet.
 
-**Today** (code at `cb543511`):
+**Today** (code at `34ee9736`):
 
 - The Operator panel home (`(operator)/operator/page.tsx`) links to „Przelewy” and „Mój panel” only. `/operator/members` does not exist; the standards' route table reserves it.
 - `listTransfers` (`features/transfers/queries.ts`) is the paging pattern to mirror: `TRANSFERS_PAGE_SIZE = 50`, one `RepeatableRead` transaction for counts and rows, a page out of range clamped, `?page=` parsed with Zod (`page-params.ts`), and a `<nav>` pager in `transfer-register.tsx`.
-- The core has no dues year, Rate or ledger, and `allocations`, `dues_rates` and `member_profiles.dues_start_date` do not exist. The #17 spec specifies them (approved, not built). The #21 spec adds `formatMembershipNumber` and `getOwnCard`, the first reader of one Member's dues (approved, not built). The #18 spec hands the extraction of the shared dues loading to this story.
-
-No prior-spec drift: the #15 code matches its spec in the parts this story mirrors, and the #17 and #21 work is not built.
+- PR #51 added the core dues year, Rate schedule and ledger. PR #54 added `allocations`, `dues_rates`, `member_profiles.dues_start_date`, and the Settlement actions and picker. The picker sorts names with `Intl.Collator("pl")` in `features/settlement/queries.ts`.
+- The #21 spec plans `formatMembershipNumber` and `getOwnCard`. The #18 spec hands the extraction of shared dues loading for the card and list to this story.
 
 **Outcome (future behaviour).**
 
@@ -82,7 +81,7 @@ No prior-spec drift: the #15 code matches its spec in the parts this story mirro
 
 ## 📋 Dependencies
 
-- **Readiness gate: the #17 spec's PR 2 merged.** This story imports the core API of the #17 spec, section 1 (`rateSchedule`, `duesLedger`, `DuesYear`, `YearDues`, `MemberDues`), and reads `allocations`, `dues_rates` and `member_profiles.dues_start_date`. Issue #22 names #20 only, but the list also needs #23's tables, which ship in the same PR. If that API changes in a #17 spec revision, this spec follows in a revision approved before this PR merges.
+- **Settlement dependencies are on `main`.** PR #51 supplies `rateSchedule`, `duesLedger`, `DuesYear`, `YearDues` and `MemberDues`. PR #54 supplies `allocations`, `dues_rates` and `member_profiles.dues_start_date`. Both are required to implement the list.
 - **From #13 (merged):** `requireOperator()`, the enforcement test, the authorization registry and its two-Organization world.
 - **From #15 (merged):** `formatMoney`; the paging pattern of `listTransfers` and `page-params.ts`.
 - **Parallel: #21's PR 2.** Whichever of #21's PR 2 and this PR merges second rebases onto the other:
@@ -134,8 +133,8 @@ flowchart LR
     loader["loadMemberDues (shared)"]:::new
     card["getOwnCard (#21)"]:::planned
     summary["core: summarizeDues"]:::new
-    ledger["core: rateSchedule, duesLedger (#17 PR 1)"]:::planned
-    db[("member_profiles, allocations, dues_rates (#17 PR 2)")]:::planned
+    ledger["core: rateSchedule, duesLedger (#17 PR 1)"]:::existing
+    db[("member_profiles, allocations, dues_rates (#17 PR 2)")]:::existing
     list["MembersList"]:::new
 
     home -->|"Członkowie"| page --> guard --> query
@@ -147,7 +146,7 @@ flowchart LR
     page --> list
 ```
 
-The list adds one read-only Operator page, one query and one pure core function; it writes nothing and adds no action. The shared loader is the second real case after `getOwnCard` (#21), so it is extracted here, as the #18 and #21 specs hand off. Nothing else changes for the #17 callers.
+The list adds one read-only Operator page, one query and one pure core function; it writes nothing and adds no action. The members list and the planned `getOwnCard` (#21) use the shared loader. The merge order determines whether this PR adds the loader or extracts it from the card. Nothing else changes for the #17 callers.
 
 ## 📝 Proposed Solution
 
@@ -187,7 +186,7 @@ export async function loadMemberDues(
 ): Promise<{ rates: RateSchedule; dues: ReadonlyMap<string, MemberDues> }>;
 ```
 
-- Runs inside the caller's transaction, so profiles, Allocations and Rates come from one snapshot. `DbTransaction` is the transaction client type exported from `src/server/db.ts` (added there if the #17 PR 2 has not added one), because only `db.ts` imports the generated client.
+- Runs inside the caller's transaction, so profiles, Allocations and Rates come from one snapshot. Export `DbTransaction` from `src/server/db.ts` using the transaction client type that Settlement currently derives locally in `save-settlement.ts`.
 - Reads the Organization's `dues_rates` rows and builds `rateSchedule`; reads the Allocations `where organizationId = ctx.organizationId and memberId in (ids)`, selecting Transfer id, Member id, year, amount, currency and Rate; groups them into one `MemberDues` per listed Member (a Member with none gets an empty list).
 - A `rates.*` failure throws an error whose message is the code only, as `getOwnCard` does (#21 spec): it cannot happen after the #17 migration and seed.
 - The caller passes the profiles it already read, so the loader never reads a Member outside the caller's filter. `getOwnCard` passes its one profile. Callers build the ledger or summary from `dues` and `rates` with the core.
@@ -218,7 +217,7 @@ export interface MemberListRow {
 }
 ```
 
-- One `db.$transaction(…, { isolationLevel: "RepeatableRead" })`, as `listTransfers`: count the Organization's `member_profiles`, clamp the page to `1..pageCount`, read the page with `orderBy: [lastName, firstName, membershipNumber]` (Q3), `skip` and `take`, selecting number, names and `duesStartDate`; then `loadMemberDues` and `summarizeDues` per Member.
+- One `db.$transaction(…, { isolationLevel: "RepeatableRead" })`, as `listTransfers`: count the Organization's `member_profiles`, clamp the page to `1..pageCount`, read the page with `orderBy: [lastName, firstName, membershipNumber]` (Q3), `skip` and `take`, selecting `id`, membership number, names and `duesStartDate`. Pass the internal IDs and converted calendar dates to `loadMemberDues`, then use those IDs to look up each Member's input for `summarizeDues`.
 - Every Member profile of the Organization is listed, whatever its role and whether or not it has an account (P6).
 - A `summarizeDues` error throws with the code only, like the loader.
 - The DTO carries the number, names and the year summary only: no profile id, email, account, role, start date or Transfer. Never `"use cache"`: the list must show a Settlement on the next load.
@@ -294,12 +293,17 @@ The system SHALL list every Member of the Operator's Organization, one row each,
 
 #### ADDED Requirement: A partly paid year is shown apart with what is still due
 
-The system SHALL never list a partly paid year as paid, and SHALL show each partly paid year on a separate line with the amount still due.
+Only fully paid years SHALL appear under „Opłacone”. The system SHALL show all partly paid years on one „Częściowo:” line below „Opłacone”, in ascending year order, with the amount still due for each.
 
 ##### Scenario: Partial year
 
 - WHEN 2021–2025 are fully paid and 60,00 zł of a 120,00 zł Rate is allocated for 2026
 - THEN the row reads „Opłacone: 2021–2025” and „Częściowo: 2026 (brakuje 60,00 zł)”
+
+##### Scenario: Several partial years
+
+- WHEN a Member still owes 60,00 zł for 2025 and 20,00 zł for 2026 after partial payments
+- THEN the row includes one line „Częściowo: 2025 (brakuje 60,00 zł), 2026 (brakuje 20,00 zł)”
 
 ##### Scenario: Top-up completes the year
 
@@ -414,17 +418,17 @@ Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
 
 ## 📋 Phasing
 
-- **One PR** `feat(web): list members with their paid dues years` (#22), after the #17 spec's PR 2 merges. Each step leaves `npm run check` green.
+- **One PR** `feat(web): list members with their paid dues years` (#22), using the merged Settlement implementation. Each step leaves `npm run check` green.
 
 ## 📋 Implementation Plan
 
-**Phase 1: Core.** Prerequisite: the #17 spec's PR 2 merged.
+**Phase 1: Core.** Build on the ledger from PR #51.
 
 1. Add `packages/core/src/dues-summary.ts` (`summarizeDues`) with its table-driven tests; export it from `index.ts`; record branch coverage (≥ 90%) in the PR. **Exit:** `npm run check`.
 
 **Phase 2: Data.** Prerequisite: Docker.
 
-2. Export `DbTransaction` from `src/server/db.ts` if missing. Add `src/features/dues/queries.ts` (`loadMemberDues`) with `member-dues.int.test.ts`. If `getOwnCard` exists, switch it to the loader with no behaviour change. **Exit:** `npm run check`, `npm run test:integration` (including `member-card.int.test.ts` when present).
+2. Export `DbTransaction` from `src/server/db.ts`. Add `src/features/dues/queries.ts` (`loadMemberDues`) with `member-dues.int.test.ts`. If `getOwnCard` exists, switch it to the loader with no behaviour change. **Exit:** `npm run check`, `npm run test:integration` (including `member-card.int.test.ts` when present).
 3. Add `formatMembershipNumber` if #21 has not, and move the #17 picker's number formatting to it; move the register's page schema to `src/features/paging/page-param.ts` with its own test, leaving the register's tests unchanged; add `src/features/members/` `queries.ts` (`listMembers`), `page-params.ts`, `routes.ts`, `format.ts`, with their unit tests and `list-members.int.test.ts`; register `listMembers`. **Exit:** `npm run check`, `npm run test:integration` (matrix and enforcement test included).
 
 **Phase 3: Screen.**

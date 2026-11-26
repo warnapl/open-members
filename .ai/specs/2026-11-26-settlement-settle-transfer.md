@@ -4,6 +4,8 @@
 
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Downstream and Implementation Plan › Follow-ups, the "#18, #21, #22" line, in part (#18 reads Allocations only, not `dues_rates`, the start date or the ledger). Current state: see the new spec.
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-settlement-oldest-year-first.md` (2026-11-27) — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 
 Status: **Approved (revision 2), 2026-11-26.** The owner approved revision 2 on 2026-11-26, with the glossary term and the three standards amendments it proposes. The owner answered Q1–Q8 on 2026-11-26. Revision 2, at the owner's request, stores Rates by year and records each Allocation's Rate (Q2), and keeps names period-neutral.

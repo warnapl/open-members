@@ -254,6 +254,16 @@ async function seedDemoSettlement(
   demoOrganizationId: string,
 ): Promise<"created" | "present" | { skipped: string[] }> {
   return db.$transaction(async (tx) => {
+    // Use the same member-row lock as the Operator action. Check for the demo Transfer
+    // and read Allocations after acquiring it so both checks see the previous writer's commit.
+    const [profile] = await tx.$queryRaw<{ id: string; duesStartDate: Date }[]>`
+      SELECT id, dues_start_date AS "duesStartDate"
+      FROM member_profiles
+      WHERE organization_id = ${demoOrganizationId}::uuid
+        AND membership_number = ${DEMO_SETTLEMENT.membershipNumber}
+      FOR UPDATE`;
+    if (!profile) throw new SeedConflictError("number");
+
     const existing = await tx.transfer.findFirst({
       where: {
         organizationId: demoOrganizationId,
@@ -267,15 +277,6 @@ async function seedDemoSettlement(
     const organization = await tx.organization.findUniqueOrThrow({
       where: { id: demoOrganizationId },
       select: { currency: true },
-    });
-    const profile = await tx.memberProfile.findUniqueOrThrow({
-      where: {
-        organizationId_membershipNumber: {
-          organizationId: demoOrganizationId,
-          membershipNumber: DEMO_SETTLEMENT.membershipNumber,
-        },
-      },
-      select: { id: true, duesStartDate: true },
     });
     const saved = await tx.allocation.findMany({
       where: { organizationId: demoOrganizationId, memberId: profile.id },
@@ -291,9 +292,11 @@ async function seedDemoSettlement(
     );
     if (!schedule.ok) return { skipped: [schedule.error] };
 
+    const [identity] = await tx.$queryRaw<{ id: string }[]>`SELECT uuidv7() AS id`;
+    if (!identity) throw new Error("seed.transfer_id_missing");
     const ola = memberId(profile.id);
     const transfer = {
-      id: transferId(randomUUID()),
+      id: transferId(identity.id),
       organizationId: organizationId(demoOrganizationId),
       amount: money(DEMO_SETTLEMENT.amountMinor),
       currency: currency(organization.currency),

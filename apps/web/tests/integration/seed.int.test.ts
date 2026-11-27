@@ -286,7 +286,9 @@ describe("Ola's demo Settlement (member card spec, PR 2)", () => {
     const { transfers, allocations } = await demoRows();
     expect(transfers).toEqual([
       {
-        id: expect.any(String),
+        id: expect.stringMatching(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+        ),
         transferDate: new Date(`${DEMO_SETTLEMENT.transferDate}T00:00:00Z`),
         amountMinor: 18_000n,
         currency: "PLN",
@@ -307,6 +309,68 @@ describe("Ola's demo Settlement (member card spec, PR 2)", () => {
         member: { membershipNumber: operator.membershipNumber },
       })),
     );
+  });
+
+  it("creates one demo Settlement when two reruns start together", async () => {
+    await runDemoSeed(db, config);
+    await removeSeededSettlement();
+
+    const results = await Promise.all([runDemoSeed(db, config), runDemoSeed(db, config)]);
+
+    expect(results).toContainEqual({ created: 1, verified: 3 });
+    expect(results).toContainEqual({ created: 0, verified: 4 });
+    const { transfers, allocations } = await demoRows();
+    expect(transfers).toHaveLength(1);
+    expect(allocations).toHaveLength(2);
+  });
+
+  it("checks dues after an in-flight Settlement for Ola commits", async () => {
+    await runDemoSeed(db, config);
+    await removeSeededSettlement();
+    const ola = await olaProfile();
+    const transfer = await buildTransfer(ola.organizationId, { title: "Inna składka" });
+    const memberLocked = Promise.withResolvers<void>();
+
+    const [, result] = await Promise.all([
+      db.$transaction(async (tx) => {
+        // Use the same member-row lock as the Operator settlement action.
+        await tx.$queryRaw`SELECT id FROM member_profiles WHERE id = ${ola.id}::uuid FOR UPDATE`;
+        memberLocked.resolve();
+        await expect
+          .poll(
+            async () => {
+              const [status] = await tx.$queryRaw<{ waiting: boolean }[]>`
+              SELECT EXISTS (
+                SELECT 1 FROM pg_locks
+                WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+              ) AS waiting`;
+              return status?.waiting;
+            },
+            { timeout: 3_000 },
+          )
+          .toBe(true);
+        await tx.allocation.create({
+          data: {
+            organizationId: ola.organizationId,
+            transferId: transfer.id,
+            memberId: ola.id,
+            duesYear: 2025,
+            amountMinor: 12_000n,
+            currency: "PLN",
+            rateMinor: 12_000n,
+          },
+        });
+      }),
+      memberLocked.promise.then(() => runDemoSeed(db, config)),
+    ]);
+
+    expect(result).toEqual({
+      created: 0,
+      verified: 3,
+      settlementSkipped: ["settlement.exceeds_due"],
+    });
+    expect(await db.transfer.count()).toBe(1);
+    expect(await db.allocation.count()).toBe(1);
   });
 
   it.each([

@@ -41,7 +41,13 @@ test("another Member's id in the address never shows their card", async ({ page,
 });
 
 test("an Operator sees their own card with the paid-through date", async ({ page, signIn }) => {
+  // An Operator lands on „Zaplecze” and opens their own card from the navigation (D41).
   await signIn(DEMO.ola);
+  await page
+    .getByRole("navigation", { name: "Panel" })
+    .getByRole("link", { name: "Mój panel" })
+    .click();
+  await expect(page).toHaveURL(/\/me$/);
 
   await expect(value(page, "Numer członkowski")).toHaveText("#0003");
   await expect(value(page, "Imię i nazwisko")).toHaveText("Ola Zając");

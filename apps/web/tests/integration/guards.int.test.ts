@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import {
+  landingPath,
   redirectIfSignedIn,
   requireMember,
   requireOperator,
@@ -173,15 +174,74 @@ describe("requireOperator", () => {
   });
 });
 
+describe("landingPath (access-landing spec, D41)", () => {
+  it("lands a Member who is not an Operator on /me", async () => {
+    const member = await buildMember(configuredOrgId);
+
+    await expect(landingPath(member.user.id)).resolves.toBe("/me");
+  });
+
+  it("lands an Operator on /backoffice", async () => {
+    const operator = await buildMember(configuredOrgId, { role: "operator" });
+
+    await expect(landingPath(operator.user.id)).resolves.toBe("/backoffice");
+  });
+
+  it("lands an account without a profile on /no-membership", async () => {
+    const { user } = await buildUserWithPassword();
+
+    await expect(landingPath(user.id)).resolves.toBe("/no-membership");
+  });
+
+  it("lands an account whose only profile is in another Organization on /no-membership", async () => {
+    const outsider = await buildMember(otherOrgId, { role: "operator" });
+
+    await expect(landingPath(outsider.user.id)).resolves.toBe("/no-membership");
+  });
+
+  it("lands an Operator of another Organization who is only a Member here on /me (E4)", async () => {
+    const person = await buildMember(otherOrgId, { role: "operator" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+
+    await expect(landingPath(person.user.id)).resolves.toBe("/me");
+  });
+});
+
 describe("redirectIfSignedIn", () => {
   it("lets a visitor without a session see the sign-in page", async () => {
     await expect(redirectIfSignedIn()).resolves.toBeUndefined();
   });
 
-  it("sends an existing session to /me (E10)", async () => {
+  it("sends a Member's session to /me (E10; access-landing spec, D41)", async () => {
     await signedInMember();
 
     await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/me");
+  });
+
+  it("sends an Operator's session to /backoffice (E10; access-landing spec, D41)", async () => {
+    await signedInMember("operator");
+
+    await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/backoffice");
+  });
+
+  it("sends the session of an account without a profile to /no-membership", async () => {
+    const { user, password } = await buildUserWithPassword();
+    await signInAs(user.email, password);
+
+    await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/no-membership");
+  });
+
+  it("shows the form when the profile lookup fails, logging only the error name (access-landing spec, E2b)", async () => {
+    await signedInMember("operator");
+    const failure = vi
+      .spyOn(db.memberProfile, "findUnique")
+      .mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(redirectIfSignedIn()).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledExactlyOnceWith("auth.unavailable", "Error");
+    failure.mockRestore();
+    log.mockRestore();
   });
 
   it("shows the form when the session cannot be checked, logging only the error name", async () => {

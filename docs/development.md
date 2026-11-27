@@ -21,7 +21,7 @@ npm run dev
 - `npm run db:up` starts the PostgreSQL 18 Compose service and waits for it to be healthy.
 - `npm run db:migrate` applies the committed database migrations.
 
-Open [localhost:3000](http://localhost:3000). The starter page shows “Baza danych: połączona” when it connects to the database. The [health endpoint](http://localhost:3000/healthz) returns `{"status":"ok","database":"ok"}`.
+Open [localhost:3000](http://localhost:3000). It has no page of its own and redirects you to sign in, or to your panel when you are signed in. To check the database connection, open the [health endpoint](http://localhost:3000/healthz): it returns `{"status":"ok","database":"ok"}`.
 
 If startup reports “Invalid server environment” and your `.env` predates sign-in, add `OPEN_MEMBERS_ORG_SLUG=klub-gumowej-kaczki` from `.env.example`.
 
@@ -34,7 +34,7 @@ The app uses pre-created accounts. The demo seed is off by default. Use the foll
    - `ewa@klub-gumowej-kaczki.example` (Member #1)
    - `kuba@klub-gumowej-kaczki.example` (Member #2)
    - `skarbnik@klub-gumowej-kaczki.example` (Operator #3)
-3. Open [the sign-in page](http://localhost:3000/sign-in).
+3. Open [the sign-in page](http://localhost:3000/sign-in). Ewa and Kuba land on their Member panel at `/me`; the Operator lands on „Zaplecze” at `/backoffice`.
 
 Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree. To remove the accounts from your local demo database, first remove their demo member profiles, then delete the demo users with `DELETE FROM users WHERE email LIKE '%@klub-gumowej-kaczki.example';`.
 

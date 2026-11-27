@@ -9,6 +9,7 @@ import { signInAction } from "@/features/auth/actions";
 import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
 import { db } from "@/server/db";
+import { serverEnv } from "@/server/env";
 import { findMemberProfile } from "@/server/org-context";
 import {
   DEMO_DUES_RATE,
@@ -437,8 +438,12 @@ describe("Ola's demo Settlement (member card spec, PR 2)", () => {
 describe("seeded accounts", () => {
   it("let Ewa and the Operator sign in, and the Operator holds the operator role", async () => {
     await runDemoSeed(db, config);
-    const organization = await db.organization.findUniqueOrThrow({
+    // A demo deployment configures the demo Organization's slug; here the configured slug is
+    // the test one, so the seeded Organization takes it. Sign-in looks up the landing in the
+    // configured Organization (access-landing spec, D41).
+    const organization = await db.organization.update({
       where: { slug: DEMO_ORGANIZATION.slug },
+      data: { slug: serverEnv().OPEN_MEMBERS_ORG_SLUG },
     });
 
     for (const person of [ewa, operator]) {
@@ -447,7 +452,10 @@ describe("seeded accounts", () => {
       form.set("email", person.email);
       form.set("password", config.password);
 
-      await expect(redirectTarget(signInAction(initialSignInState, form))).resolves.toBe("/me");
+      // Each lands on the panel of their highest role (access-landing spec, D41).
+      await expect(redirectTarget(signInAction(initialSignInState, form))).resolves.toBe(
+        person.role === "operator" ? "/backoffice" : "/me",
+      );
 
       const user = await db.user.findUniqueOrThrow({ where: { email: person.email } });
       await expect(findMemberProfile(organization.id, user.id)).resolves.toMatchObject({

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
 import { findMemberProfile, getConfiguredOrganization, type OrgContext } from "./org-context";
+import { panelHome } from "./panel-home";
 
 /**
  * Authorization guards: the Data Access Layer boundary (engineering standards,
@@ -29,6 +30,20 @@ const loadOrgContext = cache(async (userId: string): Promise<OrgContext | null> 
   if (!profile) return null;
   return { organizationId: organization.id, userId, memberId: profile.id, role: profile.role };
 });
+
+/** Where a signed-in account lands. */
+export type LandingPath = "/no-membership" | "/me" | "/backoffice";
+
+/**
+ * The landing for a signed-in account (access-landing spec, D41): `/no-membership` without a
+ * profile in the configured Organization, otherwise the panel of its highest role. Callers
+ * pass the session's own user id (or the one Better Auth just signed in), never input from
+ * the request. A missing Organization or an unreachable database throws.
+ */
+export async function landingPath(userId: string): Promise<LandingPath> {
+  const ctx = await loadOrgContext(userId);
+  return ctx ? panelHome(ctx.role) : "/no-membership";
+}
 
 /** The request's signed-in account, or null. Never redirects. */
 async function currentSession(): Promise<SessionIdentity | null> {
@@ -62,19 +77,45 @@ export async function resolveOrgContext(): Promise<OrgContextResult> {
 }
 
 /**
- * For `/sign-in`: an existing session goes to `/me` instead of seeing the form again. If
- * the session cannot be checked (database down), the form is shown: that fails safe, and
- * submitting it answers `auth.unavailable` (spec, E11).
+ * For `/sign-in`: an existing session goes to its landing (`landingPath`) instead of seeing
+ * the form again. If the session or the profile cannot be checked (database down), the form
+ * is shown: that fails safe, and submitting it answers `auth.unavailable` (sign-in spec,
+ * E11; access-landing spec, E2b).
  */
 export async function redirectIfSignedIn(): Promise<void> {
+  // Read before the `try`, so Next's dynamic-usage signal is never caught.
   const requestHeaders = await headers();
-  let signedIn = false;
+  let target: LandingPath | null = null;
   try {
-    signedIn = (await readSession(requestHeaders)) !== null;
+    const identity = await readSession(requestHeaders);
+    if (identity) target = await landingPath(identity.userId);
   } catch (error) {
     console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
   }
-  if (signedIn) redirect("/me");
+  // After the `try`, so Next's redirect signal is never caught.
+  if (target) redirect(target);
+}
+
+/**
+ * For `/` (access-landing spec, D40): no content of its own, only a redirect. Without a
+ * session → `/sign-in`; otherwise the account's `landingPath`. If the session or the profile
+ * cannot be checked (database down), the visitor goes to `/sign-in`, which shows the form
+ * and fails safe; only the error name is logged.
+ */
+export async function redirectToLanding(): Promise<never> {
+  // Read before the `try`: it makes `/` dynamic under Cache Components, and Next's
+  // dynamic-usage signal must never be caught, or `/` could be prerendered as one fixed
+  // redirect for everyone.
+  const requestHeaders = await headers();
+  let target: LandingPath | "/sign-in" = "/sign-in";
+  try {
+    const identity = await readSession(requestHeaders);
+    if (identity) target = await landingPath(identity.userId);
+  } catch (error) {
+    console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
+  }
+  // After the `try`, so Next's redirect signal is never caught.
+  redirect(target);
 }
 
 /**

@@ -1,7 +1,11 @@
 // Smoke journey: a Member signs in (sign-in spec, Q8; member card spec, PR 1); the Operator
-// panel is „Zaplecze” at /backoffice, and /operator is gone (backoffice spec, D38, D45).
+// panel is „Zaplecze” at /backoffice, and /operator is gone (backoffice spec, D38, D45);
+// `/` only redirects, and each person lands on the panel of their highest role (access
+// landing spec, D40, D41).
 import type { Page } from "@playwright/test";
-import { DEMO, expect, test } from "./support/fixtures";
+import { Client } from "pg";
+import { e2eEnv } from "./support/env";
+import { DEMO, atPath, expect, test } from "./support/fixtures";
 
 function panelNav(page: Page) {
   return page.getByRole("navigation", { name: "Panel" });
@@ -14,6 +18,23 @@ test("the sign-in page shows the email and password form", async ({ page }) => {
   await expect(page.getByLabel("E-mail")).toBeVisible();
   await expect(page.getByLabel("Hasło")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zaloguj się" })).toBeVisible();
+});
+
+test("/ answers an anonymous visitor with a 307 to /sign-in and no content", async ({
+  request,
+}) => {
+  const response = await request.get("/", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+  expect(new URL(response.headers().location ?? "", response.url()).pathname).toBe("/sign-in");
+  expect(await response.text()).not.toMatch(/Wersja rozwojowa|W przygotowaniu|Baza danych/);
+});
+
+test("an anonymous visitor on / reaches the sign-in form", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page).toHaveURL(atPath("/sign-in"));
+  await expect(page.getByRole("heading", { level: 1, name: "Zaloguj się" })).toBeVisible();
 });
 
 test("an anonymous visitor is sent to sign-in from both panels", async ({ page }) => {
@@ -48,14 +69,65 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
   await expect(page).toHaveURL(/\/me$/);
 });
 
-test("an Operator opens „Zaplecze” from the navigation", async ({ page, signIn }) => {
+test("a Member lands on /me, and / and /sign-in keep them there", async ({ page, signIn }) => {
+  await signIn(DEMO.ewa);
+
+  for (const path of ["/", "/sign-in"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(atPath("/me"));
+  }
+});
+
+test("an Operator lands on „Zaplecze” and opens their own panel from the navigation", async ({
+  page,
+  signIn,
+}) => {
   await signIn(DEMO.ola);
 
-  await panelNav(page).getByRole("link", { name: "Zaplecze" }).click();
-  await expect(page).toHaveURL(/\/backoffice$/);
   await expect(page).toHaveTitle("Zaplecze · Open Members");
   await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Członkowie" })).toBeVisible();
+
+  await panelNav(page).getByRole("link", { name: "Mój panel" }).click();
+  await expect(page).toHaveURL(atPath("/me"));
+  await expect(page.getByRole("heading", { level: 1, name: "Mój panel" })).toBeVisible();
+
+  for (const path of ["/", "/sign-in"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(atPath("/backoffice"));
+  }
+});
+
+// The server connects as the container's superuser, which a revoked grant would not stop, so
+// the journey hides the table instead: renamed, it cannot be read for one sign-in. Better
+// Auth never reads member profiles, so only the landing lookup fails (access-landing spec, E2).
+test("a sign-in whose landing lookup fails keeps the session, and / lands it later", async ({
+  page,
+}) => {
+  const database = new Client({ connectionString: e2eEnv("databaseUrl") });
+  await database.connect();
+  try {
+    await page.goto("/sign-in");
+    await page.getByLabel("E-mail").fill(DEMO.ola);
+    await page.getByLabel("Hasło").fill(e2eEnv("demoPassword"));
+
+    await database.query("ALTER TABLE member_profiles RENAME TO member_profiles_hidden");
+    try {
+      await page.getByRole("button", { name: "Zaloguj się" }).click();
+      await expect(page.getByText("Logowanie jest chwilowo niedostępne.")).toBeVisible();
+      await expect(page).toHaveURL(atPath("/sign-in"));
+    } finally {
+      await database.query("ALTER TABLE member_profiles_hidden RENAME TO member_profiles");
+    }
+    const cookies = await page.context().cookies();
+    expect(cookies.map((cookie) => cookie.name)).toContain("better-auth.session_token");
+
+    // The same browser session, with no new sign-in.
+    await page.goto("/");
+    await expect(page).toHaveURL(atPath("/backoffice"));
+  } finally {
+    await database.end();
+  }
 });
 
 test("an anonymous visitor gets the not-found page on /operator, with no redirect", async ({

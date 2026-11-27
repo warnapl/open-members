@@ -76,7 +76,7 @@ URLs are lowercase kebab-case. Route groups separate the panels without changing
 
 ```text
 src/app/
-  page.tsx                                         /             starter page (system status)
+  route.ts                                         /             redirects to sign-in or the person's panel
   healthz/route.ts                                 /healthz      health check, no auth
   (auth)/sign-in/page.tsx                          /sign-in      sign-in form, public
   (auth)/no-membership/page.tsx                    /no-membership  account without a member profile, session only
@@ -153,10 +153,10 @@ Pages and queries never compute dues years or periods; they use the core ledger'
   - Sessions are created and ended only by `signInAction` and `signOutAction` in `src/features/auth/actions.ts`.
   - Better Auth telemetry is off.
 - **Roles are per organisation.** `member` and `operator` (the `OrgRole` enum on `MemberProfile`; our own tables, not the Better Auth organization plugin). An Operator is also a Member and keeps their own `/me` panel.
-- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
+- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `redirectToLanding()`, `landingPath()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
   - `requireMember()` and `requireOperator()` return an `OrgContext` (`organizationId`, `userId`, `memberId`, `role`) loaded fresh for each request, so a role change applies immediately.
   - `resolveOrgContext()` returns `{ ok: true, ctx }` or `{ ok: false, reason: "no_session" | "no_profile" }` instead of redirecting. The action wrappers use it. A missing configured Organization or an unreachable database throws.
-- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/no-membership` is session-only: its page calls `requireNoMembership()`, which needs a session and sends a member to `/me`.
+- **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/` needs no session but only redirects, through `redirectToLanding()`: to `/sign-in` without a session, otherwise to `/no-membership` or the panel of the person's highest role (`landingPath()`). `/sign-in` sends a session to the same landing through `redirectIfSignedIn()`. `/no-membership` is session-only: its page calls `requireNoMembership()`, which needs a session and sends a member to `/me`.
 - **Server Actions are public POST endpoints.** Build each one with `memberAction(name, schema, handler)` or `operatorAction(name, schema, handler)` from `src/server/action-wrappers.ts`, as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`. The name is the export name, as a string literal.
   - The only exceptions are `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. They are hand-written, and the enforcement test allow-lists exactly these two exports. There is no general public wrapper.
   - The wrapped action runs these steps in this order:
@@ -171,7 +171,7 @@ Pages and queries never compute dues years or periods; they use the core ledger'
     - an `actions.ts` export is not built by a wrapper imported from `@/server/action-wrappers`, or its name literal differs from the export name;
     - a `memberAction` is not on `memberActionAllowList` in `src/server/enforcement.ts`;
     - an `actions.ts` lacks `"use server"`, or `"use server"` appears anywhere else in `src/`;
-    - a `page.tsx` or `route.ts` is not classified with its guard: `(operator)` pages call `requireOperator()`, `(member)` pages call `requireMember()`, the `(auth)` pages are listed by path, and the public pages and routes are allow-listed;
+    - a `page.tsx` or `route.ts` is not classified with its guard: `(operator)` pages call `requireOperator()`, `(member)` pages call `requireMember()`, the `(auth)` pages and `/`'s `route.ts` (with `redirectToLanding()`) are listed by path, and the public routes are allow-listed;
     - a `(member)` or `(operator)` layout imports a `features/**/queries` module without calling its group's guard.
 - `proxy.ts`, if added, does optimistic redirects only. It is never relied on for security.
 - **Ownership:**
@@ -296,7 +296,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 - **Secrets** live only in `.env` or `.env.local` (both git-ignored) or the deployment environment. `.env.example` holds safe local values only.
 - **Logs** contain no personal or financial data: IDs, counts and error names only.
   - A handler that catches a database error logs only an event name, the action name, and the error's name and code (`safeErrorLabel` in `src/server/safe-error.ts`), never its message.
-- **Health checks** (`/healthz`, starter page) report only up or down. They never show connection details.
+- **Health checks** (`/healthz`) report only up or down. They never show connection details.
 - **Security fixes** to Next.js, React, Better Auth and Prisma are released promptly, with a note to self-hosters.
 
 ## UI

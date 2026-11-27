@@ -71,7 +71,7 @@ From the spec's Out of scope:
 ### Phase 2: Data
 
 - [x] 2.1 Add the shared loadMemberDues and move getOwnCard onto it — d0ccff7c
-- [ ] 2.2 Add listMembers, its page params, routes and formatters
+- [x] 2.2 Add listMembers, its page params, routes and formatters — 9a992e8a
 
 ### Phase 3: Screen
 

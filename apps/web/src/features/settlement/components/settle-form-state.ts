@@ -74,6 +74,8 @@ export type SettleFormEvent =
   | { type: "pick"; memberId: string }
   | { type: "addMember" }
   | { type: "removeMember"; memberId: string }
+  /** The block's „Zmień członka” selector (#24 Q3): the block takes Member `to` and a fresh offer. */
+  | { type: "changeMember"; memberId: string; to: string }
   | { type: "addRow"; memberId: string }
   | { type: "removeRow"; memberId: string; key: number }
   | { type: "setYear"; memberId: string; key: number; year: string }
@@ -365,6 +367,36 @@ export function settleFormReducer(context: SettleFormContext) {
           blocks: state.blocks.filter((block) => block.memberId !== event.memberId),
           announcement: "",
         };
+      case "changeMember": {
+        const block = state.blocks.find((candidate) => candidate.memberId === event.memberId);
+        const label = context.member(event.to)?.label;
+        if (
+          !block ||
+          label === undefined ||
+          state.blocks.some((candidate) => candidate.memberId === event.to)
+        ) {
+          return state;
+        }
+        // The dropped rows are released before the new Member's offer takes the remainder.
+        const released = updateBlock(state, block.memberId, (current) => ({
+          ...current,
+          rows: [],
+        }));
+        const offered = offeredRow(context, released, event.to, [], state.nextKey);
+        return {
+          ...state,
+          blocks: state.blocks.map((candidate) =>
+            candidate.key === block.key
+              ? { key: block.key, memberId: event.to, rows: [offered.row] }
+              : candidate,
+          ),
+          announcement: joinSentences(
+            `Zmieniono członka na: ${label}.`,
+            offerText(context, offered.offer),
+          ),
+          nextKey: state.nextKey + 1,
+        };
+      }
       case "addRow": {
         const block = state.blocks.find((candidate) => candidate.memberId === event.memberId);
         if (!block) return state;

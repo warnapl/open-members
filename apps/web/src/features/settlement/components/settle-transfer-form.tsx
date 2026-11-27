@@ -200,6 +200,7 @@ export function SettleTransferFormView({
           key={block.key}
           context={context}
           block={block}
+          added={added}
           rowErrors={rowErrors}
           onEvent={onEvent}
         />
@@ -243,11 +244,14 @@ export function SettleTransferFormView({
 function MemberBlockView({
   context,
   block,
+  added,
   rowErrors,
   onEvent,
 }: {
   context: SettleFormContext;
   block: MemberBlock;
+  /** The Members that have a block, this one included. */
+  added: ReadonlySet<string>;
   rowErrors: RowErrors;
   onEvent: (event: SettleFormEvent) => void;
 }) {
@@ -257,6 +261,25 @@ function MemberBlockView({
   return (
     <fieldset className="flex flex-col gap-4 rounded-2xl border p-4">
       <legend className="px-1 font-semibold">{label}</legend>
+      <Field>
+        <FieldLabel htmlFor={`block-${block.key}-member`}>Zmień członka</FieldLabel>
+        <NativeSelect
+          id={`block-${block.key}-member`}
+          value={block.memberId}
+          onChange={(event) =>
+            onEvent({ type: "changeMember", memberId: block.memberId, to: event.target.value })
+          }
+        >
+          {context.data.members.map((member) => {
+            const taken = member.id !== block.memberId && added.has(member.id);
+            return (
+              <option key={member.id} value={member.id} disabled={taken}>
+                {taken ? `${member.label} – już dodany` : member.label}
+              </option>
+            );
+          })}
+        </NativeSelect>
+      </Field>
       <div className="text-sm">
         <p>Składki należne od: {summary?.duesStart}</p>
         <p>Składka opłacona do: {summary?.paidThrough}</p>

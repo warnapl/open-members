@@ -105,6 +105,14 @@ function rowFor(memberId: string, year: string, amount: string, key: number): Se
   ];
 }
 
+const ADD_EWA: SettleFormEvent[] = [{ type: "pick", memberId: EWA }, { type: "addMember" }];
+const ADD_KUBA: SettleFormEvent[] = [{ type: "pick", memberId: KUBA }, { type: "addMember" }];
+const swap = (memberId: string, to: string): SettleFormEvent => ({
+  type: "changeMember",
+  memberId,
+  to,
+});
+
 const rowsOf = (state: SettleFormState, memberId: string) =>
   state.blocks
     .find((block) => block.memberId === memberId)
@@ -338,8 +346,6 @@ describe("#24: „Dodaj rok” offers the next year that still owes (R05)", () =
   });
 });
 
-const ADD_EWA: SettleFormEvent[] = [{ type: "pick", memberId: EWA }, { type: "addMember" }];
-
 describe("#24: the offer needs a ledger in the Transfer's currency (E10, ADR-0004)", () => {
   it("adds empty rows and announces no offer when the currencies differ", () => {
     const real = settleFormContext(formData());
@@ -456,6 +462,63 @@ describe("R09: an excess moves on (P10)", () => {
   });
 });
 
+describe("#24 Q3: „Zmień członka” swaps a block's Member", () => {
+  it("Changing the Member: replaces the rows with the new Member's offer and announces it", () => {
+    const { state } = run([...ADD_EWA, { type: "changeMember", memberId: EWA, to: OLA }]);
+
+    expect(state.blocks).toEqual([
+      { key: 1, memberId: OLA, rows: [{ key: 3, year: "2026", amount: "120,00" }] },
+    ]);
+    expect(state.announcement).toBe(
+      `Zmieniono członka na: Zając Ola (${no(3)}). Proponowany rok 2026: 120,00${NBSP}zł.`,
+    );
+  });
+
+  it("releases the dropped rows before offering, and keeps the block's place", () => {
+    const { state } = run([
+      ...rowFor(EWA, "2026", "240", 2),
+      { type: "pick", memberId: KUBA },
+      { type: "addMember" },
+      { type: "changeMember", memberId: EWA, to: OLA },
+    ]);
+
+    // Ewa held all 240 zł; after the swap Ola is offered what 2026 owes.
+    expect(state.blocks.map((block) => [block.key, block.memberId])).toEqual([
+      [1, OLA],
+      [4, KUBA],
+    ]);
+    expect(rowsOf(state, OLA)).toEqual([["2026", "120,00"]]);
+    expect(rowsOf(state, KUBA)).toEqual([["2026", ""]]);
+  });
+
+  it("uses the shorter announcement when nothing is offered", () => {
+    const { state } = run([...rowFor(EWA, "2026", "240", 2), ...ADD_KUBA, swap(KUBA, OLA)]);
+
+    expect(state.announcement).toBe(
+      `Zmieniono członka na: Zając Ola (${no(3)}). Proponowany rok 2026.`,
+    );
+  });
+
+  it.each<[string, SettleFormEvent]>([
+    ["the same Member", { type: "changeMember", memberId: EWA, to: EWA }],
+    ["an id that is not in the list", { type: "changeMember", memberId: EWA, to: "x" }],
+    ["a Member already in a block", { type: "changeMember", memberId: EWA, to: KUBA }],
+    ["a Member who has no block", { type: "changeMember", memberId: OLA, to: EWA }],
+  ])("ignores %s", (_name, event) => {
+    const { context, state } = run([...ADD_EWA, ...ADD_KUBA]);
+
+    expect(settleFormReducer(context)(state, event)).toBe(state);
+  });
+
+  it("names the dropped and the offered rows as edited, so their server errors clear (E5)", () => {
+    const { context, state } = run([...rowFor(EWA, "2026", "240", 2)]);
+
+    const next = settleFormReducer(context)(state, swap(EWA, OLA));
+
+    expect(editedRowKeys(state, next).sort()).toEqual([2, 3, 4]);
+  });
+});
+
 describe("the reducer is pure (React StrictMode runs it twice)", () => {
   function deepFreeze<T>(value: T): T {
     if (value && typeof value === "object") {
@@ -489,6 +552,18 @@ describe("the reducer is pure (React StrictMode runs it twice)", () => {
       ["2026", "200"],
       ["2027", "20"],
     ]);
+  });
+
+  it.each<[string, SettleFormEvent[], SettleFormEvent]>([
+    ["adding a Member", [{ type: "pick", memberId: OLA }], { type: "addMember" }],
+    ["adding a year", ADD_EWA, { type: "addRow", memberId: EWA }],
+    ["changing the Member", ADD_EWA, { type: "changeMember", memberId: EWA, to: OLA }],
+  ])("offers the same row twice for %s, leaving the state alone", (_name, before, event) => {
+    const { context, state } = run(before);
+    const reducer = settleFormReducer(context);
+    const frozen = deepFreeze(state);
+
+    expect(reducer(frozen, event)).toEqual(reducer(frozen, event));
   });
 });
 
@@ -734,11 +809,48 @@ describe("SettleTransferForm markup", () => {
     expect(html).toContain("Usuń członka");
   });
 
-  it("has no Member selector in a block (characterizes #17, before #24 Q3)", () => {
-    const html = render({ state: run(rowFor(EWA, "2026", "60", 2)).state });
+  it("gives each block a „Zmień członka” selector listing every Member (#24 Q3)", () => {
+    const { state } = run([...ADD_EWA, { type: "pick", memberId: KUBA }, { type: "addMember" }]);
+    const html = render({ state });
+    const selector = (key: number) =>
+      new RegExp(`<select[^>]*id="block-${key}-member"[^>]*>(.*?)</select>`, "s").exec(html)?.[1] ??
+      "";
+    const labels = (options: string) =>
+      [...options.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1]);
 
-    expect(html).not.toContain("Zmień członka");
-    expect([...html.matchAll(/<select/g)]).toHaveLength(2);
+    expect(html).toMatch(/<label[^>]*for="block-1-member"[^>]*>Zmień członka<\/label>/);
+    // Under the legend, before the start and paid-through lines.
+    expect(html.indexOf("block-1-member")).toBeGreaterThan(html.indexOf("Nowak Ewa"));
+    expect(html.indexOf("block-1-member")).toBeLessThan(html.indexOf("Składki należne od"));
+    expect(labels(selector(1))).toEqual([
+      `Nowak Ewa (${no(1)})`,
+      `Wiśniewski Kuba (${no(2)}) – już dodany`,
+      `Zając Ola (${no(3)})`,
+    ]);
+    expect(selector(1)).toMatch(new RegExp(`<option value="${EWA}" selected="">`));
+    expect(selector(1)).toMatch(new RegExp(`<option value="${KUBA}" disabled="">`));
+    expect(selector(1)).not.toContain('value=""');
+    expect(labels(selector(3))).toEqual([
+      `Nowak Ewa (${no(1)}) – już dodany`,
+      `Wiśniewski Kuba (${no(2)})`,
+      `Zając Ola (${no(3)})`,
+    ]);
+  });
+
+  it("Changing the Member: the block, its rows and the picker follow the new Member", () => {
+    const { state } = run([...ADD_EWA, { type: "changeMember", memberId: EWA, to: OLA }]);
+    const html = render({ state });
+    const picker = /<select[^>]*id="settle-member"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? "";
+
+    expect(html).toContain(`Zając Ola (${no(3)})</legend>`);
+    expect(html).toContain(`aria-label="Zając Ola (${no(3)}), wiersz 1"`);
+    expect(html).toContain(`<span class="sr-only"> dla: Zając Ola (${no(3)})</span>`);
+    expect(html).toContain(`<span class="sr-only">: Zając Ola (${no(3)})</span>`);
+    expect(html).toContain(`Usuń<span class="sr-only"> wiersz 1: Zając Ola (${no(3)})</span>`);
+    expect(picker).toContain(`<option value="${EWA}">Nowak Ewa (${no(1)})</option>`);
+    expect(picker).toContain(
+      `<option value="${OLA}" disabled="">Zając Ola (${no(3)}) – już dodany</option>`,
+    );
   });
 
   it("lets a second row choose a year another row holds (characterizes #17, before #24 Q5)", () => {

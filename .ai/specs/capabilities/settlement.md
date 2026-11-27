@@ -25,7 +25,7 @@ Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: The settle screen shows the Transfer and every Member
 
-The system SHALL show the Transfer's date, amount, Sender and title, and a Member picker listing every Member of the Organization, with no search; each added Member shows their dues start date, paid-through date and the amount still due per year.
+The system SHALL show the Transfer's date, amount, Sender and title, and a Member picker listing every Member of the Organization, with no search; each added Member shows their dues start date, paid-through date, the amount still due per year, and a selector listing every Member that swaps the block's Member. A row's year list SHALL disable a year that another row of the same Member holds.
 
 ### Scenario: Picker
 
@@ -37,7 +37,17 @@ The system SHALL show the Transfer's date, amount, Sender and title, and a Membe
 - WHEN a Member has 60 zł allocated to 2026 at a Rate of 120 zł and is added
 - THEN the year list shows „2026 (należne 60,00 zł)”, and a fully paid year is shown disabled as „(opłacony)”
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+### Scenario: A year another row holds
+
+- WHEN a Member's first row holds 2026 and the Operator presses „Dodaj rok”
+- THEN the second row's year list shows 2026 disabled as „2026 (należne 120,00 zł) – już wybrany”, while the first row can still choose 2026
+
+### Scenario: Changing the Member
+
+- WHEN Ewa's block holds 2026 – 120 zł of a 240 zł Transfer and the Operator chooses Kuba in its „Zmień członka” selector
+- THEN the block shows Kuba with his offer, 2026 – 120,00 zł if he owes 2026 in full, „Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok 2026: 120,00 zł.” is announced, Ewa is available in the picker again, and Kuba is disabled in it as „– już dodany”
+
+Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
 
 ## Requirement: A Settlement allocates exactly the Transfer's amount
 
@@ -233,3 +243,57 @@ The system SHALL show, before a settled Transfer is deleted, every Allocation th
 - THEN the first Operator can confirm with the displayed Transfer version, only the first Transfer and its Allocation are removed, and the Member's ledger shows 60 zł due for that year
 
 Source: .ai/specs/2026-11-26-operator-panel-edit-transfer.md
+
+## Requirement: Adding a Member offers their oldest unpaid year
+
+The system SHALL fill the first row of an added Member with the oldest dues year from their start year that still owes something (R04), up to the last allocatable year, and with what that year still owes capped at the Transfer's unassigned remainder; the amount SHALL be empty when nothing remains, and the row SHALL be empty when no year owes anything. A fully paid year SHALL never be offered.
+
+An offer on adding a Member, adding a year or changing a Member requires an available ledger and a Transfer in the Rate schedule's currency. Otherwise the system SHALL add or replace the row with empty fields. The existing save validation still applies.
+
+### Scenario: Arrears first
+
+- WHEN a Member is paid through 31.12.2025 with nothing allocated to 2026 and the Operator adds them to a 120 zł Transfer dated January 2027
+- THEN their row shows 2026 and 120,00 zł, and „Dodano: … Proponowany rok 2026: 120,00 zł.” is announced
+
+### Scenario: The demo scene
+
+- WHEN the Operator adds Ewa and then Kuba, who both owe 2026 in full, to a 240 zł Transfer
+- THEN each row shows 2026 and 120,00 zł, the total reads „Przypisano: 240,00 zł z 240,00 zł.”, and saving settles the Transfer with no year chosen or amount typed
+
+### Scenario: Partly paid oldest year
+
+- WHEN a Member's oldest unpaid year, 2026, holds 60 zł of a 120 zł Rate and 240 zł is unassigned
+- THEN the row offers 2026 with 60,00 zł
+
+### Scenario: Nothing left to assign
+
+- WHEN the whole Transfer is already assigned and the Operator adds another Member who owes 2026
+- THEN the row offers 2026 with an empty amount, and the total is unchanged
+
+### Scenario: Raising an offered amount
+
+- WHEN the row offers 2026 with 120,00 zł, 2027 owes 120 zł, and the Operator changes the amount to 240 zł and leaves the field
+- THEN 2026 keeps 120,00 zł, a 2027 row with 120,00 zł appears, and „Nadwyżkę przeniesiono na kolejne lata: 2027 – 120,00 zł.” is announced (R09)
+
+Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
+
+## Requirement: „Dodaj rok” offers the next year that still owes
+
+The system SHALL fill a row added with „Dodaj rok” with the oldest year after the Member's latest row in the form that still owes something (R05), up to the last allocatable year, and with what it owes capped at the unassigned remainder; the row SHALL be empty when no such year exists.
+
+### Scenario: Paying ahead
+
+- WHEN a Member is paid through 31.12.2026, the Operator adds them to a 240 zł Transfer and then presses „Dodaj rok”
+- THEN the first row offers 2027 with 120,00 zł and the second 2028 with 120,00 zł
+
+### Scenario: A year paid in advance
+
+- WHEN the Member's latest row is 2026 and 2027 is already fully paid
+- THEN „Dodaj rok” offers 2028
+
+### Scenario: Nothing owed ahead
+
+- WHEN no year after the Member's latest row, up to the Transfer's year + 10, owes anything
+- THEN „Dodaj rok” adds an empty row and „Żaden kolejny rok nie jest należny.” is announced
+
+Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md

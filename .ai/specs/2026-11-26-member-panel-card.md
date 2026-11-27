@@ -6,6 +6,8 @@
 
 > ⚠️ Superseded by `.ai/specs/2026-11-26-operator-panel-members-list.md` (2026-11-26) — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part; Implementation Plan › Follow-ups, the "#18 and #22" line, in part (`getOwnCard` loads dues through the shared `loadMemberDues`, extracted by whichever of #21 PR 2 and #22 merges second). Current state: see the new spec.
 
+> ⚠️ Superseded by `.ai/specs/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-member-panel-details.md
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Data Model › Seed and builders, one sentence ("… Ola shows an unpaid 2025"); Implementation Plan › Follow-ups, #25 line, in part ("the demo Transfers stay with #25", except Ola's one demo Transfer)

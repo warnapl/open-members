@@ -390,6 +390,8 @@ export function settleFormReducer(context: SettleFormContext) {
               ? { key: block.key, memberId: event.to, rows: [offered.row] }
               : candidate,
           ),
+          // The picker cannot keep a Member who now has a block: its option is disabled.
+          picked: state.picked === event.to ? "" : state.picked,
           announcement: joinSentences(
             `Zmieniono członka na: ${label}.`,
             offerText(context, offered.offer),

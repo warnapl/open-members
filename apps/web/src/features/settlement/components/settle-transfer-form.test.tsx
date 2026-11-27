@@ -492,6 +492,14 @@ describe("#24 Q3: „Zmień członka” swaps a block's Member", () => {
     expect(rowsOf(state, KUBA)).toEqual([["2026", ""]]);
   });
 
+  it("clears the picker when it holds the Member the block now takes, and only then", () => {
+    const picked = (memberId: string) =>
+      run([...ADD_EWA, { type: "pick", memberId }, swap(EWA, OLA)]).state.picked;
+
+    expect(picked(OLA)).toBe("");
+    expect(picked(KUBA)).toBe(KUBA);
+  });
+
   it("uses the shorter announcement when nothing is offered", () => {
     const { state } = run([...rowFor(EWA, "2026", "240", 2), ...ADD_KUBA, swap(KUBA, OLA)]);
 

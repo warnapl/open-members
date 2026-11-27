@@ -185,3 +185,51 @@ The system SHALL take each dues year's Rate from the Organization's Rate row wit
 - THEN the saved Allocation records a Rate of 120 zł
 
 Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+
+## Requirement: Deleting a settled Transfer removes its Allocations and reopens the years they paid
+
+The system SHALL delete a settled Transfer together with all its Allocations, so each affected Member's paid-through date is computed from their remaining Allocations, and a reopened dues year is due at that year's Rate.
+
+### Scenario: Ewa's 2026
+
+- WHEN Ewa started in 2026, a settled Transfer paid her 2026 in full at a Rate of 120 zł, and the Operator deletes it
+- THEN the Transfer and its Allocations are gone, Ewa has no paid-through date, and 2026 is due again at 120,00 zł
+
+### Scenario: A later year stays paid but no longer counts
+
+- WHEN Ewa started in 2026, her 2026 was paid by Transfer A and her 2027 by Transfer B, and the Operator deletes A
+- THEN Ewa's 2027 Allocation remains, and she has no paid-through date („brak”), because 2026 is unpaid (R06)
+
+### Scenario: A year's own Rate
+
+- WHEN the Organization has a Rate of 120 zł from 2026 and of 150 zł from 2028, and a deleted Transfer had paid a Member's 2026
+- THEN 2026 is due again at 120,00 zł
+
+Source: .ai/specs/2026-11-26-operator-panel-edit-transfer.md
+
+## Requirement: The Operator sees what deleting a settled Transfer changes before confirming
+
+The system SHALL show, before a settled Transfer is deleted, every Allocation that goes (Member, dues year, amount) and, for each affected Member, a preview of the paid-through date before and after deletion and what each reopened year will owe. The page SHALL say that the dues figures were calculated when it opened and can change when another Transfer is settled or deleted.
+
+### Scenario: The demo Transfer
+
+- WHEN Ewa and Kuba were paid through 31.12.2026 by the 240 zł demo Transfer, with nothing before 2026, and the Operator opens „Usuń” on it
+- THEN the page lists „Nowak Ewa (#0001), 2026, 120,00 zł” and „Wiśniewski Kuba (#0002), 2026, 120,00 zł”, then for each „składka opłacona do 31.12.2026 → brak” and „Rok 2026 będzie znowu należny: 120,00 zł.”
+
+### Scenario: The second half of a year
+
+- WHEN Ola started in 2025, 2025 is fully paid, and 2026 was paid 60 zł by one Transfer and 60 zł by the settled Transfer being deleted
+- THEN her line reads „składka opłacona do 31.12.2026 → 31.12.2025” and „Rok 2026 będzie znowu należny: 60,00 zł.”
+
+### Scenario: A year that stays partly paid
+
+- WHEN Ola started in 2025, 2025 is fully paid, and 2026 holds 60 zł from one Transfer and 30 zł from the settled Transfer being deleted
+- THEN her line reads „składka opłacona do 31.12.2025 (bez zmian)” and „Rok 2026: należne wzrośnie z 30,00 zł do 60,00 zł.”
+
+### Scenario: A second Transfer is settled after the preview loads
+
+- WHEN an Operator opens the deletion page for a Transfer that paid 60 zł toward a 120 zł year, the preview shows 120 zł due after deletion and says that the amounts and dates can change
+- AND another Operator settles a different Transfer for the remaining 60 zł before the first Operator confirms deletion
+- THEN the first Operator can confirm with the displayed Transfer version, only the first Transfer and its Allocation are removed, and the Member's ledger shows 60 zł due for that year
+
+Source: .ai/specs/2026-11-26-operator-panel-edit-transfer.md

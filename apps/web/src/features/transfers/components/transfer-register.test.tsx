@@ -44,6 +44,8 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
     unsettledTotal: rows.length,
     savedId: null,
     settledId: null,
+    correctedId: null,
+    deleted: false,
     ...overrides,
   };
 }
@@ -51,6 +53,8 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
 const render = (page: TransferPage) => renderToStaticMarkup(<TransferRegister register={page} />);
 
 const UNSETTLED_CELL = `Nierozliczony Rozlicz przelew z 20.11.2026 na 240,00${NBSP}zł`;
+const UNSETTLED_ACTIONS = `Edytuj przelew z 20.11.2026, 240,00${NBSP}zł Usuń przelew z 20.11.2026, 240,00${NBSP}zł`;
+const SETTLED_ACTIONS = `Usuń przelew z 20.11.2026, 240,00${NBSP}zł`;
 
 /** The text of each cell in each body row. */
 function cells(html: string): string[][] {
@@ -71,10 +75,17 @@ describe("TransferRegister", () => {
     const html = render(register());
 
     expect(html).toMatch(
-      /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th>/,
+      /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th><th[^>]*>Działania<\/th>/,
     );
     expect(cells(html)).toEqual([
-      ["20.11.2026", `240,00${NBSP}zł`, "Ewa Nowak", "Składka 2027 Ewa i Kuba", UNSETTLED_CELL],
+      [
+        "20.11.2026",
+        `240,00${NBSP}zł`,
+        "Ewa Nowak",
+        "Składka 2027 Ewa i Kuba",
+        UNSETTLED_CELL,
+        UNSETTLED_ACTIONS,
+      ],
     ]);
   });
 
@@ -86,6 +97,10 @@ describe("TransferRegister", () => {
     );
 
     expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", UNSETTLED_CELL]);
+    expect(cells(html).map((cellsOfRow) => cellsOfRow[5])).toEqual([
+      SETTLED_ACTIONS,
+      UNSETTLED_ACTIONS,
+    ]);
   });
 
   it("offers „Rozlicz” on unsettled rows only, each link told apart by its date and amount", () => {
@@ -117,6 +132,135 @@ describe("TransferRegister", () => {
       ],
     ]);
     expect(html).toMatch(/<span class="sr-only"> przelew z 20\.11\.2026/);
+  });
+
+  // Characterization (edit-transfer spec, step 1), updated in steps 4 and 6 to the MODIFIED
+  // register requirement: „Rozlicz” and „Edytuj” on unsettled rows only, „Usuń” on every row
+  // (New Transfers are unsettled; Settled Transfers offer deletion only).
+  it("gives a settled row „Usuń” only and an unsettled row „Rozlicz”, „Edytuj” and „Usuń”", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000a", settled: true }),
+          row({ id: "0195f1a0-0000-7000-8000-00000000000b" }),
+        ],
+      }),
+    );
+
+    const rowLinks = [
+      ...(/<tbody>(.*)<\/tbody>/s.exec(html)?.[1] ?? "").matchAll(/<tr[^>]*>(.*?)<\/tr>/gs),
+    ].map((match) =>
+      [...(match[1] ?? "").matchAll(/<a[^>]*>(.*?)<\/a>/g)].map(
+        (link) => (link[1] ?? "").replace(/<[^>]+>/g, "").split(" ")[0],
+      ),
+    );
+    expect(rowLinks).toEqual([["Usuń"], ["Rozlicz", "Edytuj", "Usuń"]]);
+  });
+
+  it("links „Usuń” to each row's deletion page, told apart by its date and amount", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000a", settled: true }),
+          row({
+            id: "0195f1a0-0000-7000-8000-00000000000c",
+            transferDate: date("2026-11-21"),
+            amountMinor: money(6_000),
+          }),
+        ],
+      }),
+    );
+
+    const deleteLinks = [...html.matchAll(/<a[^>]*href="([^"]+\/delete)"[^>]*>(.*?)<\/a>/g)].map(
+      (match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")],
+    );
+    expect(deleteLinks).toEqual([
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000a/delete",
+        `Usuń przelew z 20.11.2026, 240,00${NBSP}zł`,
+      ],
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/delete",
+        `Usuń przelew z 21.11.2026, 60,00${NBSP}zł`,
+      ],
+    ]);
+  });
+
+  it("shows the deleted notice with no marked row (Deleted notice)", () => {
+    const html = render(register({ deleted: true, page: 2, pageCount: 2, total: 51 }));
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został usunięty\.<\/p>/);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).not.toContain("aria-current");
+    expect(html).toContain("Strona 2 z 2");
+  });
+
+  it("shows the deleted notice when the last Transfer is gone", () => {
+    const html = render(register({ rows: [], total: 0, unsettledTotal: 0, deleted: true }));
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został usunięty\.<\/p>/);
+    expect(html).toContain("Nie ma jeszcze żadnych przelewów.");
+    expect(html).not.toContain("Nierozliczone");
+  });
+
+  it("links „Edytuj” to the row's edit page, told apart by its date and amount", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000b" }),
+          row({
+            id: "0195f1a0-0000-7000-8000-00000000000c",
+            transferDate: date("2026-11-21"),
+            amountMinor: money(6_000),
+          }),
+        ],
+      }),
+    );
+
+    const editLinks = [...html.matchAll(/<a[^>]*href="([^"]+\/edit)"[^>]*>(.*?)<\/a>/g)].map(
+      (match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")],
+    );
+    expect(editLinks).toEqual([
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000b/edit",
+        `Edytuj przelew z 20.11.2026, 240,00${NBSP}zł`,
+      ],
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/edit",
+        `Edytuj przelew z 21.11.2026, 60,00${NBSP}zł`,
+      ],
+    ]);
+  });
+
+  it("shows the corrected notice and marks the corrected row „Edytowany”", () => {
+    const html = render(
+      register({
+        rows: [row({ id: "other" }), row({ id: "corrected-id", title: "Składka 2026" })],
+        correctedId: "corrected-id",
+      }),
+    );
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został zmieniony.<\/p>/);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(cells(html)[0]?.[0]).toBe("20.11.2026");
+    expect(cells(html)[1]?.slice(0, 5)).toEqual([
+      "Edytowany 20.11.2026",
+      `240,00${NBSP}zł`,
+      "Ewa Nowak",
+      "Składka 2026",
+      UNSETTLED_CELL,
+    ]);
+    expect(html.match(/data-corrected="true"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-saved");
+    expect(html).not.toContain("data-settled");
+  });
+
+  it("has no corrected or deleted notice without a request for one", () => {
+    const html = render(register());
+
+    expect(html).not.toContain("Przelew został zmieniony.");
+    expect(html).not.toContain("Przelew został usunięty.");
+    expect(html).not.toContain("Edytowany");
   });
 
   it("shows the settled notice and marks the settled row „Właśnie rozliczony” (Q5)", () => {

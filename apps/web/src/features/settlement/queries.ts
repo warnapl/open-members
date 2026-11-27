@@ -11,7 +11,7 @@ import {
   type RateStep,
 } from "@open-members/core";
 import { z } from "zod";
-import { formatMembershipNumber } from "@/features/members/membership-number";
+import { compareProfiles, memberLabel } from "@/features/members/member-label";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
@@ -73,28 +73,6 @@ function currency(code: string): CurrencyCode {
   const parsed = currencyFromCode(code);
   if (!parsed.ok) throw new Error(parsed.error);
   return parsed.value;
-}
-
-interface LabelledProfile {
-  firstName: string;
-  lastName: string;
-  membershipNumber: number;
-}
-
-/** „Nowak Ewa (#0001)”: last name first, then the formatted membership number. */
-function memberLabel(profile: LabelledProfile): string {
-  return `${profile.lastName} ${profile.firstName} (${formatMembershipNumber(profile.membershipNumber)})`;
-}
-
-const polish = new Intl.Collator("pl");
-
-/** By last name, then first name, then membership number (spec, section 3). */
-function compareProfiles(left: LabelledProfile, right: LabelledProfile): number {
-  return (
-    polish.compare(left.lastName, right.lastName) ||
-    polish.compare(left.firstName, right.firstName) ||
-    left.membershipNumber - right.membershipNumber
-  );
 }
 
 const transferIdSchema = z.uuid();

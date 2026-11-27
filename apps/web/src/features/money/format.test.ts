@@ -1,6 +1,7 @@
 import { currencyFromCode, moneyFromMinorUnits, type Money } from "@open-members/core";
 import { describe, expect, it } from "vitest";
-import { currencySymbol, formatMoney } from "./format";
+import { currencySymbol, formatAmountForInput, formatMoney } from "./format";
+import { parseAmountText, toMinorUnits } from "./amount";
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
   if (!result.ok) throw new Error(result.error);
@@ -30,4 +31,23 @@ describe("currencySymbol", () => {
   it("is zł for PLN", () => {
     expect(currencySymbol(PLN)).toBe("zł");
   });
+});
+
+describe("formatAmountForInput", () => {
+  it.each([
+    [1, "0,01"],
+    [24_000, "240,00"],
+    [123_450, "1234,50"],
+    [1_234_567_89, `1${NBSP}234${NBSP}567,89`],
+  ])("formats %i minor units as %j, without the symbol", (minorUnits, expected) => {
+    expect(formatAmountForInput(money(minorUnits), PLN)).toBe(expected);
+  });
+
+  it.each([1, 24_000, 123_450, 1_234_567_89, Number.MAX_SAFE_INTEGER])(
+    "reads %i back through the amount parser unchanged",
+    (minorUnits) => {
+      const parsed = parseAmountText(formatAmountForInput(money(minorUnits), PLN));
+      expect(parsed.ok && toMinorUnits(parsed.value, 2)).toEqual({ ok: true, value: minorUnits });
+    },
+  );
 });

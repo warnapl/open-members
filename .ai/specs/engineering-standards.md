@@ -89,7 +89,8 @@ src/app/
   (operator)/operator/transfers/page.tsx           /operator/transfers      transfer register (story spec)
   (operator)/operator/transfers/new/page.tsx       /operator/transfers/new  add a Transfer by hand (story spec)
   (operator)/operator/transfers/import/page.tsx    CSV import                (story spec)
-  (operator)/operator/transfers/[transferId]/edit/page.tsx                   (story spec)
+  (operator)/operator/transfers/[transferId]/edit/page.tsx                   correct a Transfer (story spec)
+  (operator)/operator/transfers/[transferId]/delete/page.tsx                 delete a Transfer, with a confirmation (story spec)
   (operator)/operator/transfers/[transferId]/settle/page.tsx                 (story spec)
   (operator)/operator/rates/page.tsx                                         (story spec)
 ```

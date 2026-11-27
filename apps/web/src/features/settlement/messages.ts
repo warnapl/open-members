@@ -1,6 +1,7 @@
 import type { CurrencyCode, Money, SettlementErrorCode, SettlementIssue } from "@open-members/core";
 import { actionErrorMessage } from "@/features/forms/action-error-message";
 import { formatMoney } from "@/features/money/format";
+import { TRANSFER_NOT_FOUND_MESSAGE } from "@/features/transfers/messages";
 import type { ActionErrorCode } from "@/server/action-wrappers";
 
 // The settle form's Polish messages (settle-transfer spec, section 4, Error codes and
@@ -22,7 +23,8 @@ export type SettlementActionErrorCode =
 const ACTION_MESSAGES: Record<SettlementActionErrorCode, string> = {
   "settlement.already_settled": ALREADY_SETTLED_MESSAGE,
   "settlement.stale": "Przelew zmienił się w międzyczasie. Odśwież stronę i rozlicz go ponownie.",
-  "transfer.not_found": "Nie ma takiego przelewu w rejestrze.",
+  // One shared text for the code (edit-transfer spec, section 4).
+  "transfer.not_found": TRANSFER_NOT_FOUND_MESSAGE,
   "settlement.save_failed":
     "Nie udało się zapisać rozliczenia. Nic nie zostało zapisane, a przelew pozostaje " +
     "nierozliczony. Spróbuj ponownie albo rozlicz go później.",

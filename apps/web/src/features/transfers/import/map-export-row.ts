@@ -47,12 +47,18 @@ export function hasControlCharacter(text: string): boolean {
   return /[\u0000-\u001f\u007f]/.test(text);
 }
 
-const DOTTED_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/;
+// Day first, with the same separator twice: `DD.MM.YYYY` or `DD-MM-YYYY`. The four-digit year
+// at the end keeps the dashed form apart from ISO `YYYY-MM-DD`.
+const DAY_FIRST_DATE = /^(\d{2})([.-])(\d{2})\2(\d{4})$/;
 
-/** `YYYY-MM-DD` or `DD.MM.YYYY`; anything else, or a day that does not exist, is null. */
+/**
+ * `YYYY-MM-DD`, `DD.MM.YYYY` or `DD-MM-YYYY`; anything else, or a day that does not exist, is
+ * null. A real bank export writes `30-10-2026` (owner's sample on PR #65; the spec's E5 had
+ * assumed dashed dates would not occur).
+ */
 function readDate(text: string): CalendarDate | null {
-  const dotted = DOTTED_DATE.exec(text);
-  const iso = dotted ? `${dotted[3]}-${dotted[2]}-${dotted[1]}` : text;
+  const dayFirst = DAY_FIRST_DATE.exec(text);
+  const iso = dayFirst ? `${dayFirst[4]}-${dayFirst[3]}-${dayFirst[1]}` : text;
   const date = calendarDateFromIso(iso);
   return date.ok ? date.value : null;
 }

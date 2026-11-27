@@ -1,0 +1,14 @@
+Numer rachunku: 00000000000000000000000000,,,,,,,
+Właściciel: KLUB GUMOWEJ KACZKI (DANE FIKCYJNE),,,,,,,
+Historia operacji za okres od 2026-10-01 do 2026-10-31,,,,,,,
+Liczba operacji: 7,,,,,,,
+Suma uznań: 1950.00 PLN,,,,,,,
+Suma obciążeń: -696.15 PLN,,,,,,,
+Data księgowania,Data operacji,Rodzaj operacji,Kwota,Waluta,Dane kontrahenta,Numer rachunku kontrahenta,Tytuł operacji
+30-10-2026,30-10-2026,Przelewy wychodzące,-221.79,PLN,Fotograf Fikcyjny,00000000000000000000000001,Zdjęcia
+30-10-2026,30-10-2026,Przelewy wychodzące,-74.36,PLN,Drukarnia Fikcyjna,00000000000000000000000002,Wydruki
+28-10-2026,28-10-2026,Przelewy przychodzące,300,PLN,Jan Przykładowy,00000000000000000000000003,cele statutowe
+28-10-2026,28-10-2026,Przelewy przychodzące,1290,PLN,Fundacja Przykładowa,00000000000000000000000004,Darowizna
+27-10-2026,27-10-2026,Przelewy przychodzące,240,PLN,Anna Przykładowa,00000000000000000000000005,SKŁADKA CZŁONKOWSKA 2026 I 2027 ROK
+26-10-2026,26-10-2026,Przelewy przychodzące,120,PLN,Piotr Przykładowy,00000000000000000000000006,SKLADKA CZŁONKOSTWA 2027
+01-10-2026,01-10-2026,Przelewy wychodzące,-400,PLN,Biuro Rachunkowe Fikcyjne,00000000000000000000000007,Obsługa księgowa

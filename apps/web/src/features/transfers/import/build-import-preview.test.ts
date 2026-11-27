@@ -104,6 +104,28 @@ describe("buildImportPreview", () => {
   });
 });
 
+describe("an export in the bank's real layout (owner's sample, PR #65)", () => {
+  it.each([
+    ["LF", bankExportText("bank-layout-dashed-dates.csv")],
+    ["CRLF", bankExportText("bank-layout-dashed-dates.csv").replaceAll("\n", "\r\n")],
+  ])("offers the 4 incoming transfers with dashed dates and counts 3 outgoing (%s)", (_, text) => {
+    const { mapped, operationCount } = mapText(text);
+
+    const preview = buildImportPreview(mapped, operationCount, PLN, new Set());
+
+    expect(preview.operationCount).toBe(7);
+    expect(preview.leftOut).toEqual({ outgoing: 3 });
+    expect(
+      preview.rows.map((row) => [row.transferDate, row.amountMinor, row.sender, row.title]),
+    ).toEqual([
+      ["2026-10-28", 30_000, "Jan Przykładowy", "cele statutowe"],
+      ["2026-10-28", 129_000, "Fundacja Przykładowa", "Darowizna"],
+      ["2026-10-27", 24_000, "Anna Przykładowa", "SKŁADKA CZŁONKOWSKA 2026 I 2027 ROK"],
+      ["2026-10-26", 12_000, "Piotr Przykładowy", "SKLADKA CZŁONKOSTWA 2027"],
+    ]);
+  });
+});
+
 describe("offeredDateRange", () => {
   it("spans the offered rows only", () => {
     const { mapped } = mapText(bankExportText("operations-12.csv"));

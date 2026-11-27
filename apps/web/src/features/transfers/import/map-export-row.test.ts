@@ -71,8 +71,10 @@ describe("mapExportRow", () => {
   it.each([
     ["2026-11-20", "2026-11-20"],
     ["20.11.2026", "2026-11-20"],
+    ["20-11-2026", "2026-11-20"],
+    ["01-10-2026", "2026-10-01"],
     [" 2026-11-25 ", "2026-11-25"],
-  ])("reads the date %j (E5)", (transferDate, expected) => {
+  ])("reads the date %j (E5, and the bank's dashed form)", (transferDate, expected) => {
     expect(map({ transferDate })).toMatchObject({ ok: true, value: { transferDate: expected } });
   });
 
@@ -103,7 +105,10 @@ describe("mapExportRow", () => {
     ["a letter in the amount", { amount: "12O,00" }, "unreadable"],
     ["an empty amount", { amount: "" }, "unreadable"],
     ["an amount above the safe-integer limit (E15)", { amount: "99999999999999999" }, "unreadable"],
-    ["a dashed date", { transferDate: "20-11-2026" }, "unreadable"],
+    ["mixed date separators", { transferDate: "20-11.2026" }, "unreadable"],
+    ["a month-first dashed date", { transferDate: "11-20-2026" }, "unreadable"],
+    ["a two-digit year", { transferDate: "20-11-26" }, "unreadable"],
+    ["a dashed day that does not exist", { transferDate: "31-11-2026" }, "unreadable"],
     ["a day that does not exist", { transferDate: "2026-02-29" }, "unreadable"],
     ["a date tomorrow", { transferDate: "2026-11-26" }, "future_date"],
     ["an empty currency", { currency: " " }, "unreadable"],

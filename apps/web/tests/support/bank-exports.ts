@@ -6,7 +6,8 @@ import path from "node:path";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../fixtures/bank-exports");
 
-export type BankExportFixture = "operations-12.csv" | "missing-columns.csv" | "header-only.csv";
+export type BankExportFixture =
+  "operations-12.csv" | "bank-layout-dashed-dates.csv" | "missing-columns.csv" | "header-only.csv";
 
 /** A fixture's text, as checked in (UTF-8, no BOM). */
 export function bankExportText(name: BankExportFixture): string {

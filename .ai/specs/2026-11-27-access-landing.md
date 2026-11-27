@@ -4,7 +4,7 @@ Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the landing on 
 Supersedes: .ai/specs/2026-11-27-operator-panel-backoffice.md — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card
 Extends: .ai/specs/2026-11-23-access-operator-only.md
 
-Status: **Draft, awaiting owner approval.** Written by `om-auto-write-spec` in autonomous mode; the defaults it applied are under Resolved assumptions.
+Status: **Approved, 2026-11-27.** Written by `om-auto-write-spec` in autonomous mode; the owner approved it with the defaults under Resolved assumptions (Q1–Q3) on 2026-11-27, before implementation (PR #77).
 Story: [#68](https://github.com/warnapl/open-members/issues/68) `access/landing` · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Depends on: [#66](https://github.com/warnapl/open-members/issues/66) (its implementation, which creates `/backoffice`)
 Design authority: [product brief](product-brief.md) (D40, D41; D37, D38, D45; N01–N04) · [d40](research/decisions/d40-root-redirects.md) and [d41](research/decisions/d41-land-on-highest-role-panel.md) records · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §3 Page URLs
 

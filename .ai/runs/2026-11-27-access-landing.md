@@ -50,6 +50,8 @@ Engine: om-auto-create-pr (steps: 7, --loop: no)
 
 ## Progress
 
+PR: #77
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: land by the highest role
@@ -62,3 +64,4 @@ Engine: om-auto-create-pr (steps: 7, --loop: no)
 - [x] 1.6 Docs — 58b301df
 - [x] 1.7 Archive the Delta — 87548738
 - [x] Gate fix: the seed test expects the seeded Operator on /backoffice — cea07703
+- [x] Review: approve, no blocker or major; the `connection()` minor declined (breaks the integration harness; `/` is `ƒ` through `headers()`)

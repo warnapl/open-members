@@ -65,9 +65,9 @@ From the spec's Out of scope: correcting a settled Transfer or editing its Alloc
 
 ### Phase 2: Correction
 
-- [ ] 2.1 Shared field shape, correction and deletion schemas, error messages
-- [ ] 2.2 getTransferForEdit, correctTransferAction, routes, correctedId, registry
-- [ ] 2.3 Correction form, edit page, „Popraw” and the corrected notice
+- [x] 2.1 Shared field shape, correction and deletion schemas, error messages — 2906d644
+- [x] 2.2 getTransferForEdit, correctTransferAction, routes, correctedId, registry — 8ef4d4b4
+- [x] 2.3 Correction form, edit page, „Popraw” and the corrected notice — 556053f2
 
 ### Phase 3: Deletion
 

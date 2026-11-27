@@ -29,7 +29,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 | Database                   | PostgreSQL                                                                                                              | 18                                              |
 | ORM and migrations         | Prisma ORM with `@prisma/adapter-pg`, Prisma Migrate                                                                    | **7.10.x** (not 8, see below)                   |
 | Validation                 | Zod at every input boundary; plain TypeScript invariants in the core                                                    | 4.x                                             |
-| CSV                        | `csv-parse`                                                                                                             | 7.x                                             |
+| CSV                        | `papaparse` (see the CSV amendment below; `csv-parse` was the original choice)                                          | 5.7.1, exact                                    |
 | Unit and integration tests | Vitest (projects), Testcontainers for PostgreSQL                                                                        | 5.x / 12.x                                      |
 | E2E tests                  | Playwright                                                                                                              | 1.65                                            |
 | Lint and format            | ESLint with `eslint-config-next` and type-aware `typescript-eslint`; Prettier                                           | 9.39 / 8.x / 3.x                                |
@@ -86,6 +86,11 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **A second Prisma client.** The `workerClient` generator (`runtime = "workerd"`) writes `apps/web/src/generated/prisma-worker`, and the Worker build aliases `@/generated/prisma/client` to it. On a Worker, `src/server/db.ts` creates one client per request from the `HYPERDRIVE` binding.
 - **Cache Components and partial prefetching are off in the Worker build only** (`OPEN_MEMBERS_WORKER_BUILD=1`). Workerd hung while resuming those responses on sign-in. The Node build keeps them on.
 - **Dependencies added:** `@opennextjs/cloudflare` (MIT) at runtime, because `src/server/db.ts` reads the Hyperdrive binding through `getCloudflareContext()`. Development only: `wrangler` (MIT or Apache-2.0) and, at the root, `@neon/config` (Apache-2.0, the configuration file read by the Neon CLI).
+
+**CSV amendment (2026-11-27, bank CSV import #16, approved by the owner; [spec](../../.ai/specs/2026-11-25-operator-panel-import-csv.md#-resolved-decisions-owner-2026-11-26), Q7):**
+
+- **`papaparse` replaces `csv-parse`**, which was never installed. The owner chose it "to avoid reinventing the wheel": it is MIT-licensed, has no runtime dependencies and parses a string in memory, which is all the import needs. It is pinned exactly at `5.7.1` (released 2026-11-11), with `@types/papaparse` `5.5.2` as a development dependency; the types lag the library, and the API used (`Papa.parse` on a string with `delimiter` and `skipEmptyLines`, array mode) is unchanged across those versions.
+- **Only the server imports it**, in `apps/web/src/features/transfers/import/read-bank-export.ts`, on Operator-supplied files of at most 1 MB and 1000 operations. The separator is always set from the bank format, never guessed.
 
 ## Consequences
 

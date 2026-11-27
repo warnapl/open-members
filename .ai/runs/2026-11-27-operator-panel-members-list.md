@@ -79,6 +79,8 @@ From the spec's Out of scope:
 
 ### Phase 4: Archive and QA
 
-- [ ] 4.1 Archive the Delta and run the full checks and manual QA
+- [x] 4.1 Archive the Delta and run the full checks and manual QA — dd144676
 
 Branch coverage of `dues-summary.ts`: 100% lines, branches and functions, measured with Node's built-in test coverage through a scratch adapter mapping the `vitest` API onto `node:test` (no new dependency), as the #17 run did.
+
+Manual QA M1–M4 passed on b5a362e3 (built standalone server, throwaway PostgreSQL with the demo seed via the E2E harness plus fixture Members inserted by SQL, Playwright Chromium; screenshots on the PR). M4: with 500 Members, page 1 and page 10 answered in 19–56 ms. QA found that at 360 px the register's minimum table width hid „Lata składkowe” behind the scroll box; fixed in b5a362e3 by dropping the minimum width.

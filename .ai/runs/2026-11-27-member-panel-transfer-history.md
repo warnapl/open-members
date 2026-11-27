@@ -66,5 +66,5 @@ PR: #63
 
 ### Phase 2: Journey, archive and QA
 
-- [ ] 2.1 Add the member-sees-history E2E journey
+- [x] 2.1 Add the member-sees-history E2E journey — f64bd2e5
 - [ ] 2.2 Archive the Delta and run the full checks and manual QA

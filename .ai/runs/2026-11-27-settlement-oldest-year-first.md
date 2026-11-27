@@ -76,5 +76,10 @@ From the spec's Out of scope: a suggested Member from the title or Sender (D15);
 
 ### Phase 4: Journeys, archive and QA
 
-- [ ] 4.1 Update and extend the settle E2E journeys
+- [x] 4.1 Update and extend the settle E2E journeys — d24f83e7
 - [ ] 4.2 Archive the Delta, full gate and manual QA
+
+## Notes
+
+- **E2E deviates from the spec's Verification plan in two facts, not in intent.** The spec expects Ola (seed) to have nothing paid and be offered 2025; the demo seed pays her 2025 and 60 zł of 2026, so she is offered 2026 – 60,00 zł (the partly paid case). And `member-sees-history.spec.ts` settles Kuba's 2026 on the shared E2E database before this file runs, so the journey asserts Kuba's offer is his oldest owing year rather than hard-coding 2026. M2 in the spec has the same Ola premise; manual QA uses her real seed state.
+- **Characterization (Phase 2)** pinned the empty rows, the missing block selector and the un-disabled held year; Steps 3.1–3.3 then flipped those tests to the new scenarios.

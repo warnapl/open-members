@@ -222,6 +222,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     process.env[E2E_ENV.baseUrl] = baseUrl;
     process.env[E2E_ENV.demoPassword] = demoPassword;
     process.env[E2E_ENV.otherMemberId] = otherMember;
+    process.env[E2E_ENV.databaseUrl] = databaseUrl;
   } catch (error) {
     await teardown();
     throw error;

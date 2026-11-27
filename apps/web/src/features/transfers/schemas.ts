@@ -144,15 +144,61 @@ export interface TransferFields {
   title: string;
 }
 
+/**
+ * The four field parsers, shared by the add form and the correction (edit-transfer spec,
+ * section 2), so both apply the same stage-1 rules.
+ */
+export const transferFieldsShape = {
+  transferDate: transferDateField,
+  amount: amountField,
+  sender: textField("sender"),
+  title: textField("title"),
+};
+
 export const createTransferInputSchema = formInput(
   TRANSFER_FIELDS,
+  z.object(transferFieldsShape, { error: UNREADABLE_FORM_MESSAGE }),
+);
+
+// The hidden fields of the correction and deletion forms. A missing or malformed value is a
+// broken page, not the Operator's typing: every issue reads as the unreadable-form message,
+// which the forms show once above the buttons (edit-transfer spec, section 2).
+export const HIDDEN_FIELDS = ["transferId", "version"] as const;
+export type HiddenField = (typeof HIDDEN_FIELDS)[number];
+
+/** Lower-cased, as `?saved=`. */
+const transferIdField = z
+  .uuid({ error: UNREADABLE_FORM_MESSAGE })
+  .transform((id) => id.toLowerCase());
+/** 1 to 999 999 999, the range of the `version` column the app can reach. */
+const versionField = z
+  .string({ error: UNREADABLE_FORM_MESSAGE })
+  .regex(/^[1-9]\d{0,8}$/, UNREADABLE_FORM_MESSAGE)
+  .transform(Number);
+
+/** What the correction handler receives: the four fields and the version the form showed. */
+export interface CorrectTransferInput extends TransferFields {
+  transferId: string;
+  version: number;
+}
+
+export const correctTransferInputSchema = formInput(
+  [...TRANSFER_FIELDS, ...HIDDEN_FIELDS],
   z.object(
-    {
-      transferDate: transferDateField,
-      amount: amountField,
-      sender: textField("sender"),
-      title: textField("title"),
-    },
+    { ...transferFieldsShape, transferId: transferIdField, version: versionField },
+    { error: UNREADABLE_FORM_MESSAGE },
+  ),
+);
+
+export interface DeleteTransferInput {
+  transferId: string;
+  version: number;
+}
+
+export const deleteTransferInputSchema = formInput(
+  HIDDEN_FIELDS,
+  z.object(
+    { transferId: transferIdField, version: versionField },
     { error: UNREADABLE_FORM_MESSAGE },
   ),
 );

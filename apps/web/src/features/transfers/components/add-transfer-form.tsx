@@ -6,16 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
-import { actionErrorMessage } from "@/features/forms/action-error-message";
 import type { ActionResult } from "@/server/action-wrappers";
 import { createTransferAction, createTransferAndSettleAction } from "../actions";
+import { transferActionErrorMessage } from "../messages";
 import type { TransferField } from "../schemas";
 
 export type AddTransferState = ActionResult<never> | null;
 export type AddTransferValues = Record<TransferField, string>;
-
-export const TRANSFER_SAVE_FAILED_MESSAGE =
-  "Nie udało się zapisać przelewu. Sprawdź w rejestrze, czy się nie zapisał, zanim spróbujesz ponownie.";
 
 const EMPTY_VALUES: AddTransferValues = { transferDate: "", amount: "", sender: "", title: "" };
 
@@ -66,11 +63,7 @@ export function AddTransferForm({
 /** The form-level message for a refused or failed call, or null. */
 export function formMessage(state: AddTransferState): string | null {
   if (!state || state.ok) return null;
-  if ("error" in state) {
-    return state.error === "transfer.save_failed"
-      ? TRANSFER_SAVE_FAILED_MESSAGE
-      : actionErrorMessage(state.error);
-  }
+  if ("error" in state) return transferActionErrorMessage(state.error);
   return state.formErrors.length > 0 ? state.formErrors.join(" ") : null;
 }
 

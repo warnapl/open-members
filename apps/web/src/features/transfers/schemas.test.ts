@@ -1,7 +1,12 @@
 import { calendarDateFromIso, currencyFromCode } from "@open-members/core";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { checkTransfer, createTransferInputSchema } from "./schemas";
+import {
+  checkTransfer,
+  correctTransferInputSchema,
+  createTransferInputSchema,
+  deleteTransferInputSchema,
+} from "./schemas";
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
   if (!result.ok) throw new Error(result.error);
@@ -265,5 +270,105 @@ describe("several errors (Delta)", () => {
         sender: ["Podaj nadawcę przelewu."],
       },
     });
+  });
+});
+
+// Edit-transfer spec, section 2: the correction shares the four field parsers, and both new
+// schemas take the Transfer's id and the version the page showed as hidden fields.
+const ID = "0195f1a0-1234-7abc-8def-0123456789ab";
+const UNREADABLE = "Nie udało się odczytać formularza. Odśwież stronę i spróbuj ponownie.";
+
+type Flattened =
+  | { ok: true; data: unknown }
+  | { ok: false; formErrors: string[]; fieldErrors: Partial<Record<string, string[]>> };
+
+function flatten(schema: z.ZodType, input: unknown): Flattened {
+  const parsed = schema.safeParse(input);
+  if (parsed.success) return { ok: true, data: parsed.data };
+  const { formErrors, fieldErrors } = z.flattenError(parsed.error) as {
+    formErrors: string[];
+    fieldErrors: Partial<Record<string, string[]>>;
+  };
+  return { ok: false, formErrors, fieldErrors };
+}
+
+describe("correctTransferInputSchema", () => {
+  const correction = { ...valid, transferId: ID.toUpperCase(), version: "3" };
+
+  it.each([
+    ["a plain object", correction],
+    ["FormData", form(correction)],
+  ])("parses the four fields as the add form does, and the hidden fields, from %s", (_, input) => {
+    const created = createTransferInputSchema.parse(valid);
+    expect(flatten(correctTransferInputSchema, input)).toEqual({
+      ok: true,
+      data: { ...created, transferId: ID, version: 3 },
+    });
+  });
+
+  it("gives the add form's field messages for the editable fields", () => {
+    const input = { ...correction, amount: "abc", sender: "" };
+    expect(flatten(correctTransferInputSchema, input)).toEqual({
+      ok: false,
+      formErrors: [],
+      fieldErrors: {
+        amount: ["Podaj kwotę, np. 120 lub 120,50."],
+        sender: ["Podaj nadawcę przelewu."],
+      },
+    });
+  });
+
+  it("drops an organizationId", () => {
+    const parsed = flatten(correctTransferInputSchema, { ...correction, organizationId: ID });
+    expect(parsed.ok).toBe(true);
+    expect(Object.keys(parsed.ok ? (parsed.data as object) : {})).not.toContain("organizationId");
+  });
+});
+
+describe("deleteTransferInputSchema", () => {
+  it.each([
+    ["a plain object", { transferId: ID, version: "1" }],
+    ["FormData", form({ transferId: ID, version: "1" })],
+  ])("parses %s", (_, input) => {
+    expect(flatten(deleteTransferInputSchema, input)).toEqual({
+      ok: true,
+      data: { transferId: ID, version: 1 },
+    });
+  });
+
+  it("accepts the largest version", () => {
+    expect(flatten(deleteTransferInputSchema, { transferId: ID, version: "999999999" })).toEqual({
+      ok: true,
+      data: { transferId: ID, version: 999_999_999 },
+    });
+  });
+});
+
+describe.each([
+  ["correctTransferInputSchema", correctTransferInputSchema, valid],
+  ["deleteTransferInputSchema", deleteTransferInputSchema, {}],
+] as const)("the hidden fields of %s", (_, schema, fields) => {
+  it.each([
+    ["a missing id and version", {}],
+    ["a malformed id", { transferId: "not-a-uuid", version: "1" }],
+    ["version 0", { transferId: ID, version: "0" }],
+    ["a negative version", { transferId: ID, version: "-1" }],
+    ["a fractional version", { transferId: ID, version: "1.5" }],
+    ["a leading zero", { transferId: ID, version: "01" }],
+    ["a version too large", { transferId: ID, version: "1000000000" }],
+    ["a repeated id", form({ transferId: [ID, ID], version: "1" })],
+  ])("reads %s as an unreadable form", (__, hidden) => {
+    let input: FormData | Record<string, string>;
+    if (hidden instanceof FormData) {
+      for (const [name, value] of Object.entries(fields)) hidden.set(name, value);
+      input = hidden;
+    } else {
+      input = { ...fields, ...hidden };
+    }
+    const result = flatten(schema, input);
+    expect(result.ok).toBe(false);
+    const messages = Object.values(result.ok ? {} : result.fieldErrors).flat();
+    expect(messages.length).toBeGreaterThan(0);
+    expect(new Set(messages)).toEqual(new Set([UNREADABLE]));
   });
 });

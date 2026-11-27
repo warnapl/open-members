@@ -124,4 +124,46 @@ describe("parseTransfersPageParams", () => {
       settledId: ID,
     });
   });
+
+  // Import-csv spec, section 6: the imported notice.
+  it.each([
+    ["1", 1],
+    ["4", 4],
+    ["22", 22],
+    ["1000", 1000],
+  ])("reads imported=%s", (imported, expected) => {
+    expect(parseTransfersPageParams({ imported })).toEqual({ page: 1, imported: expected });
+  });
+
+  it.each([
+    ["0", "0"],
+    ["abc", "abc"],
+    ["1001", "1001"],
+    ["04", "04"],
+    ["-4", "-4"],
+    ["4.5", "4.5"],
+    ["an empty value", ""],
+    ["a repeated imported", ["4", "4"]],
+  ])("ignores imported=%s", (_, imported) => {
+    expect(parseTransfersPageParams({ imported })).toEqual({ page: 1 });
+  });
+
+  it.each([
+    ["saved", { saved: ID }],
+    ["settled", { settled: ID }],
+    ["corrected", { corrected: ID }],
+    ["every mark", { saved: ID, settled: ID, corrected: ID }],
+  ])("drops %s with imported, so one notice shows", (_, marks) => {
+    expect(parseTransfersPageParams({ imported: "4", ...marks })).toEqual({
+      page: 1,
+      imported: 4,
+    });
+  });
+
+  it("lets deleted win over imported", () => {
+    expect(parseTransfersPageParams({ imported: "4", deleted: "1" })).toEqual({
+      page: 1,
+      deleted: true,
+    });
+  });
 });

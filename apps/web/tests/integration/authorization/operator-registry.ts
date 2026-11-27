@@ -141,6 +141,7 @@ function transferPageOfA(world: World): TransferPage {
     settledId: null,
     correctedId: null,
     deleted: false,
+    imported: null,
   } as TransferPage;
 }
 

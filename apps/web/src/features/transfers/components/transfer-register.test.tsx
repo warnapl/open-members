@@ -46,6 +46,7 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
     settledId: null,
     correctedId: null,
     deleted: false,
+    imported: null,
     ...overrides,
   };
 }
@@ -255,12 +256,59 @@ describe("TransferRegister", () => {
     expect(html).not.toContain("data-settled");
   });
 
-  it("has no corrected or deleted notice without a request for one", () => {
+  it("has no corrected, deleted or imported notice without a request for one", () => {
     const html = render(register());
 
     expect(html).not.toContain("Przelew został zmieniony.");
     expect(html).not.toContain("Przelew został usunięty.");
+    expect(html).not.toContain("Zaimportowano");
     expect(html).not.toContain("Edytowany");
+  });
+
+  // Import-csv spec, MODIFIED register requirement: the import link and the imported notice.
+  it.each([
+    ["with Transfers", register()],
+    ["when empty", register({ rows: [], total: 0, unsettledTotal: 0 })],
+  ])("offers „Importuj z pliku CSV” beside „Dodaj przelew” %s", (_, page) => {
+    const html = render(page);
+
+    const links = [
+      ...html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>(Dodaj przelew|Importuj[^<]*)<\/a>/g),
+    ];
+    expect(links.map((match) => [match[1], match[2]])).toEqual([
+      ["/operator/transfers/new", "Dodaj przelew"],
+      ["/operator/transfers/import", "Importuj z pliku CSV"],
+    ]);
+  });
+
+  it.each([
+    [1, "Zaimportowano 1 przelew."],
+    [4, "Zaimportowano 4 przelewy."],
+    [5, "Zaimportowano 5 przelewów."],
+    [22, "Zaimportowano 22 przelewy."],
+    [1000, "Zaimportowano 1000 przelewów."],
+  ])("shows the imported notice for %i with no marked row", (imported, notice) => {
+    const html = render(register({ imported }));
+
+    expect(html).toContain(
+      `<p role="status" class="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success">${notice}</p>`,
+    );
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).not.toContain("aria-current");
+  });
+
+  it("shows only the deleted notice when both are set", () => {
+    const html = render(register({ imported: 4, deleted: true }));
+
+    expect(html).toContain("Przelew został usunięty.");
+    expect(html).not.toContain("Zaimportowano");
+  });
+
+  it("keeps the imported count out of the page links", () => {
+    const html = render(register({ imported: 4, page: 1, pageCount: 2, total: 51 }));
+
+    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers\?page=2"[^>]*>Następna strona<\/a>/);
+    expect(html).not.toMatch(/href="[^"]*imported/);
   });
 
   it("shows the settled notice and marks the settled row „Właśnie rozliczony” (Q5)", () => {

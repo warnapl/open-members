@@ -1,5 +1,6 @@
 # Member panel: a Member sees their own Transfer history
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-member-panel-neutral-wording.md` (2026-11-27) — sections: the wording of the note above the list and of the empty state (P4). Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” in the navigation. Current state: see the new spec.
 
 Extends: .ai/specs/2026-11-23-member-panel-details.md

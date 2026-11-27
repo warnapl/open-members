@@ -97,6 +97,28 @@ export async function redirectIfSignedIn(): Promise<void> {
 }
 
 /**
+ * For `/` (access-landing spec, D40): no content of its own, only a redirect. Without a
+ * session → `/sign-in`; otherwise the account's `landingPath`. If the session or the profile
+ * cannot be checked (database down), the visitor goes to `/sign-in`, which shows the form
+ * and fails safe; only the error name is logged.
+ */
+export async function redirectToLanding(): Promise<never> {
+  // Read before the `try`: it makes `/` dynamic under Cache Components, and Next's
+  // dynamic-usage signal must never be caught, or `/` could be prerendered as one fixed
+  // redirect for everyone.
+  const requestHeaders = await headers();
+  let target: LandingPath | "/sign-in" = "/sign-in";
+  try {
+    const identity = await readSession(requestHeaders);
+    if (identity) target = await landingPath(identity.userId);
+  } catch (error) {
+    console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
+  }
+  // After the `try`, so Next's redirect signal is never caught.
+  redirect(target);
+}
+
+/**
  * Requires a session with a member profile in the configured Organization. Without a
  * session → `/sign-in`; without a profile → `/no-membership`. The profile is looked up by
  * the session's account only, so no request parameter can select another member.

@@ -254,6 +254,7 @@ describe("classifyRouteFile", () => {
     ["src/app/(member)/me/page.tsx", "requireMember", "member page"],
     ["src/app/(auth)/sign-in/page.tsx", "redirectIfSignedIn", "sign-in page"],
     ["src/app/(auth)/no-membership/page.tsx", "requireNoMembership", "no-membership page"],
+    ["src/app/route.ts", "redirectToLanding", "landing route"],
   ])("accepts %s when it calls %s", (filePath, guard, kind) => {
     expect(classifyRouteFile({ path: filePath, text: guarded(guard) })).toEqual({
       kind,
@@ -328,16 +329,36 @@ describe("classifyRouteFile", () => {
     expect(classifyRouteFile(withoutQuery)).toEqual({ kind: "panel layout", problem: null });
   });
 
-  it.each(["src/app/page.tsx", "src/app/healthz/route.ts"])("accepts the public %s", (filePath) => {
+  it("accepts the public /healthz route handler", () => {
     expect(
-      classifyRouteFile({ path: filePath, text: "export default function Page() {}" }),
+      classifyRouteFile({
+        path: "src/app/healthz/route.ts",
+        text: "export async function GET() {}",
+      }),
     ).toEqual({ kind: "public", problem: null });
+  });
+
+  it("fails a / route handler that does not call redirectToLanding (access-landing spec, D40)", () => {
+    const handler = {
+      path: "src/app/route.ts",
+      text: `export async function GET() {
+  return Response.json({ ok: true });
+}
+`,
+    };
+
+    expect(classifyRouteFile(handler)).toEqual({
+      kind: "landing route",
+      problem:
+        "src/app/route.ts: a landing route must import redirectToLanding from @/server/guards and call it",
+    });
   });
 
   it.each([
     "src/app/(auth)/reset/page.tsx",
     "src/app/(operator)/backoffice/export/route.ts",
     "src/app/about/page.tsx",
+    "src/app/page.tsx",
     "src/app/api/things/route.ts",
   ])("fails the unclassified %s", (filePath) => {
     expect(classifyRouteFile({ path: filePath, text: guarded("requireOperator") })).toEqual({
@@ -430,6 +451,7 @@ describe("the real tree", () => {
         "member page",
         "sign-in page",
         "no-membership page",
+        "landing route",
         "public",
         "panel layout",
         "unchecked layout",

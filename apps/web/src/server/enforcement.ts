@@ -344,6 +344,7 @@ export type RouteFileKind =
   | "member page"
   | "sign-in page"
   | "no-membership page"
+  | "landing route"
   | "public"
   | "panel layout"
   | "unchecked layout"
@@ -356,13 +357,15 @@ export interface RouteFileCheck {
   problem: string | null;
 }
 
-const PUBLIC_ROUTE_FILES = ["src/app/page.tsx", "src/app/healthz/route.ts"];
+const PUBLIC_ROUTE_FILES = ["src/app/healthz/route.ts"];
 const EXACT_PAGES: Record<string, { kind: RouteFileKind; guard: string }> = {
   "src/app/(auth)/sign-in/page.tsx": { kind: "sign-in page", guard: "redirectIfSignedIn" },
   "src/app/(auth)/no-membership/page.tsx": {
     kind: "no-membership page",
     guard: "requireNoMembership",
   },
+  // `/` is public (no session needed) but only redirects, through its guard (D40).
+  "src/app/route.ts": { kind: "landing route", guard: "redirectToLanding" },
 };
 const PANEL_GROUPS: Record<string, { page: RouteFileKind; guard: string }> = {
   "(operator)": { page: "operator page", guard: "requireOperator" },
@@ -412,7 +415,9 @@ export function classifyRouteFile(file: SourceText): RouteFileCheck {
   }
   if (callsGuard(parsed.source, expected.guard)) return { kind: expected.kind, problem: null };
   const what =
-    expected.kind === "panel layout" ? "a panel layout that loads a query" : `an ${expected.kind}`;
+    expected.kind === "panel layout"
+      ? "a panel layout that loads a query"
+      : `${/^[aeiou]/.test(expected.kind) ? "an" : "a"} ${expected.kind}`;
   return {
     kind: expected.kind,
     problem: `${file.path}: ${what} must import ${expected.guard} from ${GUARDS_MODULE} and call it`,

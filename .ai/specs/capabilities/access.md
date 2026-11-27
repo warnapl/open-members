@@ -14,9 +14,9 @@ The system SHALL sign in an account with a matching email and password through t
 ### Scenario: Operator signs in
 
 - WHEN an Operator signs in
-- THEN they land on `/me`, and the navigation offers „Panel zarządu”, which opens `/operator`
+- THEN they land on `/me`, and the navigation offers „Zaplecze”, which opens `/backoffice`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Generic refusal of wrong credentials
 
@@ -46,21 +46,21 @@ The system SHALL send a visitor without a valid session to `/sign-in` from every
 
 ### Scenario: Anonymous visitor
 
-- WHEN a visitor with no session, an expired one or an ended one opens `/me` or `/operator`
+- WHEN a visitor with no session, an expired one or an ended one opens `/me` or `/backoffice`
 - THEN they are redirected to `/sign-in`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Operator panel requires the Operator role
 
-The system SHALL redirect a signed-in user without the Operator role in the configured Organization from `/operator` to `/me`.
+The system SHALL redirect a signed-in user without the Operator role in the configured Organization from `/backoffice` and every page under it to `/me`.
 
 ### Scenario: Member opens the Operator panel
 
-- WHEN a Member, or an Operator of another Organization who is only a Member here, opens `/operator`
+- WHEN a Member, or an Operator of another Organization who is only a Member here, opens `/backoffice` or `/backoffice/transfers`
 - THEN they are redirected to `/me`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: No sign-up control
 
@@ -176,10 +176,10 @@ The system's test suite SHALL fail in any of these cases:
 
 ### Scenario: Contributor adds an Operator page without the guard
 
-- WHEN `app/(operator)/operator/x/page.tsx` does not call `requireOperator()`
+- WHEN `app/(operator)/backoffice/x/page.tsx` does not call `requireOperator()`
 - THEN `npm run check` fails and names the file
 
-Source: .ai/specs/2026-11-23-access-operator-only.md
+Source: .ai/specs/2026-11-23-access-operator-only.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: A refused form submission says why
 
@@ -198,3 +198,24 @@ The system SHALL show a refused action's reason above the form in Polish, SHALL 
 - THEN the form shows „Nie masz uprawnień do tej operacji.” and nothing is saved
 
 Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
+
+## Requirement: The Operator panel is „Zaplecze” at /backoffice
+
+The system SHALL serve the Operator panel's pages under `/backoffice`, name the panel „Zaplecze”, and SHALL NOT serve any page under `/operator`.
+
+### Scenario: Operator opens the panel
+
+- WHEN an Operator chooses „Zaplecze” in the navigation
+- THEN `/backoffice` opens with the heading „Zaplecze” and the document title „Zaplecze · Open Members”
+
+### Scenario: Operator pages live under /backoffice
+
+- WHEN an Operator opens the members list, the Transfer register, or the add, import, edit, delete or settle page
+- THEN its URL starts with `/backoffice`, and no page shows „Panel zarządu”
+
+### Scenario: The old URL is gone
+
+- WHEN anyone, signed in or not, opens `/operator` or a path under it, such as `/operator/transfers?page=2`
+- THEN the response is the not-found page, with no redirect
+
+Source: .ai/specs/2026-11-27-operator-panel-backoffice.md

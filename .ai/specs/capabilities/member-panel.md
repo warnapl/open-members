@@ -68,7 +68,7 @@ Source: .ai/specs/2026-11-23-member-panel-details.md
 
 ## Requirement: Member panel navigation
 
-The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, on every Member-panel page, and „Panel zarządu” after them only to Operators.
+The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, on every Member-panel page, and „Zaplecze” after them only to Operators.
 
 ### Scenario: Member navigates to Details
 
@@ -80,7 +80,12 @@ The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane�
 - WHEN a Member on `/me` chooses „Historia wpłat”
 - THEN `/me/payments` opens
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+### Scenario: Operator sees „Zaplecze”
+
+- WHEN an Operator opens any Member-panel page
+- THEN the navigation ends with „Zaplecze”, which opens `/backoffice`; a Member who is not an Operator sees no such link
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Home shows the Member's own card
 

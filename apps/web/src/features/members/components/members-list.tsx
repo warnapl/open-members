@@ -18,8 +18,10 @@ export function MembersList({ list }: { list: MemberListPage }) {
 
   return (
     <div className="flex flex-col items-start gap-4">
+      {/* No minimum width: at 360 px the three columns wrap, so the years stay in view. The
+          container still scrolls if a cell cannot wrap. */}
       <div className="w-full overflow-x-auto rounded-2xl border">
-        <table className="w-full min-w-[30rem] text-sm">
+        <table className="w-full text-sm">
           <caption className="sr-only">
             Członkowie, strona {list.page} z {list.pageCount}
           </caption>

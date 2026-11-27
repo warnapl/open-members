@@ -11,7 +11,9 @@ export function NoMembershipNotice() {
       <h1 id="no-membership-heading" className="text-2xl font-semibold tracking-tight">
         Brak członkostwa
       </h1>
-      <p>Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się z zarządem.</p>
+      <p>
+        Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.
+      </p>
       <SignOutButton />
     </section>
   );

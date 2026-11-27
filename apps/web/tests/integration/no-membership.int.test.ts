@@ -49,7 +49,7 @@ describe("/no-membership", () => {
     const html = renderToStaticMarkup(NoMembershipNotice());
 
     expect(html).toContain(
-      "Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się z zarządem.",
+      "Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.",
     );
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Wyloguj<\/button>/);
     expect(html.match(/<button/g)).toHaveLength(1);

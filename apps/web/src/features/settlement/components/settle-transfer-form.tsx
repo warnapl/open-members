@@ -14,6 +14,7 @@ import { settleTransferAction } from "../actions";
 import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
 import {
   editedRowKeys,
+  heldYears,
   INITIAL_SETTLE_FORM_STATE,
   memberSummary,
   rowNote,
@@ -197,9 +198,10 @@ export function SettleTransferFormView({
 
       {state.blocks.map((block) => (
         <MemberBlockView
-          key={block.memberId}
+          key={block.key}
           context={context}
           block={block}
+          added={added}
           rowErrors={rowErrors}
           onEvent={onEvent}
         />
@@ -243,20 +245,41 @@ export function SettleTransferFormView({
 function MemberBlockView({
   context,
   block,
+  added,
   rowErrors,
   onEvent,
 }: {
   context: SettleFormContext;
   block: MemberBlock;
+  /** The Members that have a block, this one included. */
+  added: ReadonlySet<string>;
   rowErrors: RowErrors;
   onEvent: (event: SettleFormEvent) => void;
 }) {
   const summary = memberSummary(context, block.memberId);
-  const options = yearOptions(context, block.memberId);
   const label = summary?.label ?? "";
   return (
     <fieldset className="flex flex-col gap-4 rounded-2xl border p-4">
       <legend className="px-1 font-semibold">{label}</legend>
+      <Field>
+        <FieldLabel htmlFor={`block-${block.key}-member`}>Zmień członka</FieldLabel>
+        <NativeSelect
+          id={`block-${block.key}-member`}
+          value={block.memberId}
+          onChange={(event) =>
+            onEvent({ type: "changeMember", memberId: block.memberId, to: event.target.value })
+          }
+        >
+          {context.data.members.map((member) => {
+            const taken = member.id !== block.memberId && added.has(member.id);
+            return (
+              <option key={member.id} value={member.id} disabled={taken}>
+                {taken ? `${member.label} – już dodany` : member.label}
+              </option>
+            );
+          })}
+        </NativeSelect>
+      </Field>
       <div className="text-sm">
         <p>Składki należne od: {summary?.duesStart}</p>
         <p>Składka opłacona do: {summary?.paidThrough}</p>
@@ -269,7 +292,6 @@ function MemberBlockView({
           row={row}
           position={index + 1}
           memberLabel={label}
-          options={options}
           errors={rowErrors[row.key] ?? {}}
           onEvent={onEvent}
         />
@@ -304,7 +326,6 @@ function RowView({
   row,
   position,
   memberLabel,
-  options,
   errors,
   onEvent,
 }: {
@@ -313,13 +334,13 @@ function RowView({
   row: FormRow;
   position: number;
   memberLabel: string;
-  options: ReturnType<typeof yearOptions>;
   errors: Partial<Record<SettlementRowField, string[]>>;
   onEvent: (event: SettleFormEvent) => void;
 }) {
   const id = `row-${row.key}`;
   const note = rowNote(context, block, row);
   const memberId = block.memberId;
+  const options = yearOptions(context, memberId, heldYears(block, row));
   const invalid = (field: SettlementRowField) => (errors[field]?.length ?? 0) > 0;
   const describedBy = (field: SettlementRowField, extra: (string | null)[] = []) =>
     [...extra, invalid(field) ? `${id}-${field}-error` : null].filter(Boolean).join(" ") ||

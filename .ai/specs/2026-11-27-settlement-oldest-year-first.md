@@ -1,8 +1,8 @@
 # Settlement: the settle form offers the oldest unpaid year first
 
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part (the offer is its own core function, not a ledger field, and is capped at what the year owes, not through `spreadExcess`)
+Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part (the offer is its own core function, not a ledger field, and is capped at what the year owes, not through `spreadExcess`); Edge Cases › E8, in part (Q5: a row's year list disables a year the Member's other rows hold; the save still refuses a repeat)
 
-Status: **Approved, 2026-11-27.** The owner answered Q1–Q4 (Q4 was raised by the scope review) and approved the spec on 2026-11-27.
+Status: **Approved, 2026-11-27.** The owner answered Q1–Q4 (Q4 was raised by the scope review) and approved the spec on 2026-11-27. Q5 was added by the owner on 2026-11-27, during implementation (PR #78).
 Story: [#24](https://github.com/warnapl/open-members/issues/24) `settlement/oldest-year-first` · Epic [#8](https://github.com/warnapl/open-members/issues/8) · Depends on [#17](https://github.com/warnapl/open-members/issues/17) (merged as `34ee9736`)
 Design authority: [product brief](product-brief.md) (Key flows F1 step 4 and F2 step 3; R02, R04, R05, R09; D15, D17, D18, D29, D36; N02, N03) · [engineering standards](engineering-standards.md) (Where dues logic belongs: _"The allocation suggestion (oldest unpaid year first)"_) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (Q4, Q7, section 5)
 Reference, not an accepted design (D36): [F1 discovery prototype, revision 001](../prototypes/discovery/f1-add-transfer-and-settle/revision-001/README.md), assumption P04, adopted with the changes in Q2 and Q3.
@@ -13,14 +13,15 @@ When an Operator (for example the treasurer) adds a Member on the settle screen,
 
 ## 📝 Resolved decisions (owner, 2026-11-27)
 
-| #   | Decision                                                                                                                                                                                                                                                                                                                                           | Source it settles                                                                                                                           |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | **Adding a Member fills in one row:** the oldest year from the Member's start year that still owes something, with what it owes capped at the Transfer's unassigned remainder. The demo scene needs no typing (Ewa 2026 – 120 zł, Kuba 2026 – 120 zł). The second criterion of #24 is met through „Dodaj rok” (Q2) or by raising the amount (R09). | #24 criteria 1, 2; brief, Demo scenario; prototype P04. Owner: _"a"_.                                                                       |
-| Q2  | **„Dodaj rok” fills in the oldest year after the Member's latest row that still owes something,** counting the rows already in the form, with what it owes capped at the remainder. When no year up to the last allocatable year owes anything, the row is empty, as today.                                                                        | #24 criterion 2; brief F2 step 3 (R05); prototype P04 (_"„Dodaj kolejny rok” proposes the year after the latest one shown"_). Owner: _"a"_. |
-| Q3  | **Each Member block has its own Member selector.** Choosing another Member swaps the block's Member and replaces its rows with a fresh offer for the new Member.                                                                                                                                                                                   | #24 criterion 3; brief F2 step 3: _"The Operator can change the Member or the year."_ Owner: _"b"_.                                         |
-| Q4  | **One spec and one PR, the selector included.** The selector can ship without the offer, but #24's criterion 3 is part of the story and Q3 is how it is met, so #24 does not close without it; together they are a small change to one form.                                                                                                       | Scope review (one deployable capability per spec). Owner: _"a"_.                                                                            |
+| #   | Decision                                                                                                                                                                                                                                                                                                                                           | Source it settles                                                                                                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | **Adding a Member fills in one row:** the oldest year from the Member's start year that still owes something, with what it owes capped at the Transfer's unassigned remainder. The demo scene needs no typing (Ewa 2026 – 120 zł, Kuba 2026 – 120 zł). The second criterion of #24 is met through „Dodaj rok” (Q2) or by raising the amount (R09). | #24 criteria 1, 2; brief, Demo scenario; prototype P04. Owner: _"a"_.                                                                                                                             |
+| Q2  | **„Dodaj rok” fills in the oldest year after the Member's latest row that still owes something,** counting the rows already in the form, with what it owes capped at the remainder. When no year up to the last allocatable year owes anything, the row is empty, as today.                                                                        | #24 criterion 2; brief F2 step 3 (R05); prototype P04 (_"„Dodaj kolejny rok” proposes the year after the latest one shown"_). Owner: _"a"_.                                                       |
+| Q3  | **Each Member block has its own Member selector.** Choosing another Member swaps the block's Member and replaces its rows with a fresh offer for the new Member.                                                                                                                                                                                   | #24 criterion 3; brief F2 step 3: _"The Operator can change the Member or the year."_ Owner: _"b"_.                                                                                               |
+| Q4  | **One spec and one PR, the selector included.** The selector can ship without the offer, but #24's criterion 3 is part of the story and Q3 is how it is met, so #24 does not close without it; together they are a small change to one form.                                                                                                       | Scope review (one deployable capability per spec). Owner: _"a"_.                                                                                                                                  |
+| Q5  | **A row's year list disables the years the Member's other rows already hold,** labelled „– już wybrany”, so one Member cannot get the same year twice. The row's own year stays selectable; removing the other row makes the year available again. The save still refuses a repeat (`settlement.duplicate_year`, P07).                             | Owner, 2026-11-27, during implementation: _"disable already selected option so we can't do 2x the same year"_. Supersedes the default "the year list stays as #17 shipped it" and #17 E8 in part. |
 
-The skeleton's proposed defaults drew no objection: the offer is computed once, when a row is added or a Member swapped, and never rewrites rows afterwards; the year list stays as #17 shipped it; the offer is a core function; one PR.
+The skeleton's proposed defaults drew no objection: the offer is computed once, when a row is added or a Member swapped, and never rewrites rows afterwards; the year list stays as #17 shipped it (until Q5, which disables the years other rows hold); the offer is a core function; one PR.
 
 ## 📝 Problem and user outcome
 
@@ -55,7 +56,7 @@ The skeleton's proposed defaults drew no objection: the offer is computed once, 
 
 ## 📋 Scope and exclusions
 
-**In scope:** `packages/core/src/allocation-offer.ts` (`offerAllocation`) with table-driven tests, exported from `index.ts`; the settle form's reducer (`addMember`, `addRow`, a new `changeMember` event, a stable key per block), the block's Member selector, the offer announcements; unit, render and E2E tests; archiving the Delta.
+**In scope:** `packages/core/src/allocation-offer.ts` (`offerAllocation`) with table-driven tests, exported from `index.ts`; the settle form's reducer (`addMember`, `addRow`, a new `changeMember` event, a stable key per block), the block's Member selector, a year list per row that disables the years the block's other rows hold (Q5), the offer announcements; unit, render and E2E tests; archiving the Delta.
 
 **Out of scope** (with the source):
 
@@ -130,6 +131,7 @@ export function offerAllocation(
 - Under the legend, before the start and paid-through lines: a `NativeSelect` labelled „Zmień członka”, with `id` from the block key. It lists every Member in the picker's order and label; the block's own Member is selected; Members of other blocks are disabled with „– już dodany”. There is no empty option, so a block always has a Member. `onChange` sends `changeMember`; focus stays on the selector, since the block key does not change.
 - The legend, the row group names („Nowak Ewa (#0001), wiersz 1”) and the sr-only suffixes of „Dodaj rok”, „Usuń członka” and „Usuń” follow the new Member.
 - The picker's options mark a swapped-out Member as available again and the new one as „– już dodany”; nothing else in the picker changes.
+- **Q5:** each row's year list disables a year held by another row of the same block, labelled „2026 (należne 120,00 zł) – już wybrany”. A paid year stays „(opłacony)”. The row's own year is never disabled for itself. The reducer still accepts any year; the server refuses a repeat as #17 does.
 - Announcements go to the existing `role="status"` region, replacing the previous one, so a screen reader hears the offer without moving focus. After „Dodaj członka”, focus returns to the picker as today; after „Dodaj rok”, it stays on the button.
 
 ## 📝 Delta
@@ -138,7 +140,7 @@ export function offerAllocation(
 
 #### MODIFIED Requirement: The settle screen shows the Transfer and every Member
 
-The system SHALL show the Transfer's date, amount, Sender and title, and a Member picker listing every Member of the Organization, with no search; each added Member shows their dues start date, paid-through date, the amount still due per year, and a selector listing every Member that swaps the block's Member.
+The system SHALL show the Transfer's date, amount, Sender and title, and a Member picker listing every Member of the Organization, with no search; each added Member shows their dues start date, paid-through date, the amount still due per year, and a selector listing every Member that swaps the block's Member. A row's year list SHALL disable a year that another row of the same Member holds.
 
 ##### Scenario: Picker
 
@@ -149,6 +151,11 @@ The system SHALL show the Transfer's date, amount, Sender and title, and a Membe
 
 - WHEN a Member has 60 zł allocated to 2026 at a Rate of 120 zł and is added
 - THEN the year list shows „2026 (należne 60,00 zł)”, and a fully paid year is shown disabled as „(opłacony)”
+
+##### Scenario: A year another row holds
+
+- WHEN a Member's first row holds 2026 and the Operator presses „Dodaj rok”
+- THEN the second row's year list shows 2026 disabled as „2026 (należne 120,00 zł) – już wybrany”, while the first row can still choose 2026
 
 ##### Scenario: Changing the Member
 
@@ -228,6 +235,7 @@ The system SHALL fill a row added with „Dodaj rok” with the oldest year afte
 
 - `packages/core/src/allocation-offer.test.ts`: the cases in section 1, with branch coverage reported in the PR.
 - `settle-transfer-form.test.tsx` (reducer and markup): each Delta scenario; the offer announcements; `changeMember` ignoring the same Member, an unknown id and a Member already in a block; a block keeping its key across a swap; `editedRowKeys` naming the dropped and the offered rows; the reducer giving the same result twice for the same input (StrictMode); the block selector's label, options and disabled Members; the picker marking a swapped-out Member available again.
+- Q5: a year held by another row is disabled in a row's list with „– już wybrany”, the row's own year is not, and removing the other row enables it again.
 - Exercise E10 on all three offer events with a mismatched schedule and Transfer. The rows stay empty and no offer is announced. The matching-currency Delta scenarios verify that the guard still allows offers.
 - `apps/web/e2e/settle-transfer.spec.ts` (a fresh Testcontainers database with the demo seed): the existing journey, updated to the offered rows; a new journey on a new 240 zł Transfer dated in 2026: add Ewa and Kuba, check 2026 – 120,00 zł for each and „Przypisano: 240,00 zł z 240,00 zł.”, then swap Kuba for Ola (from 2025-01-15, nothing paid) in his block and check her offer of 2025 – 120,00 zł, the arrears case. It does not save, so the other journeys see the seed unchanged.
 - No integration test changes: no query, action, guard or schema changes. The authorization registry is unchanged.

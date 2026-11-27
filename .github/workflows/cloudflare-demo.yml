@@ -88,6 +88,10 @@ jobs:
         if: inputs.deploy
         working-directory: apps/web
         env:
+          # `wrangler deploy` delegates to `opennextjs-cloudflare deploy`, which starts a local
+          # platform proxy to read vars, and that proxy requires a local Hyperdrive string.
+          # Point it at the disposable service. The deployed Worker uses HYPERDRIVE_ID.
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://openmembers:cloudflare-ci-only@127.0.0.1:5432/openmembers
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}

@@ -1,7 +1,7 @@
 # Access: only Operators can use the Operator panel, enforced on the server
 
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear. Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId`, and the wrapper's step 1 refusal "no member profile". Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile". Current state: see the new spec.
 
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 

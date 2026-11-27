@@ -1,5 +1,7 @@
 # Member panel: a Member sees their own details, read only
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 
 Status: **Approved by the owner on 2026-11-24 (revision 2).** The owner answered Q1–Q4 on the skeleton on 2026-11-23 and approved revision 2 on 2026-11-24. Revision 2 applies the [pre-implementation review](../analysis/pre-implement-2026-11-23-member-panel-details.md). Implementation also waits for #11 to merge (see the readiness gate in Dependencies).

@@ -1,5 +1,7 @@
 # Member panel: a Member's home shows their card
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL in the manual test steps. Current state: see the new spec.
+
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues and extracts nothing; #22 extracts the shared loading). Current state: see the new spec.
 
 > ⚠️ Superseded by `.ai/specs/2026-11-26-operator-panel-members-list.md` (2026-11-26) — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part; Implementation Plan › Follow-ups, the "#18 and #22" line, in part (`getOwnCard` loads dues through the shared `loadMemberDues`, extracted by whichever of #21 PR 2 and #22 merges second). Current state: see the new spec.

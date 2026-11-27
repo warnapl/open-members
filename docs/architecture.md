@@ -6,7 +6,7 @@ Open Members is a **ready-to-run web app** with a **pure domain core**. Paid opt
 flowchart TB
   subgraph OSS["Open source: AGPL-3.0, this repository"]
     direction TB
-    WEB["apps/web: Next.js app<br/>/me Member panel · /operator Operator panel<br/>Better Auth · org context · CSV import"]
+    WEB["apps/web: Next.js app<br/>/me Member panel · /backoffice Operator panel („Zaplecze”)<br/>Better Auth · org context · CSV import"]
     SRV["apps/web/src/server<br/>Data Access Layer · Prisma + PostgreSQL · migrations"]
     CORE["packages/core: @open-members/core<br/>Member · Transfer + Allocation · RateSchedule<br/>DuesLedger · AllocationSuggester · RateCorrectionPolicy<br/>no I/O · no dependencies"]
     DIST["Distribution<br/>Docker image (GHCR) · compose.yaml · demo data · docs"]

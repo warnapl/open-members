@@ -83,16 +83,16 @@ src/app/
   (member)/me/page.tsx                             /me           Member panel home
   (member)/me/details/page.tsx                     /me/details   member details (story spec)
   (member)/me/payments/page.tsx                    /me/payments              (story spec)
-  (operator)/operator/page.tsx                     /operator     Operator panel home
-  (operator)/operator/members/page.tsx             /operator/members         (story spec)
-  (operator)/operator/members/[memberId]/page.tsx                            (story spec)
-  (operator)/operator/transfers/page.tsx           /operator/transfers      transfer register (story spec)
-  (operator)/operator/transfers/new/page.tsx       /operator/transfers/new  add a Transfer by hand (story spec)
-  (operator)/operator/transfers/import/page.tsx    /operator/transfers/import  import a bank CSV export (story spec)
-  (operator)/operator/transfers/[transferId]/edit/page.tsx                   correct a Transfer (story spec)
-  (operator)/operator/transfers/[transferId]/delete/page.tsx                 delete a Transfer, with a confirmation (story spec)
-  (operator)/operator/transfers/[transferId]/settle/page.tsx                 (story spec)
-  (operator)/operator/rates/page.tsx                                         (story spec)
+  (operator)/backoffice/page.tsx                   /backoffice   Operator panel home („Zaplecze”)
+  (operator)/backoffice/members/page.tsx           /backoffice/members       (story spec)
+  (operator)/backoffice/members/[memberId]/page.tsx                          (story spec)
+  (operator)/backoffice/transfers/page.tsx         /backoffice/transfers    transfer register (story spec)
+  (operator)/backoffice/transfers/new/page.tsx     /backoffice/transfers/new  add a Transfer by hand (story spec)
+  (operator)/backoffice/transfers/import/page.tsx  /backoffice/transfers/import  import a bank CSV export (story spec)
+  (operator)/backoffice/transfers/[transferId]/edit/page.tsx                 correct a Transfer (story spec)
+  (operator)/backoffice/transfers/[transferId]/delete/page.tsx               delete a Transfer, with a confirmation (story spec)
+  (operator)/backoffice/transfers/[transferId]/settle/page.tsx               (story spec)
+  (operator)/backoffice/rates/page.tsx                                       (story spec)
 ```
 
 - **The member panel never takes an ID in the URL.** It always shows the signed-in member's own data, so nobody can read someone else's data by editing a URL.

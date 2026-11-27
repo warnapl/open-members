@@ -43,6 +43,8 @@ Members read copy that does not assume their Organization has a board (D39): the
 
 ## Progress
 
+PR: #76
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: copy that names no board
@@ -54,3 +56,4 @@ Members read copy that does not assume their Organization has a board (D39): the
 - [x] 1.5 E2E — no commit (13 E2E tests green on 1b9b0bc0)
 - [x] 1.6 Archive the Delta — e5711bf7
 - [x] 1.7 Full validation gate — no commit (format, lint, typecheck, 979 unit, build, 568 integration green on e5711bf7)
+- [x] Review: automated review APPROVED with one nit (no change), UI screenshots posted — no commit

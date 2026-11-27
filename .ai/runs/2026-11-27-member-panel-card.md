@@ -62,11 +62,11 @@ From the spec's Out of scope:
 
 ### Phase 2: The card
 
-- [ ] 2.1 Add formatMembershipNumber and move the picker label onto it
-- [ ] 2.2 Add getOwnCard and its integration test
-- [ ] 2.3 Add the MemberCard component, the /me page and the surface test
-- [ ] 2.4 Add Ola's demo Settlement to the seed
-- [ ] 2.5 Add the member-sees-card E2E journey
+- [x] 2.1 Add formatMembershipNumber and move the picker label onto it — 192912c6
+- [x] 2.2 Add getOwnCard and its integration test — 811d5711
+- [x] 2.3 Add the MemberCard component, the /me page and the surface test — 29383d93
+- [x] 2.4 Add Ola's demo Settlement to the seed — af375482
+- [x] 2.5 Add the member-sees-card E2E journey — 9d3f8078
 
 ### Phase 3: Archive and QA
 

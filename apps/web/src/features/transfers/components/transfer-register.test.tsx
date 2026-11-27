@@ -44,6 +44,7 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
     unsettledTotal: rows.length,
     savedId: null,
     settledId: null,
+    correctedId: null,
     ...overrides,
   };
 }

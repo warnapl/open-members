@@ -6,13 +6,24 @@
 // An Operator story adds its actions and queries here in the same PR (CODE_REVIEW.md).
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
-import { createTransferAction, createTransferAndSettleAction } from "@/features/transfers/actions";
 import {
+  correctTransferAction,
+  createTransferAction,
+  createTransferAndSettleAction,
+} from "@/features/transfers/actions";
+import {
+  getTransferForEdit,
   listTransfers,
   organizationCurrency,
+  type TransferForEdit,
   type TransferPage,
 } from "@/features/transfers/queries";
-import { settleHref, transferSavedHref, transferSettledHref } from "@/features/transfers/routes";
+import {
+  settleHref,
+  transferCorrectedHref,
+  transferSavedHref,
+  transferSettledHref,
+} from "@/features/transfers/routes";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import type { WrappedAction } from "@/server/action-wrappers";
@@ -104,7 +115,36 @@ function transferPageOfA(world: World): TransferPage {
     unsettledTotal: rows.length,
     savedId: null,
     settledId: null,
+    correctedId: null,
   } as TransferPage;
+}
+
+/** A's first Transfer as the edit page reads it: unsettled, at version 1. */
+function transferForEditOfA(world: World): TransferForEdit {
+  const [transfer] = world.a.transfers;
+  if (!transfer) throw new Error("The world has no Transfers in A.");
+  return {
+    id: transfer.id,
+    version: transfer.version,
+    transferDate: transfer.transferDate.toISOString().slice(0, 10),
+    amountMinor: Number(transfer.amountMinor),
+    currency: transfer.currency,
+    sender: transfer.sender,
+    title: transfer.title,
+    settled: false,
+  } as TransferForEdit;
+}
+
+/** A's first Transfer (2026-11-02, 240 zł) corrected in every field, at version 1. */
+function correctInputOfA(world: World): ActionInput {
+  return {
+    transferId: firstRow(world.a.transfers),
+    version: "1",
+    transferDate: "2026-11-01",
+    amount: "200,50",
+    sender: " Alicja Poprawiona ",
+    title: "Składka 2026 Alicja",
+  };
 }
 
 const SETTLEMENT = "src/features/settlement";
@@ -245,18 +285,62 @@ export const operatorOperations: OperatorOperation[] = [
   {
     kind: "query",
     key: `${TRANSFERS}/queries.ts#listTransfers`,
-    // Three times: a plain first page, and with `savedId` or `settledId` naming a Transfer
-    // of B (E19; settle-transfer spec, Delta › transfers).
+    // Four times: a plain first page, and with `savedId`, `settledId` or `correctedId`
+    // naming a Transfer of B (E19; settle-transfer and edit-transfer specs, Delta › transfers).
     run: async (ctx, world) => [
       await listTransfers(ctx, { page: 1 }),
       await listTransfers(ctx, { page: 1, savedId: firstRow(world.b.transfers) }),
       await listTransfers(ctx, { page: 1, settledId: firstRow(world.b.transfers) }),
+      await listTransfers(ctx, { page: 1, correctedId: firstRow(world.b.transfers) }),
     ],
     expectedForA: (world) => [
       transferPageOfA(world),
       transferPageOfA(world),
       transferPageOfA(world),
+      transferPageOfA(world),
     ],
+  },
+  {
+    kind: "action",
+    key: `${TRANSFERS}/actions.ts#correctTransferAction`,
+    action: correctTransferAction,
+    validInput: correctInputOfA,
+    expectEffect(world, before, after) {
+      const transferId = firstRow(world.a.transfers);
+      // The four fields, the version and `updated_at` move; the currency and everything
+      // else stay, and no other table changes (#15 handoff).
+      const correct = (row: Row): Row =>
+        row.id === transferId
+          ? {
+              ...row,
+              transfer_date: new Date("2026-11-01T00:00:00.000Z"),
+              amount_minor: 20_050n,
+              sender: "Alicja Poprawiona",
+              title: "Składka 2026 Alicja",
+              version: 2,
+              updated_at: expect.any(Date),
+            }
+          : row;
+      expect(before.transfers?.find((row) => row.id === transferId)?.version).toBe(1);
+      expect(after).toEqual({ ...before, transfers: (before.transfers ?? []).map(correct) });
+    },
+    crossOrgTargetInput: (world) => ({
+      ...correctInputOfA(world),
+      transferId: firstRow(world.b.transfers),
+    }),
+    missingTargetInput: (world) => ({ ...correctInputOfA(world), transferId: randomUUID() }),
+    successRedirect: (world) => transferCorrectedHref(firstRow(world.a.transfers)),
+    formData: true,
+  },
+  {
+    kind: "query",
+    key: `${TRANSFERS}/queries.ts#getTransferForEdit`,
+    // Twice: A's Transfer, and B's Transfer id, which must read as missing (matrix row 4).
+    run: async (ctx, world) => [
+      await getTransferForEdit(ctx, firstRow(world.a.transfers)),
+      await getTransferForEdit(ctx, firstRow(world.b.transfers)),
+    ],
+    expectedForA: (world) => [transferForEditOfA(world), null],
   },
   {
     kind: "action",

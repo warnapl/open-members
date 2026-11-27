@@ -13,6 +13,26 @@ export function transferSettledHref(id: string): string {
   return `${TRANSFERS_PATH}?settled=${encodeURIComponent(id)}`;
 }
 
+/** Where a saved correction lands: the register page that holds the Transfer (P5). */
+export function transferCorrectedHref(id: string): string {
+  return `${TRANSFERS_PATH}?corrected=${encodeURIComponent(id)}`;
+}
+
+/** Where a deletion lands: the register page the Transfer was on, with the notice (P5). */
+export function transferDeletedHref(page: number): string {
+  return `${TRANSFERS_PATH}?deleted=1&page=${page}`;
+}
+
+/** A Transfer's edit page. */
+export function transferEditHref(id: string): string {
+  return `${TRANSFERS_PATH}/${encodeURIComponent(id)}/edit`;
+}
+
+/** A Transfer's deletion confirmation (Q4). */
+export function transferDeleteHref(id: string): string {
+  return `${TRANSFERS_PATH}/${encodeURIComponent(id)}/delete`;
+}
+
 /**
  * A Transfer's settle screen. `from: "new"` marks the arrival from „Zapisz i rozlicz”, which
  * shows the arrival notice (P11).

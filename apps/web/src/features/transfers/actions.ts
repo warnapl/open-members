@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { operatorAction, type ActionResult } from "@/server/action-wrappers";
-import { settleHref, transferSavedHref } from "./routes";
+import { correctTransfer } from "./correct-transfer";
+import { settleHref, transferCorrectedHref, transferSavedHref } from "./routes";
 import { insertTransfer } from "./save-transfer";
-import { createTransferInputSchema } from "./schemas";
+import { correctTransferInputSchema, createTransferInputSchema } from "./schemas";
 
 /**
  * Saves one Transfer typed in by an Operator, unsettled, in the caller's Organization,
@@ -34,5 +35,21 @@ export const createTransferAndSettleAction = operatorAction(
     const inserted = await insertTransfer(ctx, fields, "createTransferAndSettleAction");
     if (!inserted.ok) return inserted.result;
     redirect(settleHref(inserted.id, "new"));
+  },
+);
+
+/**
+ * Corrects an unsettled Transfer of the caller's Organization under #15's rules, at the
+ * version the form showed, then redirects to the register page that holds it (edit-transfer
+ * spec, section 4). A settled, changed or missing Transfer is refused and nothing is written.
+ */
+export const correctTransferAction = operatorAction(
+  "correctTransferAction",
+  correctTransferInputSchema,
+  async (ctx, input): Promise<ActionResult<never>> => {
+    const corrected = await correctTransfer(ctx, input, "correctTransferAction");
+    if (!corrected.ok) return corrected.result;
+    // Outside the transaction and the safe failure handling, as in #15.
+    redirect(transferCorrectedHref(input.transferId));
   },
 );

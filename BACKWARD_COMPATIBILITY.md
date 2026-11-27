@@ -39,6 +39,8 @@ Current variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OPE
 
 There is no `/api/auth/*` route. Better Auth's HTTP handler was removed by the sign-in story (#11, spec decision Q10), and sign-in and sign-out happen only through Server Actions. The session cookie's name and behaviour are Better Auth's.
 
+The Operator panel moved from `/operator` to `/backoffice` without a redirect (#66). The product owner waived this section's redirect for that move only, because no one outside the project had access yet (brief D45). `/operator` and every path under it answer 404, and `src/app/backoffice-routes.test.ts` keeps them from coming back.
+
 - **Breaking:** changing the `/healthz` path, status codes or existing JSON fields; renaming or removing a page URL; changing a future `api/v1/` route or response shape.
 - **Required path:** you may add JSON fields to `/healthz`. Do not rename or remove existing ones. A moved page keeps a redirect from the old URL. A versioned API change goes in a new version (`api/v2/`).
 

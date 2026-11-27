@@ -3,7 +3,7 @@
 Source doc: .ai/specs/2026-11-25-operator-panel-import-csv.md
 Issue: #16 (story), closed by this PR
 Upstream: #15 (PR #44), #17 (PRs #51, #54) and #19 (PR #59) merged on `main`
-Status: in-progress
+Status: complete
 
 ## Goal
 
@@ -70,6 +70,8 @@ One difference, recorded under the spec's rule for differences (it changes no de
 
 ## Progress
 
+PR: #65
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Dependency and core
@@ -98,4 +100,4 @@ One difference, recorded under the spec's rule for differences (it changes no de
 
 ### Phase 6: Docs, archive and QA
 
-- [ ] 6.1 Standards amendment, BACKWARD_COMPATIBILITY.md, Delta archive, full gate
+- [x] 6.1 Standards amendment, BACKWARD_COMPATIBILITY.md, Delta archive, full gate — 90ee4f2e

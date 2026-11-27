@@ -9,7 +9,7 @@ import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { requireMember, requireOperator } from "@/server/guards";
+import { redirectIfSignedIn, requireMember, requireOperator } from "@/server/guards";
 import { buildConfiguredOrganization, buildMember } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
 import { redirectTarget, testRequest } from "./support/next-request";
@@ -52,20 +52,57 @@ describe("signInAction", () => {
     await expect(requireMember()).resolves.toMatchObject({ memberId: member.profile.id });
   });
 
-  it("signs an Operator in to /me, from where the Operator panel is open (AC2)", async () => {
+  it("signs an Operator in to „Zaplecze” at /backoffice (AC2; access-landing spec, D41)", async () => {
     const operator = await buildMember(orgId, { role: "operator" });
 
     await expect(redirectTarget(signIn(operator.user.email, operator.password))).resolves.toBe(
-      "/me",
+      "/backoffice",
     );
     await expect(requireOperator()).resolves.toMatchObject({ role: "operator" });
   });
 
-  it("lets an account without a profile sign in; the guards then decide (Q4)", async () => {
+  it("signs an account without a profile in straight to /no-membership (Q4; access-landing spec, E5)", async () => {
     const { user, password } = await buildUserWithPassword();
 
-    await expect(redirectTarget(signIn(user.email, password))).resolves.toBe("/me");
+    await expect(redirectTarget(signIn(user.email, password))).resolves.toBe("/no-membership");
+    expect(testRequest.cookieNames()).toContain(SESSION_COOKIE);
     await expect(redirectTarget(requireMember())).resolves.toBe("/no-membership");
+  });
+
+  it("keeps the session and records a success when the landing lookup fails after sign-in (access-landing spec, E2)", async () => {
+    const operator = await buildMember(orgId, { role: "operator" });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // Four failures: one more would throttle the email if the next attempt did not clear them.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(signIn(operator.user.email, "wrong-password")).resolves.toMatchObject({
+        error: "auth.invalid_credentials",
+      });
+    }
+    // Better Auth never reads member profiles, so only the landing lookup fails.
+    vi.spyOn(db.memberProfile, "findUnique").mockRejectedValueOnce(new Error("down"));
+
+    await expect(signIn(operator.user.email, operator.password)).resolves.toEqual({
+      status: "error",
+      error: "auth.unavailable",
+      email: operator.user.email,
+    });
+    expect(log).toHaveBeenCalledExactlyOnceWith("auth.unavailable", "Error");
+    expect(testRequest.cookieNames()).toContain(SESSION_COOKIE);
+    expect(await db.session.count({ where: { userId: operator.user.id } })).toBe(1);
+
+    // The same session resolves its landing once the lookup works again, without a new sign-in.
+    await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/backoffice");
+
+    // The attempt cleared the failure counter: four more failures still leave sign-in open.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await expect(signIn(operator.user.email, "wrong-password")).resolves.toMatchObject({
+        error: "auth.invalid_credentials",
+      });
+    }
+    await expect(redirectTarget(signIn(operator.user.email, operator.password))).resolves.toBe(
+      "/backoffice",
+    );
   });
 
   it("accepts the email with surrounding spaces and in another case (E8)", async () => {

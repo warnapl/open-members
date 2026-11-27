@@ -77,19 +77,23 @@ export async function resolveOrgContext(): Promise<OrgContextResult> {
 }
 
 /**
- * For `/sign-in`: an existing session goes to `/me` instead of seeing the form again. If
- * the session cannot be checked (database down), the form is shown: that fails safe, and
- * submitting it answers `auth.unavailable` (spec, E11).
+ * For `/sign-in`: an existing session goes to its landing (`landingPath`) instead of seeing
+ * the form again. If the session or the profile cannot be checked (database down), the form
+ * is shown: that fails safe, and submitting it answers `auth.unavailable` (sign-in spec,
+ * E11; access-landing spec, E2b).
  */
 export async function redirectIfSignedIn(): Promise<void> {
+  // Read before the `try`, so Next's dynamic-usage signal is never caught.
   const requestHeaders = await headers();
-  let signedIn = false;
+  let target: LandingPath | null = null;
   try {
-    signedIn = (await readSession(requestHeaders)) !== null;
+    const identity = await readSession(requestHeaders);
+    if (identity) target = await landingPath(identity.userId);
   } catch (error) {
     console.error("auth.unavailable", error instanceof Error ? error.name : "unknown");
   }
-  if (signedIn) redirect("/me");
+  // After the `try`, so Next's redirect signal is never caught.
+  if (target) redirect(target);
 }
 
 /**

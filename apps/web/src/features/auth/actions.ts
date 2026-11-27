@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/server/auth";
 import { serverEnv } from "@/server/env";
+import { landingPath, type LandingPath } from "@/server/guards";
 import { signInInputSchema, type SignInState } from "./schemas";
 import { clientIp, createSignInThrottle, type AttemptOutcome } from "./sign-in-throttle";
 
@@ -49,10 +50,15 @@ export async function signInAction(
   }
 
   let outcome: AttemptOutcome = "unavailable";
+  let target: LandingPath;
   try {
     // Sets the session cookie through the nextCookies plugin.
-    await auth.api.signInEmail({ body: parsed.data, headers: requestHeaders });
+    const result = await auth.api.signInEmail({ body: parsed.data, headers: requestHeaders });
+    // The session exists from here on, so the throttle records a success even if the
+    // landing lookup below fails; the page or `/` resolves the landing later.
     outcome = "success";
+    // By the id Better Auth just signed in, never by form input (access-landing spec, D41).
+    target = await landingPath(result.user.id);
   } catch (error) {
     if (
       isAPIError(error) &&
@@ -67,8 +73,9 @@ export async function signInAction(
     decision.finish(outcome);
   }
 
-  // Sign-in always lands on the Member panel home; there is no return-to URL (Q6).
-  redirect("/me");
+  // The panel of the person's highest role, or /no-membership; there is no return-to URL
+  // (sign-in spec, Q6).
+  redirect(target);
 }
 
 export async function signOutAction(): Promise<void> {

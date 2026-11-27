@@ -307,26 +307,27 @@ export function ImportPreviewView({
     >
       <input type="hidden" name="rows" value={importRowsField(rows, selected)} />
       {header}
-      <label className="flex items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={all === "all"}
-          data-selection={all}
-          ref={(element) => {
-            if (element) element.indeterminate = all === "some";
-          }}
-          onChange={onToggleAll}
-        />
-        Zaznacz wszystkie ({rows.length})
-      </label>
       {/* `relative` keeps the visually hidden labels inside the scroll box at 360 px. */}
       <div className="relative w-full overflow-x-auto rounded-2xl border">
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="bg-muted text-left">
             <tr>
+              {/* „Zaznacz wszystkie” heads the checkbox column (owner, PR #65; the spec placed
+                  it above the table). Its name keeps the count for screen readers. */}
               <th scope="col" className="px-3 py-2 font-semibold">
-                <span className="sr-only">Importuj</span>
+                <label className="flex">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={all === "all"}
+                    data-selection={all}
+                    ref={(element) => {
+                      if (element) element.indeterminate = all === "some";
+                    }}
+                    onChange={onToggleAll}
+                  />
+                  <span className="sr-only">Zaznacz wszystkie ({rows.length})</span>
+                </label>
               </th>
               <th scope="col" className="px-3 py-2 font-semibold">
                 Data

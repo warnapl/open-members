@@ -170,6 +170,15 @@ describe("the preview (AC1, AC3, AC5, AC6)", () => {
     expect(sent.map((item) => item.sender)).toEqual(["NADAWCA 5", "NADAWCA 7"]);
   });
 
+  it("puts „Zaznacz wszystkie” in the checkbox column's header, named with the count", () => {
+    const html = renderPreview();
+
+    const firstHeader = /<thead[^>]*><tr><th[^>]*>(.*?)<\/th>/s.exec(html)?.[1] ?? "";
+    expect(firstHeader).toMatch(/<input type="checkbox"[^>]*data-selection="none"/);
+    expect(firstHeader).toContain('<span class="sr-only">Zaznacz wszystkie (3)</span>');
+    expect(html.match(/data-selection=/g)).toHaveLength(1);
+  });
+
   it("checks „Zaznacz wszystkie” when every row is ticked", () => {
     const html = renderPreview({ selected: new Set([5, 6, 7]) });
 

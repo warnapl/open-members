@@ -9,7 +9,7 @@ const upcoming = [
       "Wirtualna karta członkowska, data „Składka opłacona do” i historia własnych wpłat.",
   },
   {
-    title: "Panel zarządu",
+    title: "Zaplecze",
     description: "Lista członków, rejestr przelewów, import CSV i rozliczanie wpłat.",
   },
 ];

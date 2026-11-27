@@ -41,7 +41,7 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
   const nav = panelNav(page);
   await expect(nav.getByRole("link", { name: "Mój panel" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Moje dane" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Panel zarządu" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Zaplecze" })).toHaveCount(0);
 
   await page.goto("/operator");
   await expect(page).toHaveURL(/\/me$/);
@@ -50,9 +50,9 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
 test("an Operator opens the Operator panel from the navigation", async ({ page, signIn }) => {
   await signIn(DEMO.ola);
 
-  await panelNav(page).getByRole("link", { name: "Panel zarządu" }).click();
+  await panelNav(page).getByRole("link", { name: "Zaplecze" }).click();
   await expect(page).toHaveURL(/\/operator$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Panel zarządu" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
 });
 
 test("signing out ends the session", async ({ page, signIn }) => {

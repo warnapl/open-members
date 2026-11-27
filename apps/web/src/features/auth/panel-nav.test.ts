@@ -10,12 +10,12 @@ describe("panelNavItems", () => {
     ]);
   });
 
-  it("also offers an Operator the Operator panel, last (AC2)", () => {
+  it("also offers an Operator „Zaplecze” at /backoffice, last (AC2, D38)", () => {
     expect(panelNavItems("operator")).toEqual([
       { href: "/me", label: "Mój panel" },
       { href: "/me/payments", label: "Historia wpłat" },
       { href: "/me/details", label: "Moje dane" },
-      { href: "/backoffice", label: "Panel zarządu" },
+      { href: "/backoffice", label: "Zaplecze" },
     ]);
   });
 });

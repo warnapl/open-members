@@ -44,6 +44,8 @@ Rename the Operator panel from „Panel zarządu” at `/operator` to „Zaplecz
 
 ## Progress
 
+PR: #73
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: „Zaplecze” at /backoffice
@@ -55,3 +57,4 @@ Rename the Operator panel from „Panel zarządu” at `/operator` to „Zaplecz
 - [x] 1.5 E2E — 0c578417
 - [x] 1.6 Docs — d817b789
 - [x] 1.7 Archive the Delta — 06466d46
+- [x] Post-review fix: record the waived /operator redirect in BACKWARD_COMPATIBILITY.md — 9a826fda

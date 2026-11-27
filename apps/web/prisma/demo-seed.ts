@@ -1,6 +1,23 @@
 // Demo seed logic (sign-in spec, "Demo seed contract"). Run it with `npm run db:seed`
 // (prisma/seed.ts). Off by default; never run it against a deployment.
 import { randomUUID } from "node:crypto";
+import {
+  calendarDateFromIso,
+  currencyFromCode,
+  duesYearFromNumber,
+  lastAllocatableYear,
+  memberId,
+  moneyFromMinorUnits,
+  organizationId,
+  rateSchedule,
+  settleTransfer,
+  transferId,
+  type Allocation,
+  type CalendarDate,
+  type CurrencyCode,
+  type Money,
+  type ProposedAllocation,
+} from "@open-members/core";
 import { hashPassword } from "better-auth/crypto";
 import { MAX_SIGN_IN_PASSWORD_LENGTH } from "../src/features/auth/password-policy";
 import type { PrismaClient } from "../src/generated/prisma/client";
@@ -39,6 +56,21 @@ export const DEMO_PEOPLE = [
   },
 ] as const;
 
+// Ola's one settled demo Transfer (member card spec, PR 2, "Demo seed"): 2025 fully paid and
+// part of 2026, so her card shows 31.12.2025. Ewa's and Kuba's dues stay untouched for the
+// live demo scene (#25). Its identity is the title and Sender within the demo Organization.
+export const DEMO_SETTLEMENT = {
+  membershipNumber: 3,
+  transferDate: "2026-01-20",
+  amountMinor: 18_000,
+  sender: "OLA ZAJĄC",
+  title: "Składka 2025 i część 2026",
+  allocations: [
+    { duesYear: 2025, amountMinor: 12_000 },
+    { duesYear: 2026, amountMinor: 6_000 },
+  ],
+} as const;
+
 export type SeedConflictKey = "email" | "number" | "slug";
 
 /** Existing rows disagree with the demo data. Names the key type, never its value. */
@@ -75,6 +107,11 @@ export function readSeedConfig(env: Record<string, string | undefined>): SeedCon
 export interface SeedResult {
   created: number;
   verified: number;
+  /**
+   * The core's error codes when Ola's demo Settlement does not fit an existing database
+   * (spec, E10): nothing was inserted for it, and the rest of the seed stands.
+   */
+  settlementSkipped?: string[];
 }
 
 /** A `YYYY-MM-DD` date as `@db.Date` stores it: UTC midnight. */
@@ -87,12 +124,15 @@ function dbDate(iso: string): Date {
  * already there, in one transaction. Existing rows are never changed: no password reset,
  * no relinking, no role change, no new Rate or start date (an existing demo database keeps
  * its backfilled values). Any mismatch aborts everything with `SeedConflictError`.
+ *
+ * Then, in its own transaction, Ola's demo Settlement (`DEMO_SETTLEMENT`) is added or found
+ * present; one that does not fit is skipped and reported in `settlementSkipped`.
  */
 export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise<SeedResult> {
   // Hash once, outside the transaction: hashing is deliberately slow.
   const passwordHash = await hashPassword(config.password);
 
-  return db.$transaction(async (tx) => {
+  const people = await db.$transaction(async (tx) => {
     let organization = await tx.organization.findUnique({
       where: { slug: DEMO_ORGANIZATION.slug },
     });
@@ -172,6 +212,148 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
       }
       result.verified += 1;
     }
-    return result;
+    return { result, organizationId: organization.id };
+  });
+
+  // Apart from the people, so a demo database this Settlement does not fit keeps them.
+  const { result } = people;
+  const settlement = await seedDemoSettlement(db, people.organizationId);
+  if (settlement === "created") result.created += 1;
+  else if (settlement === "present") result.verified += 1;
+  else result.settlementSkipped = settlement.skipped;
+  return result;
+}
+
+/** A value the database's checks guarantee; a failure here means a broken database. */
+function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
+
+function calendarDate(date: Date | string): CalendarDate {
+  const iso = typeof date === "string" ? date : date.toISOString().slice(0, 10);
+  return unwrap(calendarDateFromIso(iso));
+}
+
+function money(minorUnits: bigint | number): Money {
+  return unwrap(moneyFromMinorUnits(Number(minorUnits)));
+}
+
+function currency(code: string): CurrencyCode {
+  return unwrap(currencyFromCode(code));
+}
+
+/**
+ * Inserts Ola's demo Transfer with its Allocations in one transaction, decided by the core's
+ * `settleTransfer` as the settle action decides, so the seed cannot write what the app would
+ * refuse. A Transfer with the same title and Sender in the demo Organization counts as
+ * present. A refusal inserts nothing and returns the codes (spec, E10).
+ */
+async function seedDemoSettlement(
+  db: PrismaClient,
+  demoOrganizationId: string,
+): Promise<"created" | "present" | { skipped: string[] }> {
+  return db.$transaction(async (tx) => {
+    // Use the same member-row lock as the Operator action. Check for the demo Transfer
+    // and read Allocations after acquiring it so both checks see the previous writer's commit.
+    const [profile] = await tx.$queryRaw<{ id: string; duesStartDate: Date }[]>`
+      SELECT id, dues_start_date AS "duesStartDate"
+      FROM member_profiles
+      WHERE organization_id = ${demoOrganizationId}::uuid
+        AND membership_number = ${DEMO_SETTLEMENT.membershipNumber}
+      FOR UPDATE`;
+    if (!profile) throw new SeedConflictError("number");
+
+    const existing = await tx.transfer.findFirst({
+      where: {
+        organizationId: demoOrganizationId,
+        title: DEMO_SETTLEMENT.title,
+        sender: DEMO_SETTLEMENT.sender,
+      },
+      select: { id: true },
+    });
+    if (existing) return "present";
+
+    const organization = await tx.organization.findUniqueOrThrow({
+      where: { id: demoOrganizationId },
+      select: { currency: true },
+    });
+    const saved = await tx.allocation.findMany({
+      where: { organizationId: demoOrganizationId, memberId: profile.id },
+    });
+    const rateRows = await tx.duesRate.findMany({ where: { organizationId: demoOrganizationId } });
+
+    const schedule = rateSchedule(
+      rateRows.map((row) => ({
+        validFrom: calendarDate(row.validFrom),
+        rate: money(row.amountMinor),
+        currency: currency(row.currency),
+      })),
+    );
+    if (!schedule.ok) return { skipped: [schedule.error] };
+
+    const [identity] = await tx.$queryRaw<{ id: string }[]>`SELECT uuidv7() AS id`;
+    if (!identity) throw new Error("seed.transfer_id_missing");
+    const ola = memberId(profile.id);
+    const transfer = {
+      id: transferId(identity.id),
+      organizationId: organizationId(demoOrganizationId),
+      amount: money(DEMO_SETTLEMENT.amountMinor),
+      currency: currency(organization.currency),
+    };
+    const allocations = saved.map((allocation): Allocation => ({
+      transferId: transferId(allocation.transferId),
+      memberId: ola,
+      duesYear: unwrap(duesYearFromNumber(allocation.duesYear)),
+      amount: money(allocation.amountMinor),
+      currency: currency(allocation.currency),
+      rate: money(allocation.rateMinor),
+    }));
+    const decided = settleTransfer({
+      transfer,
+      proposed: DEMO_SETTLEMENT.allocations.map((row): ProposedAllocation => ({
+        memberId: ola,
+        duesYear: unwrap(duesYearFromNumber(row.duesYear)),
+        amount: money(row.amountMinor),
+      })),
+      members: new Map([
+        [
+          ola,
+          {
+            memberId: ola,
+            organizationId: transfer.organizationId,
+            duesStartDate: calendarDate(profile.duesStartDate),
+            allocations,
+          },
+        ],
+      ]),
+      rates: schedule.value,
+      lastYear: lastAllocatableYear(calendarDate(DEMO_SETTLEMENT.transferDate)),
+    });
+    if (!decided.ok) return { skipped: [...new Set(decided.error.map((issue) => issue.code))] };
+
+    await tx.transfer.create({
+      data: {
+        id: transfer.id,
+        organizationId: demoOrganizationId,
+        transferDate: dbDate(DEMO_SETTLEMENT.transferDate),
+        amountMinor: BigInt(DEMO_SETTLEMENT.amountMinor),
+        currency: transfer.currency,
+        sender: DEMO_SETTLEMENT.sender,
+        title: DEMO_SETTLEMENT.title,
+      },
+    });
+    await tx.allocation.createMany({
+      data: decided.value.allocations.map((allocation) => ({
+        organizationId: demoOrganizationId,
+        transferId: allocation.transferId,
+        memberId: allocation.memberId,
+        duesYear: allocation.duesYear,
+        amountMinor: BigInt(allocation.amount),
+        currency: allocation.currency,
+        rateMinor: BigInt(allocation.rate),
+      })),
+    });
+    return "created";
   });
 }

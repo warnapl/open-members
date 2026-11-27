@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "../format";
+import { formatCalendarDate } from "@/features/dates/format";
 import type { TransferPage, TransferRow } from "../queries";
 import {
   NEW_TRANSFER_PATH,

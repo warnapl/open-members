@@ -7,11 +7,15 @@ test("settlement keeps invalid input and clears errors only after an edit", asyn
   signIn,
 }) => {
   await signIn(DEMO.ola);
-  await page.goto("/operator/transfers/new");
-  await page.getByLabel("Data przelewu").fill("2026-01-15");
+  // The form's fields are controlled: a value typed before hydration is reset to the empty
+  // state when React takes over, so wait for the page's scripts before filling it.
+  await page.goto("/operator/transfers/new", { waitUntil: "networkidle" });
+  const transferDate = page.getByLabel("Data przelewu");
+  await transferDate.fill("2026-01-15");
   await page.getByLabel("Kwota").fill("200");
   await page.getByLabel("Nadawca").fill("Próba rozliczenia");
   await page.getByLabel("Tytuł").fill("Składka testowa");
+  await expect(transferDate).toHaveValue("2026-01-15");
   await page.getByRole("button", { name: "Zapisz i rozlicz" }).click();
   await expect(page).toHaveURL(/\/settle\?from=new$/);
 

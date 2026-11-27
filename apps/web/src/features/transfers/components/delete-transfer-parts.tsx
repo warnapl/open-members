@@ -1,6 +1,6 @@
 import type { CalendarDate, CurrencyCode } from "@open-members/core";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "../format";
+import { formatCalendarDate } from "@/features/dates/format";
 import type { AffectedMember, ReopenedYear, TransferDeletion } from "../queries";
 import { DeleteTransferForm } from "./delete-transfer-form";
 import { TransferDetails } from "./transfer-details";

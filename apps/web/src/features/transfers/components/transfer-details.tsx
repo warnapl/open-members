@@ -1,6 +1,6 @@
 import type { CalendarDate, CurrencyCode, Money } from "@open-members/core";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "../format";
+import { formatCalendarDate } from "@/features/dates/format";
 
 /** What the details list shows of a Transfer. */
 export interface TransferDetailsData {

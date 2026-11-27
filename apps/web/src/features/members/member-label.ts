@@ -1,5 +1,6 @@
 // How an Operator page names and orders Members: the settle form's picker (settle-transfer
 // spec, P03) and the deletion confirmation (edit-transfer spec, section 3) share it.
+import { formatMembershipNumber } from "./membership-number";
 
 export interface LabelledProfile {
   firstName: string;
@@ -7,9 +8,9 @@ export interface LabelledProfile {
   membershipNumber: number;
 }
 
-/** „Nowak Ewa (#0001)”: last name first, the number padded to at least four digits. */
+/** „Nowak Ewa (#0001)”: last name first, then the formatted membership number. */
 export function memberLabel(profile: LabelledProfile): string {
-  return `${profile.lastName} ${profile.firstName} (#${String(profile.membershipNumber).padStart(4, "0")})`;
+  return `${profile.lastName} ${profile.firstName} (${formatMembershipNumber(profile.membershipNumber)})`;
 }
 
 const polish = new Intl.Collator("pl");

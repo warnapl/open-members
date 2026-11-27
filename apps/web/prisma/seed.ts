@@ -25,7 +25,11 @@ async function main(): Promise<number> {
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    const { created, verified } = await runDemoSeed(db, config);
+    const { created, verified, settlementSkipped } = await runDemoSeed(db, config);
+    // Codes only: the skip still lets the seed succeed (member card spec, E10).
+    if (settlementSkipped) {
+      console.warn(`seed.demo_settlement_skipped: ${settlementSkipped.join(", ")}`);
+    }
     console.log(`Demo seed: ${created} created, ${verified} already present.`);
     return 0;
   } catch (error) {

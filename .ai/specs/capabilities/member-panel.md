@@ -220,9 +220,9 @@ The system SHALL keep a Transfer out of every Member's history until its Settlem
 ### Scenario: No settled Transfer
 
 - WHEN a Member has no Allocation
-- THEN the page shows „Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj, gdy zarząd go rozliczy.”
+- THEN the page shows „Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.”
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
 
 ## Requirement: Transfer history shows only the Member's own part of a Transfer
 
@@ -260,3 +260,14 @@ The system SHALL return only the caller's own history, whatever the request's pa
 - THEN no Server Action or route handler exists for it, and no Member's data is returned
 
 Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+
+## Requirement: Transfer history names no actor
+
+The system SHALL explain the Transfer history without naming who settles Transfers.
+
+### Scenario: Member opens the history
+
+- WHEN a Member opens „Historia wpłat”
+- THEN the note above the list reads „Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.”
+
+Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md

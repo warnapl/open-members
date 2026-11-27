@@ -118,5 +118,5 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   const response = await page.goto(`/me/payments/${kubaId}`);
   expect(response?.status()).toBe(404);
   await expect(page.locator("body")).not.toContainText("120,00 zł");
-  await expect(page.locator("main").getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByRole("listitem")).toHaveCount(0);
 });

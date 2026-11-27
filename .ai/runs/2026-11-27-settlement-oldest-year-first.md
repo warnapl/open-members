@@ -33,7 +33,7 @@ From the spec's Out of scope: a suggested Member from the title or Sender (D15);
 
 ### Phase 1: Core
 
-1. Add `offerAllocation` with table-driven tests; export it; record branch coverage (≥ 90%). **Exit:** `npm run check`.
+1. Add `offerAllocation` with table-driven tests; export it; record branch coverage (≥ 90%; measured 100% lines and branches with `node --experimental-test-coverage` through a scratch `vitest` shim, since `@vitest/coverage-v8` is not installed and a new dependency needs approval). **Exit:** `npm run check`.
 
 ### Phase 2: Characterize
 
@@ -62,17 +62,17 @@ From the spec's Out of scope: a suggested Member from the title or Sender (D15);
 
 ### Phase 1: Core
 
-- [ ] 1.1 Add offerAllocation with table-driven tests
+- [x] 1.1 Add offerAllocation with table-driven tests — 5969e013
 
 ### Phase 2: Characterize
 
-- [ ] 2.1 Pin today's empty rows, no Member selector and year list
+- [x] 2.1 Pin today's empty rows, no Member selector and year list — 27444ccd
 
 ### Phase 3: Offer
 
-- [ ] 3.1 Offer on addMember and addRow
-- [ ] 3.2 Add changeMember and the Zmień członka selector
-- [ ] 3.3 Disable years the block's other rows hold (Q5)
+- [x] 3.1 Offer on addMember and addRow — 41b913e1, 51004e91
+- [x] 3.2 Add changeMember and the Zmień członka selector — 9649d2b8
+- [x] 3.3 Disable years the block's other rows hold (Q5) — b5bc6c18
 
 ### Phase 4: Journeys, archive and QA
 

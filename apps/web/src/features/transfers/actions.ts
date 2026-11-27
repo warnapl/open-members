@@ -3,9 +3,19 @@
 import { redirect } from "next/navigation";
 import { operatorAction, type ActionResult } from "@/server/action-wrappers";
 import { correctTransfer } from "./correct-transfer";
-import { settleHref, transferCorrectedHref, transferSavedHref } from "./routes";
+import { deleteTransfer } from "./delete-transfer";
+import {
+  settleHref,
+  transferCorrectedHref,
+  transferDeletedHref,
+  transferSavedHref,
+} from "./routes";
 import { insertTransfer } from "./save-transfer";
-import { correctTransferInputSchema, createTransferInputSchema } from "./schemas";
+import {
+  correctTransferInputSchema,
+  createTransferInputSchema,
+  deleteTransferInputSchema,
+} from "./schemas";
 
 /**
  * Saves one Transfer typed in by an Operator, unsettled, in the caller's Organization,
@@ -51,5 +61,21 @@ export const correctTransferAction = operatorAction(
     if (!corrected.ok) return corrected.result;
     // Outside the transaction and the safe failure handling, as in #15.
     redirect(transferCorrectedHref(input.transferId));
+  },
+);
+
+/**
+ * Deletes a Transfer of the caller's Organization and all its Allocations, at the version
+ * its confirmation page showed, then redirects to the register page it was on with the
+ * deleted notice (edit-transfer spec, section 4). A changed or missing Transfer is refused and
+ * nothing is deleted.
+ */
+export const deleteTransferAction = operatorAction(
+  "deleteTransferAction",
+  deleteTransferInputSchema,
+  async (ctx, input): Promise<ActionResult<never>> => {
+    const deleted = await deleteTransfer(ctx, input, "deleteTransferAction");
+    if (!deleted.ok) return deleted.result;
+    redirect(transferDeletedHref(deleted.page));
   },
 );

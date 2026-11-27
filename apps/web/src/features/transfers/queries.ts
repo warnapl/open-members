@@ -1,17 +1,67 @@
 import "server-only";
 import {
   currencyFromCode,
+  duesLedger,
+  memberId,
   moneyFromMinorUnits,
+  organizationId as toOrganizationId,
+  rateSchedule,
+  transferId as toTransferId,
+  type Allocation,
   type CalendarDate,
   type CurrencyCode,
+  type DuesYear,
+  type MemberDues,
   type Money,
+  type RateSchedule,
 } from "@open-members/core";
 import { z } from "zod";
+import { compareProfiles, memberLabel } from "@/features/members/member-label";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
 import { calendarDateFromDb } from "./dates";
 
 export const TRANSFERS_PAGE_SIZE = 50;
+
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** What the register's order needs to know about a Transfer. */
+export interface RegisterKey {
+  id: string;
+  transferDate: Date;
+  createdAt: Date;
+}
+
+/**
+ * How many of the Organization's Transfers the register lists before this one: newest date
+ * first, then newest creation, then the higher id (add-transfer spec, Q14). Shared by the
+ * marked-row lookup and the deletion's redirect page (edit-transfer spec, section 4).
+ */
+export async function registerPosition(
+  tx: Tx,
+  organizationId: string,
+  transfer: RegisterKey,
+): Promise<number> {
+  return tx.transfer.count({
+    where: {
+      organizationId,
+      OR: [
+        { transferDate: { gt: transfer.transferDate } },
+        { transferDate: transfer.transferDate, createdAt: { gt: transfer.createdAt } },
+        {
+          transferDate: transfer.transferDate,
+          createdAt: transfer.createdAt,
+          id: { gt: transfer.id },
+        },
+      ],
+    },
+  });
+}
+
+/** The register page that holds the Transfer at this position. */
+export function registerPageOf(position: number): number {
+  return Math.floor(position / TRANSFERS_PAGE_SIZE) + 1;
+}
 
 /** One register row: only what the register shows (engineering standards, DTOs). */
 export interface TransferRow {
@@ -116,22 +166,7 @@ export async function listTransfers(
 
       let page: number;
       if (marked) {
-        // Transfers listed before the marked one, in the register's order below.
-        const before = await tx.transfer.count({
-          where: {
-            organizationId,
-            OR: [
-              { transferDate: { gt: marked.transferDate } },
-              { transferDate: marked.transferDate, createdAt: { gt: marked.createdAt } },
-              {
-                transferDate: marked.transferDate,
-                createdAt: marked.createdAt,
-                id: { gt: marked.id },
-              },
-            ],
-          },
-        });
-        page = Math.floor(before / TRANSFERS_PAGE_SIZE) + 1;
+        page = registerPageOf(await registerPosition(tx, organizationId, marked));
       } else {
         page = Math.min(Math.max(1, Math.trunc(request.page) || 1), pageCount);
       }
@@ -262,4 +297,180 @@ export async function getTransferForEdit(
     select: TRANSFER_FOR_EDIT_SELECT,
   });
   return row ? toTransferForEdit(row) : null;
+}
+
+/** One Allocation the deletion removes (Q2). */
+export interface DeletedAllocation {
+  /** „Nowak Ewa (#0001)”, as the settle form's picker. */
+  memberLabel: string;
+  duesYear: DuesYear;
+  amountMinor: Money;
+}
+
+/** One dues year of this Transfer for one Member: what it owes before and after (Q2). */
+export interface ReopenedYear {
+  year: DuesYear;
+  dueBeforeMinor: Money;
+  dueAfterMinor: Money;
+}
+
+/** One affected Member's dues before and after the deletion (Q2). */
+export interface AffectedMember {
+  label: string;
+  paidThroughNow: CalendarDate | null;
+  paidThroughAfter: CalendarDate | null;
+  /** The years this Transfer paid for the Member, oldest first. */
+  years: ReopenedYear[];
+}
+
+/** What the deletion confirmation shows (edit-transfer spec, section 3). */
+export interface TransferDeletion {
+  transfer: TransferForEdit;
+  /** By Member, then year; empty when the Transfer is unsettled. */
+  allocations: DeletedAllocation[];
+  /** As the settle form's picker sorts them; empty when the Transfer is unsettled. */
+  members: AffectedMember[];
+}
+
+function dbDuesYear(year: number): DuesYear {
+  // The column's CHECK keeps it within the core's range.
+  return year as DuesYear;
+}
+
+async function readRateSchedule(tx: Tx, organizationId: string): Promise<RateSchedule> {
+  const rows = await tx.duesRate.findMany({
+    where: { organizationId },
+    select: { validFrom: true, amountMinor: true, currency: true },
+  });
+  const schedule = rateSchedule(
+    rows.map((row) => ({
+      validFrom: calendarDateFromDb(row.validFrom),
+      rate: money(row.amountMinor),
+      currency: parseCurrency(row.currency),
+    })),
+  );
+  // A configuration error: the page shows the error boundary (settle-transfer spec, section 3).
+  if (!schedule.ok) throw new Error(schedule.error);
+  return schedule.value;
+}
+
+/**
+ * The deletion confirmation of one Transfer of the caller's Organization, looked up by
+ * `(organizationId, id)`; `null` for a malformed or unknown id and for another
+ * Organization's Transfer alike. For a settled Transfer it also lists the Allocations that
+ * go and, per affected Member, the paid-through date and each of this Transfer's years'
+ * amount due, computed by the core's ledger with and without this Transfer's Allocations.
+ * One snapshot, so the Transfer, its Allocations and the ledger inputs agree. An unsettled
+ * Transfer reads no Rates. Nothing is stored (Q2).
+ */
+export async function getTransferDeletion(
+  ctx: OrgContext,
+  transferId: string,
+): Promise<TransferDeletion | null> {
+  const id = parseTransferId(transferId);
+  if (!id) return null;
+  const organizationId = ctx.organizationId;
+
+  return db.$transaction(
+    async (tx): Promise<TransferDeletion | null> => {
+      const row = await tx.transfer.findFirst({
+        where: { organizationId, id },
+        select: TRANSFER_FOR_EDIT_SELECT,
+      });
+      if (!row) return null;
+      const transfer = toTransferForEdit(row);
+      if (!transfer.settled) return { transfer, allocations: [], members: [] };
+
+      const own = await tx.allocation.findMany({
+        where: { organizationId, transferId: id },
+        select: {
+          memberId: true,
+          duesYear: true,
+          amountMinor: true,
+          member: { select: { firstName: true, lastName: true, membershipNumber: true } },
+        },
+      });
+      const memberIds = [...new Set(own.map((allocation) => allocation.memberId))];
+      const profiles = await tx.memberProfile.findMany({
+        where: { organizationId, id: { in: memberIds } },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          membershipNumber: true,
+          duesStartDate: true,
+        },
+      });
+      // Every Allocation of the affected Members, from every Transfer: the ledger needs them.
+      const saved = await tx.allocation.findMany({
+        where: { organizationId, memberId: { in: memberIds } },
+        select: {
+          transferId: true,
+          memberId: true,
+          duesYear: true,
+          amountMinor: true,
+          currency: true,
+          rateMinor: true,
+        },
+      });
+      const schedule = await readRateSchedule(tx, organizationId);
+
+      const allocations = own
+        .sort(
+          (left, right) =>
+            compareProfiles(left.member, right.member) || left.duesYear - right.duesYear,
+        )
+        .map((allocation) => ({
+          memberLabel: memberLabel(allocation.member),
+          duesYear: dbDuesYear(allocation.duesYear),
+          amountMinor: money(allocation.amountMinor),
+        }));
+
+      const members = profiles.sort(compareProfiles).map((profile): AffectedMember => {
+        const all = saved
+          .filter((allocation) => allocation.memberId === profile.id)
+          .map((allocation): Allocation => ({
+            transferId: toTransferId(allocation.transferId),
+            memberId: memberId(allocation.memberId),
+            duesYear: dbDuesYear(allocation.duesYear),
+            amount: money(allocation.amountMinor),
+            currency: parseCurrency(allocation.currency),
+            rate: money(allocation.rateMinor),
+          }));
+        const dues = (allocationsOfMember: readonly Allocation[]) => {
+          const member: MemberDues = {
+            memberId: memberId(profile.id),
+            organizationId: toOrganizationId(organizationId),
+            duesStartDate: calendarDateFromDb(profile.duesStartDate),
+            allocations: allocationsOfMember,
+          };
+          const ledger = duesLedger(member, schedule);
+          if (!ledger.ok) throw new Error(ledger.error);
+          return ledger.value;
+        };
+        const before = dues(all);
+        const after = dues(all.filter((allocation) => allocation.transferId !== id));
+        const years = [
+          ...new Set(
+            own
+              .filter((allocation) => allocation.memberId === profile.id)
+              .map((allocation) => dbDuesYear(allocation.duesYear)),
+          ),
+        ].sort((left, right) => left - right);
+        return {
+          label: memberLabel(profile),
+          paidThroughNow: before.paidThrough,
+          paidThroughAfter: after.paidThrough,
+          years: years.map((year) => ({
+            year,
+            dueBeforeMinor: before.yearDues(year).due,
+            dueAfterMinor: after.yearDues(year).due,
+          })),
+        };
+      });
+
+      return { transfer, allocations, members };
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
 }

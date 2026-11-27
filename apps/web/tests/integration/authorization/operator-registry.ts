@@ -10,17 +10,21 @@ import {
   correctTransferAction,
   createTransferAction,
   createTransferAndSettleAction,
+  deleteTransferAction,
 } from "@/features/transfers/actions";
 import {
+  getTransferDeletion,
   getTransferForEdit,
   listTransfers,
   organizationCurrency,
+  type TransferDeletion,
   type TransferForEdit,
   type TransferPage,
 } from "@/features/transfers/queries";
 import {
   settleHref,
   transferCorrectedHref,
+  transferDeletedHref,
   transferSavedHref,
   transferSettledHref,
 } from "@/features/transfers/routes";
@@ -341,6 +345,40 @@ export const operatorOperations: OperatorOperation[] = [
       await getTransferForEdit(ctx, firstRow(world.b.transfers)),
     ],
     expectedForA: (world) => [transferForEditOfA(world), null],
+  },
+  {
+    kind: "action",
+    key: `${TRANSFERS}/actions.ts#deleteTransferAction`,
+    action: deleteTransferAction,
+    validInput: (world) => ({ transferId: firstRow(world.a.transfers), version: "1" }),
+    expectEffect(world, before, after) {
+      // The world's Transfers are unsettled: only A's first `transfers` row goes (D26).
+      const transferId = firstRow(world.a.transfers);
+      expect(before.transfers?.some((row) => row.id === transferId)).toBe(true);
+      expect(after).toEqual({
+        ...before,
+        transfers: (before.transfers ?? []).filter((row) => row.id !== transferId),
+      });
+    },
+    crossOrgTargetInput: (world) => ({ transferId: firstRow(world.b.transfers), version: "1" }),
+    missingTargetInput: () => ({ transferId: randomUUID(), version: "1" }),
+    // A's first Transfer is the newest of A, so it was on page 1.
+    successRedirect: () => transferDeletedHref(1),
+    formData: true,
+  },
+  {
+    kind: "query",
+    key: `${TRANSFERS}/queries.ts#getTransferDeletion`,
+    // Twice: A's unsettled Transfer, and B's Transfer id, which must read as missing.
+    // transfer-deletion.int.test.ts covers a settled Transfer's Members and Allocations.
+    run: async (ctx, world) => [
+      await getTransferDeletion(ctx, firstRow(world.a.transfers)),
+      await getTransferDeletion(ctx, firstRow(world.b.transfers)),
+    ],
+    expectedForA: (world): [TransferDeletion, null] => [
+      { transfer: transferForEditOfA(world), allocations: [], members: [] },
+      null,
+    ],
   },
   {
     kind: "action",

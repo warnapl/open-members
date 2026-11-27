@@ -75,7 +75,7 @@ From the spec's Out of scope:
 
 ### Phase 3: Screen
 
-- [ ] 3.1 Add the members list page and the Operator panel link
+- [x] 3.1 Add the members list page and the Operator panel link — 74243c1e
 
 ### Phase 4: Archive and QA
 

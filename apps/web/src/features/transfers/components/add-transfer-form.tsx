@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
@@ -69,8 +69,8 @@ export function formMessage(state: AddTransferState): string | null {
 
 export interface AddTransferFormViewProps {
   action: (formData: FormData) => void;
-  /** „Zapisz i rozlicz”: the same fields, saved and then settled (D12). */
-  settleAction: (formData: FormData) => void;
+  /** „Zapisz i rozlicz”: the same fields, saved and then settled (D12). Absent: no button. */
+  settleAction?: (formData: FormData) => void;
   /** Which button submitted, so the form shows that call's result. */
   onSubmitWith?: (button: "save" | "settle") => void;
   state: AddTransferState;
@@ -79,9 +79,26 @@ export interface AddTransferFormViewProps {
   onValueChange: (field: TransferField, value: string) => void;
   maxDate: string;
   currencySymbol: string;
+  /** Posted unchanged with the fields, for example a correction's `transferId` and `version`. */
+  hiddenFields?: Readonly<Record<string, string>>;
+  /** „Zapisz przelew” by default. */
+  submitLabel?: string;
+  /** The submit button's text while saving; the submit label by default. */
+  pendingLabel?: string;
+  /** The form-level message for a state; `formMessage` by default. */
+  messageOf?: (state: AddTransferState) => string | null;
+  /** Shown under the form-level message, for example a link the error refers to. */
+  errorLinks?: ReactNode;
+  /** Shown after the buttons. */
+  extraLinks?: ReactNode;
+  /** The form-level message's id; `add-transfer-error` by default. */
+  errorId?: string;
 }
 
-/** The form's markup for a given state. Separate from the hooks so it can be rendered in tests. */
+/**
+ * The form's markup for a given state. Separate from the hooks so it can be rendered in tests.
+ * The add form and the correction share it (edit-transfer spec, section 5).
+ */
 export function AddTransferFormView({
   action,
   settleAction,
@@ -92,6 +109,13 @@ export function AddTransferFormView({
   onValueChange,
   maxDate,
   currencySymbol,
+  hiddenFields = {},
+  submitLabel = "Zapisz przelew",
+  pendingLabel = submitLabel,
+  messageOf = formMessage,
+  errorLinks,
+  extraLinks,
+  errorId = "add-transfer-error",
 }: AddTransferFormViewProps) {
   const fieldErrors: Partial<Record<string, string[]>> =
     state && !state.ok && "fieldErrors" in state ? state.fieldErrors : {};
@@ -121,8 +145,12 @@ export function AddTransferFormView({
 
   return (
     <form action={action} noValidate className="flex w-full max-w-md flex-col gap-6">
+      {Object.entries(hiddenFields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <div className="flex flex-col gap-2">
-        <FormError id="add-transfer-error" message={formMessage(state)} />
+        <FormError id={errorId} message={messageOf(state)} />
+        {errorLinks}
         {signedOut ? (
           <p>
             <Link href="/sign-in" className="font-medium underline underline-offset-4">
@@ -159,19 +187,22 @@ export function AddTransferFormView({
       </FieldGroup>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="lg" disabled={pending} onClick={() => onSubmitWith?.("save")}>
-          Zapisz przelew
+          {pending ? pendingLabel : submitLabel}
         </Button>
-        <Button
-          type="submit"
-          size="lg"
-          variant="outline"
-          formAction={settleAction}
-          disabled={pending}
-          onClick={() => onSubmitWith?.("settle")}
-        >
-          Zapisz i rozlicz
-        </Button>
+        {settleAction ? (
+          <Button
+            type="submit"
+            size="lg"
+            variant="outline"
+            formAction={settleAction}
+            disabled={pending}
+            onClick={() => onSubmitWith?.("settle")}
+          >
+            Zapisz i rozlicz
+          </Button>
+        ) : null}
       </div>
+      {extraLinks}
     </form>
   );
 }

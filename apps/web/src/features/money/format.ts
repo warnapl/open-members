@@ -27,3 +27,15 @@ export function currencySymbol(currency: CurrencyCode): string {
   const parts = new Intl.NumberFormat("pl-PL", { style: "currency", currency }).formatToParts(0);
   return parts.find((part) => part.type === "currency")?.value ?? currency;
 }
+
+/**
+ * The amount as a form field shows it, without the symbol: `24000` in `PLN` is `240,00`
+ * (edit-transfer spec, section 5). The amount parser reads it back, groups included.
+ */
+export function formatAmountForInput(amount: Money, currency: CurrencyCode): string {
+  const digits = minorUnitDigits(currency);
+  return new Intl.NumberFormat("pl-PL", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(decimalValue(amount, digits));
+}

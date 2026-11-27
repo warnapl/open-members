@@ -3,13 +3,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/features/money/format";
 import { formatCalendarDate } from "../format";
 import type { TransferPage, TransferRow } from "../queries";
-import { NEW_TRANSFER_PATH, settleHref, transfersPageHref } from "../routes";
+import { NEW_TRANSFER_PATH, settleHref, transferEditHref, transfersPageHref } from "../routes";
 
 const linkClass = "font-medium underline underline-offset-4";
 
+/** The notice for each row mark (add-transfer Q14, settle-transfer Q5, edit-transfer P5). */
+const MARK_NOTICES = {
+  saved: "Przelew został zapisany.",
+  settled: "Przelew został rozliczony.",
+  corrected: "Przelew został poprawiony.",
+} as const;
+
 /**
- * The Transfer register: the saved or settled notice, the unsettled count, the table and the
- * page navigation (add-transfer spec, section 5; settle-transfer spec, section 5).
+ * The Transfer register: the saved, settled or corrected notice, the unsettled count, the
+ * table and the page navigation (add-transfer spec, section 5; settle-transfer spec,
+ * section 5; edit-transfer spec, section 5).
  * Presentational: the page loads the data. Status, the marks and every notice are text, so
  * colour is never the only signal.
  */
@@ -29,29 +37,33 @@ export function TransferRegister({ register }: { register: TransferPage }) {
     );
   }
 
+  // At most one id is set: the query honours one mark only.
+  const markedId = register.savedId ?? register.settledId ?? register.correctedId;
+  const markOf = (id: string): RowMark =>
+    id === register.savedId
+      ? "saved"
+      : id === register.settledId
+        ? "settled"
+        : id === register.correctedId
+          ? "corrected"
+          : null;
+  const noticeMark = markedId ? markOf(markedId) : null;
+
   return (
     <div className="flex flex-col items-start gap-4">
-      {register.savedId ? (
+      {noticeMark ? (
         <p
           role="status"
           className="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
         >
-          Przelew został zapisany.
-        </p>
-      ) : null}
-      {register.settledId ? (
-        <p
-          role="status"
-          className="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
-        >
-          Przelew został rozliczony.
+          {MARK_NOTICES[noticeMark]}
         </p>
       ) : null}
       <p className="font-semibold">Nierozliczone: {register.unsettledTotal}</p>
       {addLink}
       {/* `relative` keeps the links' visually hidden text inside the scroll box at 360 px. */}
       <div className="relative w-full overflow-x-auto rounded-2xl border">
-        <table className="w-full min-w-[36rem] text-sm">
+        <table className="w-full min-w-[42rem] text-sm">
           <thead className="bg-muted text-left">
             <tr>
               <th scope="col" className="px-3 py-2 font-semibold">
@@ -69,21 +81,14 @@ export function TransferRegister({ register }: { register: TransferPage }) {
               <th scope="col" className="px-3 py-2 font-semibold">
                 Status
               </th>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                Działania
+              </th>
             </tr>
           </thead>
           <tbody>
             {register.rows.map((row) => (
-              <TransferRegisterRow
-                key={row.id}
-                row={row}
-                mark={
-                  row.id === register.savedId
-                    ? "saved"
-                    : row.id === register.settledId
-                      ? "settled"
-                      : null
-                }
-              />
+              <TransferRegisterRow key={row.id} row={row} mark={markOf(row.id)} />
             ))}
           </tbody>
         </table>
@@ -93,10 +98,14 @@ export function TransferRegister({ register }: { register: TransferPage }) {
   );
 }
 
-/** The row the notice is about: just saved (Q14) or just settled (settle-transfer Q5). */
-type RowMark = "saved" | "settled" | null;
+/** The row the notice is about: just saved (Q14), settled (settle-transfer Q5) or corrected. */
+type RowMark = keyof typeof MARK_NOTICES | null;
 
-const MARK_LABELS = { saved: "Nowy", settled: "Właśnie rozliczony" } as const;
+const MARK_LABELS = {
+  saved: "Nowy",
+  settled: "Właśnie rozliczony",
+  corrected: "Poprawiony",
+} as const;
 
 function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark }) {
   const date = formatCalendarDate(row.transferDate);
@@ -106,6 +115,7 @@ function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark })
       className={mark ? "border-t bg-muted" : "border-t"}
       data-saved={mark === "saved" || undefined}
       data-settled={mark === "settled" || undefined}
+      data-corrected={mark === "corrected" || undefined}
       aria-current={mark ? true : undefined}
     >
       <td className="px-3 py-2 align-top whitespace-nowrap">
@@ -137,6 +147,19 @@ function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark })
             </Link>
           </>
         )}
+      </td>
+      <td className="px-3 py-2 align-top whitespace-nowrap">
+        <span className="flex gap-4">
+          {row.settled ? null : (
+            <Link href={transferEditHref(row.id)} className={linkClass}>
+              Popraw
+              <span className="sr-only">
+                {" "}
+                przelew z {date}, {amount}
+              </span>
+            </Link>
+          )}
+        </span>
       </td>
     </tr>
   );

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "@/features/transfers/format";
+import { TransferDetails } from "@/features/transfers/components/transfer-details";
 import { TRANSFERS_PATH } from "@/features/transfers/routes";
 import type { SettledAllocation, SettleTransfer } from "../queries";
 
@@ -22,24 +22,9 @@ export function SettleArrivalNotice() {
   );
 }
 
-/** Q6: what the treasurer matches by. The Sender and the title are escaped by React. */
+/** Q6: what the treasurer matches by, as the edit and delete pages show it too. */
 export function SettleTransferDetails({ transfer }: { transfer: SettleTransfer }) {
-  const items: [string, string][] = [
-    ["Data", formatCalendarDate(transfer.transferDate)],
-    ["Kwota", formatMoney(transfer.amountMinor, transfer.currency)],
-    ["Nadawca", transfer.sender],
-    ["Tytuł", transfer.title],
-  ];
-  return (
-    <dl className="grid w-full max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-2xl border p-4 text-sm">
-      {items.map(([term, value]) => (
-        <div key={term} className="contents">
-          <dt className="font-semibold">{term}</dt>
-          <dd className="break-words">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <TransferDetails transfer={transfer} />;
 }
 
 /** Q8, P14: a settled Transfer's Allocations, read only, with no way to settle it again. */

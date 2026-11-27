@@ -52,6 +52,7 @@ function register(overrides: Partial<TransferPage> = {}): TransferPage {
 const render = (page: TransferPage) => renderToStaticMarkup(<TransferRegister register={page} />);
 
 const UNSETTLED_CELL = `Nierozliczony Rozlicz przelew z 20.11.2026 na 240,00${NBSP}zł`;
+const UNSETTLED_ACTIONS = `Popraw przelew z 20.11.2026, 240,00${NBSP}zł`;
 
 /** The text of each cell in each body row. */
 function cells(html: string): string[][] {
@@ -72,10 +73,17 @@ describe("TransferRegister", () => {
     const html = render(register());
 
     expect(html).toMatch(
-      /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th>/,
+      /<th[^>]*>Data<\/th><th[^>]*>Kwota<\/th><th[^>]*>Nadawca<\/th><th[^>]*>Tytuł<\/th><th[^>]*>Status<\/th><th[^>]*>Działania<\/th>/,
     );
     expect(cells(html)).toEqual([
-      ["20.11.2026", `240,00${NBSP}zł`, "Ewa Nowak", "Składka 2027 Ewa i Kuba", UNSETTLED_CELL],
+      [
+        "20.11.2026",
+        `240,00${NBSP}zł`,
+        "Ewa Nowak",
+        "Składka 2027 Ewa i Kuba",
+        UNSETTLED_CELL,
+        UNSETTLED_ACTIONS,
+      ],
     ]);
   });
 
@@ -87,6 +95,7 @@ describe("TransferRegister", () => {
     );
 
     expect(cells(html).map((cellsOfRow) => cellsOfRow[4])).toEqual(["Rozliczony", UNSETTLED_CELL]);
+    expect(cells(html).map((cellsOfRow) => cellsOfRow[5])).toEqual(["", UNSETTLED_ACTIONS]);
   });
 
   it("offers „Rozlicz” on unsettled rows only, each link told apart by its date and amount", () => {
@@ -120,9 +129,9 @@ describe("TransferRegister", () => {
     expect(html).toMatch(/<span class="sr-only"> przelew z 20\.11\.2026/);
   });
 
-  // Characterization (edit-transfer spec, step 1): the row links before correction and
-  // deletion exist. Updated when „Popraw” and „Usuń” land.
-  it("gives a settled row no link and an unsettled row „Rozlicz” only", () => {
+  // Characterization (edit-transfer spec, step 1), updated in step 4 to the MODIFIED
+  // register requirement: „Popraw” on unsettled rows only. „Usuń” lands in step 6.
+  it("gives a settled row no link and an unsettled row „Rozlicz” and „Popraw”", () => {
     const html = render(
       register({
         rows: [
@@ -139,10 +148,62 @@ describe("TransferRegister", () => {
         (link) => (link[1] ?? "").replace(/<[^>]+>/g, "").split(" ")[0],
       ),
     );
-    expect(rowLinks).toEqual([[], ["Rozlicz"]]);
+    expect(rowLinks).toEqual([[], ["Rozlicz", "Popraw"]]);
   });
 
-  it("has no corrected or deleted notice", () => {
+  it("links „Popraw” to the row's edit page, told apart by its date and amount", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000b" }),
+          row({
+            id: "0195f1a0-0000-7000-8000-00000000000c",
+            transferDate: date("2026-11-21"),
+            amountMinor: money(6_000),
+          }),
+        ],
+      }),
+    );
+
+    const editLinks = [...html.matchAll(/<a[^>]*href="([^"]+\/edit)"[^>]*>(.*?)<\/a>/g)].map(
+      (match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")],
+    );
+    expect(editLinks).toEqual([
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000b/edit",
+        `Popraw przelew z 20.11.2026, 240,00${NBSP}zł`,
+      ],
+      [
+        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/edit",
+        `Popraw przelew z 21.11.2026, 60,00${NBSP}zł`,
+      ],
+    ]);
+  });
+
+  it("shows the corrected notice and marks the corrected row „Poprawiony”", () => {
+    const html = render(
+      register({
+        rows: [row({ id: "other" }), row({ id: "corrected-id", title: "Składka 2026" })],
+        correctedId: "corrected-id",
+      }),
+    );
+
+    expect(html).toMatch(/<p role="status"[^>]*>Przelew został poprawiony\.<\/p>/);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(cells(html)[0]?.[0]).toBe("20.11.2026");
+    expect(cells(html)[1]?.slice(0, 5)).toEqual([
+      "Poprawiony 20.11.2026",
+      `240,00${NBSP}zł`,
+      "Ewa Nowak",
+      "Składka 2026",
+      UNSETTLED_CELL,
+    ]);
+    expect(html.match(/data-corrected="true"/g)).toHaveLength(1);
+    expect(html).not.toContain("data-saved");
+    expect(html).not.toContain("data-settled");
+  });
+
+  it("has no deleted notice", () => {
     const html = render(register());
 
     expect(html).not.toContain("Przelew został poprawiony.");

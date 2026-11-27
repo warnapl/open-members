@@ -37,10 +37,9 @@ describe("MemberCard", () => {
   it("is labelled „Karta członkowska”", () => {
     const html = render();
 
+    // The section's name comes from the heading it points at, whatever the styling.
     expect(html).toMatch(/<section aria-labelledby="member-card-title"/);
-    expect(html).toContain(
-      '<h2 id="member-card-title" class="text-lg font-semibold">Karta członkowska</h2>',
-    );
+    expect(html).toMatch(/<h2 id="member-card-title"[^>]*>Karta członkowska<\/h2>/);
   });
 
   it("shows the number with four digits, the name and the paid-through date as DD.MM.YYYY", () => {

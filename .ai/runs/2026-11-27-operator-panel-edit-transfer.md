@@ -3,7 +3,7 @@
 Source doc: .ai/specs/2026-11-26-operator-panel-edit-transfer.md
 Issue: #19 (story), closed by this PR
 Upstream: #17 merged (PR #51, core dues ledger; PR #54, allocations, dues_rates and the settle screen)
-Status: in-progress
+Status: complete
 
 ## Goal
 
@@ -76,4 +76,4 @@ From the spec's Out of scope: correcting a settled Transfer or editing its Alloc
 
 ### Phase 4: Docs, archive and QA
 
-- [ ] 4.1 Route table, BACKWARD_COMPATIBILITY.md, Delta archive, full gate
+- [x] 4.1 Route table, BACKWARD_COMPATIBILITY.md, Delta archive, full gate — e5a815fa

@@ -52,10 +52,10 @@ Engine: om-auto-create-pr (steps: 7, --loop: no)
 
 ### Phase 1: land by the highest role
 
-- [ ] 1.1 Precondition and characterization
-- [ ] 1.2 The rule: panelHome and landingPath
-- [ ] 1.3 /sign-in and the sign-in action use landingPath
-- [ ] 1.4 / redirects through a route handler
+- [x] 1.1 Precondition and characterization — no commit (35 tests green on f9e8eb99; `/backoffice` present)
+- [x] 1.2 The rule: panelHome and landingPath — ee4d1bd6
+- [x] 1.3 /sign-in and the sign-in action use landingPath — fa0bd128
+- [x] 1.4 / redirects through a route handler — 1e5067bf
 - [ ] 1.5 E2E
 - [ ] 1.6 Docs
 - [ ] 1.7 Archive the Delta

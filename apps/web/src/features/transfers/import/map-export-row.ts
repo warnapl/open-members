@@ -42,6 +42,11 @@ const RULE_REASONS: readonly [TransferError, LeftOutReason][] = [
   ["transfer.title_too_long", "title_too_long"],
 ];
 
+/** U+0000–U+001F and U+007F: PostgreSQL rejects NUL, and the register shows one line. */
+export function hasControlCharacter(text: string): boolean {
+  return /[\u0000-\u001f\u007f]/.test(text);
+}
+
 const DOTTED_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/;
 
 /** `YYYY-MM-DD` or `DD.MM.YYYY`; anything else, or a day that does not exist, is null. */
@@ -58,7 +63,7 @@ function readDate(text: string): CalendarDate | null {
  */
 function readText(text: string): string | null {
   const oneLine = text.replace(/[\t\r\n]/g, " ").replace(/ {2,}/g, " ");
-  return /[\u0000-\u001f\u007f]/.test(oneLine) ? null : oneLine;
+  return hasControlCharacter(oneLine) ? null : oneLine;
 }
 
 /** Only the name: the text before the first `|` (D22, Q1). */

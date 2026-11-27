@@ -5,14 +5,13 @@ import {
   type BankExportColumn,
   type BankExportFormat,
 } from "./bank-export-format";
+import { MAX_OPERATIONS } from "./limits";
 
 // Reads a bank's CSV export into its data records (import-csv spec, section 2). Pure: the
 // bytes come in, nothing is stored or logged. The only module that imports `papaparse`.
 
 /** The header is looked for within this many records. */
 export const HEADER_SEARCH_RECORDS = 20;
-/** At most this many operations, so the preview stays on one page. */
-export const MAX_OPERATIONS = 1000;
 
 /** Where each of the five columns is in a record. */
 export type ColumnIndexes = Readonly<Record<BankExportColumn, number>>;

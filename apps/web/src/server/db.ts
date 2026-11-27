@@ -40,6 +40,9 @@ function getClient(): PrismaClient {
   return nodeClient;
 }
 
+/** The client an interactive `db.$transaction(async (tx) => …)` callback receives. */
+export type DbTransaction = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
 // Keep the existing Prisma interface for queries and Better Auth while resolving it per request.
 export const db = new Proxy({} as PrismaClient, {
   get(_target, key: keyof PrismaClient) {

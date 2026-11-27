@@ -1,16 +1,11 @@
 import { z } from "zod";
+import { parsePage, type SearchParams } from "@/features/paging/page-param";
 import type { TransferPageRequest } from "./queries";
 
-export type SearchParams = Record<string, string | string[] | undefined>;
+export type { SearchParams };
 
-// A repeated parameter arrives as an array, which neither schema accepts.
-// Any positive integer; one too large for a number becomes the largest safe one, and the
-// query clamps it to the last page (E15).
-const pageParam = z
-  .string()
-  .regex(/^\d+$/)
-  .transform((text) => Math.min(Number(text), Number.MAX_SAFE_INTEGER))
-  .refine((page) => page >= 1);
+// The `page` rule is shared with the members list (`pageParam`, E15). A repeated parameter
+// arrives as an array, which the id schema does not accept either.
 const idParam = z.uuid().transform((id) => id.toLowerCase());
 // 1 to 1000, the most one import saves; no leading zero.
 const importedParam = z
@@ -31,12 +26,11 @@ const importedParam = z
  * A page after the last one is clamped by the query.
  */
 export function parseTransfersPageParams(params: SearchParams): TransferPageRequest {
-  const page = pageParam.safeParse(params.page);
   const saved = idParam.safeParse(params.saved);
   const settled = idParam.safeParse(params.settled);
   const corrected = idParam.safeParse(params.corrected);
   const imported = importedParam.safeParse(params.imported);
-  const request: TransferPageRequest = { page: page.success ? page.data : 1 };
+  const request: TransferPageRequest = { page: parsePage(params.page) };
   if (params.deleted === "1") request.deleted = true;
   else if (imported.success) request.imported = imported.data;
   else if (saved.success) request.savedId = saved.data;

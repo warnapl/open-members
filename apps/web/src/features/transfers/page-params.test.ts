@@ -65,6 +65,59 @@ describe("parseTransfersPageParams", () => {
     });
   });
 
+  it("reads a corrected UUID, lower-cased, and keeps the page", () => {
+    expect(parseTransfersPageParams({ corrected: ID.toUpperCase(), page: "2" })).toEqual({
+      page: 2,
+      correctedId: ID,
+    });
+  });
+
+  it.each([
+    ["a malformed value", "not-a-uuid"],
+    ["a repeated corrected", [ID, ID]],
+    ["an empty value", ""],
+  ])("ignores a corrected %s (E19)", (_, corrected) => {
+    expect(parseTransfersPageParams({ corrected })).toEqual({ page: 1 });
+  });
+
+  it("honours one mark only: saved, then settled, then corrected", () => {
+    const other = "0195f1a0-1234-7abc-8def-0123456789ac";
+    expect(parseTransfersPageParams({ saved: ID, settled: other, corrected: other })).toEqual({
+      page: 1,
+      savedId: ID,
+    });
+    expect(parseTransfersPageParams({ settled: ID, corrected: other })).toEqual({
+      page: 1,
+      settledId: ID,
+    });
+    expect(parseTransfersPageParams({ saved: "x", corrected: ID })).toEqual({
+      page: 1,
+      correctedId: ID,
+    });
+  });
+
+  it("reads deleted=1 as the deleted notice and keeps the page", () => {
+    expect(parseTransfersPageParams({ deleted: "1", page: "2" })).toEqual({
+      page: 2,
+      deleted: true,
+    });
+  });
+
+  it("drops every mark with deleted=1, so one notice shows", () => {
+    expect(
+      parseTransfersPageParams({ deleted: "1", saved: ID, settled: ID, corrected: ID }),
+    ).toEqual({ page: 1, deleted: true });
+  });
+
+  it.each([
+    ["0", "0"],
+    ["true", "true"],
+    ["an empty value", ""],
+    ["a repeated deleted", ["1", "1"]],
+  ])("ignores deleted=%s", (_, deleted) => {
+    expect(parseTransfersPageParams({ deleted })).toEqual({ page: 1 });
+  });
+
   it("keeps a valid settled id beside a malformed saved value", () => {
     expect(parseTransfersPageParams({ saved: "x", settled: ID })).toEqual({
       page: 1,

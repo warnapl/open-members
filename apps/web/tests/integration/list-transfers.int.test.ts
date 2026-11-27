@@ -53,6 +53,8 @@ describe("listTransfers", () => {
       unsettledTotal: 0,
       savedId: null,
       settledId: null,
+      correctedId: null,
+      deleted: false,
     });
   });
 
@@ -205,6 +207,77 @@ describe("listTransfers", () => {
     });
 
     expect(page).toMatchObject({ savedId: oldest?.id, settledId: null });
+  });
+
+  // Characterization (edit-transfer spec, step 1), updated in steps 3 and 6 to the MODIFIED
+  // register requirement: `corrected` is a mark handled as `saved`, and `deleted` only adds
+  // the notice (Deleted notice).
+  it("shows the deleted notice on the requested page, clamped, with no marked row", async () => {
+    await buildDescending(51);
+
+    expect(await listTransfers(ctxA, { page: 2, deleted: true })).toMatchObject({
+      page: 2,
+      deleted: true,
+      savedId: null,
+      settledId: null,
+      correctedId: null,
+    });
+    expect(await listTransfers(ctxA, { page: 9, deleted: true })).toMatchObject({
+      page: 2,
+      deleted: true,
+    });
+    expect(await listTransfers(ctxA, { page: 2 })).toMatchObject({ deleted: false });
+  });
+
+  it("opens on the page that holds a corrected Transfer, as for a saved one", async () => {
+    await buildDescending(50);
+    const backdated = await buildTransfer(ctxA.organizationId, { transferDate: "2026-01-15" });
+
+    const page = await listTransfers(ctxA, { page: 1, correctedId: backdated.id });
+
+    expect(page).toMatchObject({
+      page: 2,
+      savedId: null,
+      settledId: null,
+      correctedId: backdated.id,
+    });
+    expect(page.rows.map((row) => row.id)).toEqual([backdated.id]);
+  });
+
+  it.each([
+    ["saved", { savedId: "newest", settledId: "oldest", correctedId: "oldest" }, "savedId"],
+    ["settled", { settledId: "newest", correctedId: "oldest" }, "settledId"],
+  ] as const)("lets %s win over the later marks", async (_, ids, winner) => {
+    const [newest, oldest] = await buildDescending(2);
+    const idOf = { newest: newest?.id ?? "", oldest: oldest?.id ?? "" };
+    const request = Object.fromEntries(
+      Object.entries(ids).map(([key, which]) => [key, idOf[which]]),
+    );
+
+    const page = await listTransfers(ctxA, { page: 1, ...request });
+
+    expect(page).toMatchObject({
+      savedId: null,
+      settledId: null,
+      correctedId: null,
+      deleted: false,
+      [winner]: newest?.id,
+    });
+  });
+
+  it.each([
+    ["a Transfer of another Organization", "B"],
+    ["an unknown id", "unknown"],
+  ])("ignores a corrected id of %s and clamps the page", async (_, kind) => {
+    await buildDescending(3);
+    const ofB = await buildTransfer(orgB, { sender: "B-Obca", title: "B-Składka" });
+    const correctedId = kind === "B" ? ofB.id : randomUUID();
+
+    const page = await listTransfers(ctxA, { page: 5, correctedId });
+
+    expect(page).toMatchObject({ page: 1, pageCount: 1, total: 3, correctedId: null });
+    expect(JSON.stringify(page)).not.toMatch(/B-|Obca/);
+    expect(JSON.stringify(page)).not.toContain(ofB.id);
   });
 
   it.each([

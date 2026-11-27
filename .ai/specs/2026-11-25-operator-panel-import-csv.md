@@ -82,7 +82,7 @@ The #17 spec (settle, approved revision 2) and the #19 spec (correct or delete, 
   - _Rechecked at `cb543511` for revision 2:_ all present. Shapes this spec relies on: `newTransfer(input, today)` takes one object; `MAX_MINOR_UNITS` is a `bigint`; `formInput(fields, schema)` has no options and refuses a `File` as `INVALID_FORM_VALUE`; `ActionInput` is `Record<string, string>`; `ActionOperation` has no `expectResult`; `parseTransfersPageParams` reads only `page` and `saved` (#17 and #19 add theirs); `safeErrorLabel` lives in `src/server/safe-error.ts`. The #15 code matches its spec, so there is no prior-spec drift.
 - **#17 and #19 merged before this story's PR merges (Q8).** Both specs are approved; neither's code is merged. #19 starts after #17's PR 2. What they change that this story builds on:
   - **#17 PR 2:** `settled` and `unsettledTotal` derived from Allocations (an imported Transfer has none, so it is unsettled with no change here); „Rozlicz” on unsettled rows; `?settled=<id>`; `insertTransfer` in `save-transfer.ts`, shared by the two hand-entry actions. The import does not call `insertTransfer`: it saves many rows in one transaction from minor units, not one row from typed text.
-  - **#19:** the „Działania” column („Popraw”, „Usuń”); `?corrected=<id>` and `?deleted=1`; the notice rule in its section 5 (one notice; `deleted` drops id marks); `registerPosition`; new hrefs in `routes.ts`; and its MODIFIED text of the register requirement, which this spec's Delta modifies again.
+  - **#19:** the „Działania” column („Edytuj”, „Usuń”); `?corrected=<id>` and `?deleted=1`; the notice rule in its section 5 (one notice; `deleted` drops id marks); `registerPosition`; new hrefs in `routes.ts`; and its MODIFIED text of the register requirement, which this spec's Delta modifies again.
   - Implementation of Phases 1–4 may run ahead of both; Phase 5 (the register) starts on `main` after #19 merges.
 - **One rule for differences.** What #17 and #19 change as their specs describe (above) is expected, not drift. Any other difference, from #15's interfaces or from the #17 and #19 specs, is recorded in the PR, and the work builds on the merged code. This spec is revised and re-approved first only when a difference changes one of its decisions (Q1–Q9) or the observable outcome of a Delta scenario.
 - **Downstream:** #19 deletes duplicates that get through (D28) and non-dues rows (D26). #17 settles imported Transfers.
@@ -322,7 +322,7 @@ export function buildImportPreview(mapped, operationCount, currency, existing: R
   - **No row offered:** the summary, then „Żadnej operacji z tego pliku nie można zaimportować.” with „Wybierz inny plik”.
   - **The import request** is built by the component: `FormData` with `rows`, the JSON of the ticked rows in file order. A refused import shows its message in `FormError` above the buttons, keeps the preview and the ticks, and moves focus to the message.
   - **Without JavaScript** the page's streamed content stays hidden, as for every Operator page (#15 spec, Risks). The import also needs the client to build the request. No native-POST path is promised.
-- **Register (`transfer-register.tsx`), as #19 leaves it (Phase 5).** A link „Importuj z pliku CSV” to `/operator/transfers/import` beside „Dodaj przelew”, also in the empty state. Rows, „Rozlicz”, „Popraw”, „Usuń” and the other notices stay as #17 and #19 define them.
+- **Register (`transfer-register.tsx`), as #19 leaves it (Phase 5).** A link „Importuj z pliku CSV” to `/operator/transfers/import` beside „Dodaj przelew”, also in the empty state. Rows, „Rozlicz”, „Edytuj”, „Usuń” and the other notices stay as #17 and #19 define them.
 - **The `imported` parameter.** `parseTransfersPageParams` gains `imported`: an integer from 1 to 1000; anything else, or a repeated parameter, is ignored. With it, a `role="status"` notice „Zaimportowano 4 przelewy.” (`przelew`, `przelewy`, `przelewów` by `Intl.PluralRules("pl-PL")`) shows above the table, with no marked row. It joins #19's notice rule: like `deleted`, it carries no id, so when it is present any id mark (`saved`, `settled`, `corrected`) is ignored and one notice shows; when both `deleted=1` and `imported` are present, `deleted` wins. Neither redirect produces such a URL; the rule only keeps a hand-edited one to one notice. Page links stay `?page=n` only (#15 spec), so they drop `imported` like every notice parameter. The number is not checked against the database: it only repeats what the redirect said, and a hand-edited URL shows a wrong count to the Operator who typed it and to no one else. It is a count, not an id, so #19's "fold a fourth id mark into one `mark` parameter" does not apply.
 - **Routes** (`routes.ts`): `TRANSFER_IMPORT_PATH` and `transfersImportedHref(count)`, beside #17's and #19's hrefs.
 
@@ -489,7 +489,7 @@ The system SHALL refuse the import page and both import actions to anyone who is
 
 _Built on the #19 spec's text of this requirement, which is the capability file's text when this story's Phase 5 starts (Q8). Scenarios marked "(#19)" are unchanged from it; if #19 lands with different text, Phase 5 starts from the merged text and changes only what this spec adds._
 
-The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Popraw” link on unsettled rows only and a „Usuń” link on every row, SHALL show the number of unsettled Transfers above the list, SHALL offer „Dodaj przelew” and „Importuj z pliku CSV”, and SHALL show „Zaimportowano N …” when opened with `?imported=N` for N from 1 to 1000.
+The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Edytuj” link on unsettled rows only and a „Usuń” link on every row, SHALL show the number of unsettled Transfers above the list, SHALL offer „Dodaj przelew” and „Importuj z pliku CSV”, and SHALL show „Zaimportowano N …” when opened with `?imported=N` for N from 1 to 1000.
 
 ##### Scenario: Second page (#19)
 
@@ -524,12 +524,12 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 ##### Scenario: New Transfers are unsettled (#19)
 
 - WHEN a Transfer has just been added
-- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Popraw” and „Usuń”
+- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Edytuj” and „Usuń”
 
 ##### Scenario: Settled Transfers offer deletion only (#19)
 
 - WHEN a Transfer has a saved Settlement
-- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Popraw”
+- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Edytuj”
 
 ##### Scenario: Rolled-back Settlement (#19)
 
@@ -582,7 +582,7 @@ Frozen by: `apps/web/tests/integration/list-transfers.int.test.ts` and `apps/web
 | E18 | Header names in NFD form, other case or with spaces (`KWOTA `)                                        | Found: names compare after NFC, trimming and lower-casing.                                                                                                                                                                                                                                                                                                                                                                                               |
 | E19 | The browser's back button from the preview                                                            | Leaves the import page; the preview is dropped. Nothing was saved.                                                                                                                                                                                                                                                                                                                                                                                       |
 | E20 | Many ticked rows with long titles and Senders in many-byte characters (a UTF-8 export)                | 1000 rows of 140 four-byte characters (emoji) in both fields can pass the 1 MB body limit; Polish letters cannot, and a Windows-1250 export holds neither. Next.js refuses the request and the Operator sees the generic error; nothing is saved. Accepted, with no client check: importing fewer rows at a time avoids it.                                                                                                                              |
-| E21 | A Transfer imported here is corrected or deleted in F4 (#19), or settled in F2 (#17)                  | It is an ordinary Transfer: „Popraw”, „Usuń” and „Rozlicz” apply as to a typed one. A corrected title or Sender no longer matches its bank row, so a re-import leaves that row unmarked (Risks, Content matching).                                                                                                                                                                                                                                       |
+| E21 | A Transfer imported here is corrected or deleted in F4 (#19), or settled in F2 (#17)                  | It is an ordinary Transfer: „Edytuj”, „Usuń” and „Rozlicz” apply as to a typed one. A corrected title or Sender no longer matches its bank row, so a re-import leaves that row unmarked (Risks, Content matching).                                                                                                                                                                                                                                       |
 
 ## 📝 Verification plan
 

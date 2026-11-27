@@ -1,5 +1,7 @@
 # Member panel: a Member sees their own Transfer history
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” in the navigation. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-member-panel-details.md
 Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
 Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md

@@ -1,5 +1,7 @@
 # Operator panel: an Operator corrects or deletes a Transfer
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
 

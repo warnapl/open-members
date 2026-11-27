@@ -1,5 +1,7 @@
 # Operator panel: an Operator imports a bank CSV export
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 
 Status: **Approved (revision 2), 2026-11-26.** The owner approved revision 2 on 2026-11-26, with the `papaparse` dependency and the ADR-0001 entry (Q7) and the engineering-standards amendment it proposes (Decisions in play). The owner answered Q1–Q8 on 2026-11-26 and set the CSV separator the same day (Q9). Revision 2 brings the spec in line with the #17 and #19 specs approved after revision 1 (see [Changes in revision 2](#-changes-in-revision-2)); it asks no new question. Phases 1–4 may start now; Phase 5 starts after #19 merges, and the PR merges after #19 (Q8).

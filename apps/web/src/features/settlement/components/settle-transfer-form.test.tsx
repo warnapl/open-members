@@ -17,6 +17,7 @@ import {
   settleFormContext,
   settleFormReducer,
   totalsText,
+  unassigned,
   yearOptions,
   type SettleFormData,
   type SettleFormEvent,
@@ -110,11 +111,16 @@ const rowsOf = (state: SettleFormState, memberId: string) =>
     ?.rows.map((row) => [row.year, row.amount]);
 
 describe("the picker (P03, D15, D17)", () => {
-  it("adds the picked Member with one empty row and resets the picker (Q4)", () => {
+  it("adds the picked Member with their oldest unpaid year offered and resets the picker", () => {
     const { state } = run([{ type: "pick", memberId: EWA }, { type: "addMember" }]);
 
-    expect(state.blocks).toEqual([{ memberId: EWA, rows: [{ key: 1, year: "", amount: "" }] }]);
+    expect(state.blocks).toEqual([
+      { key: 1, memberId: EWA, rows: [{ key: 2, year: "2026", amount: "120,00" }] },
+    ]);
     expect(state.picked).toBe("");
+    expect(state.announcement).toBe(
+      `Dodano: Nowak Ewa (${no(1)}). Proponowany rok 2026: 120,00${NBSP}zł.`,
+    );
   });
 
   it("asks to pick a Member when none is chosen", () => {
@@ -152,24 +158,234 @@ describe("rows", () => {
       { type: "addRow", memberId: EWA },
       { type: "pick", memberId: OLA },
       { type: "addMember" },
-      { type: "removeRow", memberId: EWA, key: 1 },
+      { type: "removeRow", memberId: EWA, key: 2 },
       { type: "removeMember", memberId: OLA },
     ]);
 
-    expect(state.blocks).toEqual([{ memberId: EWA, rows: [{ key: 2, year: "", amount: "" }] }]);
+    // Removing a row or a Member never re-offers the other rows (E4).
+    expect(state.blocks).toEqual([
+      { key: 1, memberId: EWA, rows: [{ key: 3, year: "2027", amount: "120,00" }] },
+    ]);
   });
 
   it("keeps an amount that fits its year as typed", () => {
-    const { state } = run(rowFor(EWA, "2026", " 120 ", 1));
+    const { state } = run(rowFor(EWA, "2026", " 120 ", 2));
 
     expect(rowsOf(state, EWA)).toEqual([["2026", " 120 "]]);
     expect(state.announcement).toBe("");
   });
 });
 
+/** One Member paid in full for `paidYears`, from `duesStartDate`. */
+function paidMember(id: string, label: string, duesStartDate: string, paidYears: number[]) {
+  return member(id, label, {
+    duesStartDate: date(duesStartDate),
+    allocatedByYear: paidYears.map((year) => [year, 12_000, 12_000] as const),
+  });
+}
+
+describe("#24: adding a Member offers their oldest unpaid year (R04)", () => {
+  const add = (memberId: string): SettleFormEvent[] => [
+    { type: "pick", memberId },
+    { type: "addMember" },
+  ];
+
+  it("Arrears first: offers 2026 for a January 2027 Transfer to a Member paid through 2025", () => {
+    const defaults = formData();
+    const { state } = run(add(EWA), {
+      ...defaults,
+      transfer: {
+        ...defaults.transfer,
+        transferDate: date("2027-01-15"),
+        amountMinor: money(12_000),
+      },
+      lastYear: unwrap(duesYearFromNumber(2037)),
+      members: [paidMember(EWA, `Nowak Ewa (${no(1)})`, "2025-01-01", [2025])],
+    });
+
+    expect(rowsOf(state, EWA)).toEqual([["2026", "120,00"]]);
+    expect(state.announcement).toBe(
+      `Dodano: Nowak Ewa (${no(1)}). Proponowany rok 2026: 120,00${NBSP}zł.`,
+    );
+  });
+
+  it("The demo scene: two Members who owe 2026 fill the Transfer with no typing", () => {
+    const { context, state } = run([...add(EWA), ...add(OLA)]);
+
+    expect(rowsOf(state, EWA)).toEqual([["2026", "120,00"]]);
+    expect(rowsOf(state, OLA)).toEqual([["2026", "120,00"]]);
+    expect(totalsText(context, state)).toBe(`Przypisano: 240,00${NBSP}zł z 240,00${NBSP}zł.`);
+    expect(JSON.parse(serializeRows(state))).toEqual([
+      { memberId: EWA, duesYear: 2026, amount: "120,00" },
+      { memberId: OLA, duesYear: 2026, amount: "120,00" },
+    ]);
+  });
+
+  it("Partly paid oldest year: offers what 2026 still owes", () => {
+    const { state } = run(add(KUBA));
+
+    expect(rowsOf(state, KUBA)).toEqual([["2026", "60,00"]]);
+  });
+
+  it("caps the offer at the unassigned remainder", () => {
+    const { state } = run([...rowFor(EWA, "2026", "100", 2), ...add(OLA)]);
+
+    expect(rowsOf(state, OLA)).toEqual([["2026", "120,00"]]);
+    const { state: tight } = run([...rowFor(EWA, "2026", "120", 2), ...add(KUBA), ...add(OLA)]);
+    expect(rowsOf(tight, OLA)).toEqual([["2026", "60,00"]]);
+  });
+
+  it("Nothing left to assign: offers the year with an empty amount", () => {
+    const { context, state } = run([...rowFor(EWA, "2026", "240", 2), ...add(OLA)]);
+
+    expect(rowsOf(state, OLA)).toEqual([["2026", ""]]);
+    expect(state.announcement).toBe(`Dodano: Zając Ola (${no(3)}). Proponowany rok 2026.`);
+    expect(totalsText(context, state)).toBe(`Przypisano: 240,00${NBSP}zł z 240,00${NBSP}zł.`);
+  });
+
+  it("offers nothing when every year up to the last one is paid (E1)", () => {
+    const { state } = run(add(EWA), {
+      ...formData(),
+      members: [paidMember(EWA, `Nowak Ewa (${no(1)})`, "2036-01-01", [2036])],
+    });
+
+    expect(rowsOf(state, EWA)).toEqual([["", ""]]);
+    expect(state.announcement).toBe(`Dodano: Nowak Ewa (${no(1)}).`);
+  });
+
+  it("Raising an offered amount moves the excess to the following years (R09)", () => {
+    const { state } = run([
+      ...add(EWA),
+      { type: "setAmount", memberId: EWA, key: 2, amount: "240" },
+      { type: "commitAmount", memberId: EWA, key: 2 },
+    ]);
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2026", "120,00"],
+      ["2027", "120,00"],
+    ]);
+    expect(state.announcement).toBe(
+      `Nadwyżkę przeniesiono na kolejne lata: 2027 – 120,00${NBSP}zł.`,
+    );
+  });
+});
+
+describe("#24: „Dodaj rok” offers the next year that still owes (R05)", () => {
+  const addRow = (memberId: string): SettleFormEvent => ({ type: "addRow", memberId });
+
+  it("Paying ahead: offers 2027, then 2028, to a Member paid through 2026", () => {
+    const { state } = run([{ type: "pick", memberId: EWA }, { type: "addMember" }, addRow(EWA)], {
+      ...formData(),
+      members: [paidMember(EWA, `Nowak Ewa (${no(1)})`, "2025-01-01", [2025, 2026])],
+    });
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2027", "120,00"],
+      ["2028", "120,00"],
+    ]);
+    expect(state.announcement).toBe(`Proponowany rok 2028: 120,00${NBSP}zł.`);
+  });
+
+  it("A year paid in advance: skips 2027 after a 2026 row", () => {
+    const { state } = run([{ type: "pick", memberId: KUBA }, { type: "addMember" }, addRow(KUBA)]);
+
+    expect(rowsOf(state, KUBA)).toEqual([
+      ["2026", "60,00"],
+      ["2028", "120,00"],
+    ]);
+  });
+
+  it("offers the year after the latest row, not a gap before it (E6)", () => {
+    const { state } = run([
+      { type: "pick", memberId: EWA },
+      { type: "addMember" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "" },
+      { type: "setYear", memberId: EWA, key: 2, year: "2028" },
+      addRow(EWA),
+    ]);
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2028", ""],
+      ["2029", "120,00"],
+    ]);
+  });
+
+  it("offers the year with an empty amount when nothing is left to assign", () => {
+    const { state } = run([...rowFor(EWA, "2026", "240", 2), addRow(EWA)]);
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2026", "120,00"],
+      ["2027", "120,00"],
+      ["2028", ""],
+    ]);
+    expect(state.announcement).toBe("Proponowany rok 2028.");
+  });
+
+  it("Nothing owed ahead: adds an empty row and says so", () => {
+    const { state } = run([...rowFor(EWA, "2036", "120", 2), addRow(EWA)]);
+
+    expect(rowsOf(state, EWA)).toEqual([
+      ["2036", "120"],
+      ["", ""],
+    ]);
+    expect(state.announcement).toBe("Żaden kolejny rok nie jest należny.");
+  });
+
+  it("ignores a Member who has no block", () => {
+    const { state } = run([addRow(EWA)]);
+
+    expect(state).toEqual(INITIAL_SETTLE_FORM_STATE);
+  });
+});
+
+describe("#24: the offer needs a ledger in the Transfer's currency (E10, ADR-0004)", () => {
+  it("adds empty rows and announces no offer when the currencies differ", () => {
+    const real = settleFormContext(formData());
+    const context = { ...real, currency: "EUR" as typeof real.currency };
+    const reducer = settleFormReducer(context);
+    const added = [
+      { type: "pick", memberId: EWA },
+      { type: "addMember" },
+    ] satisfies SettleFormEvent[];
+    const state = added.reduce(reducer, INITIAL_SETTLE_FORM_STATE);
+
+    expect(rowsOf(state, EWA)).toEqual([["", ""]]);
+    expect(state.announcement).toBe(`Dodano: Nowak Ewa (${no(1)}).`);
+    const withRow = reducer(state, { type: "addRow", memberId: EWA });
+    expect(rowsOf(withRow, EWA)).toEqual([
+      ["", ""],
+      ["", ""],
+    ]);
+    expect(withRow.announcement).toBe("");
+  });
+
+  it("adds an empty row when the Member's ledger is unavailable", () => {
+    const real = settleFormContext(formData());
+    const reducer = settleFormReducer({ ...real, ledger: () => null });
+    const state = [{ type: "pick", memberId: EWA }, { type: "addMember" }].reduce(
+      reducer,
+      INITIAL_SETTLE_FORM_STATE,
+    );
+
+    expect(rowsOf(state, EWA)).toEqual([["", ""]]);
+  });
+});
+
+describe("unassigned", () => {
+  it("is the Transfer minus every row, an unparsed amount counting as 0, never below 0", () => {
+    const { context, state } = run([
+      ...rowFor(EWA, "2026", "abc", 2),
+      ...rowFor(OLA, "2026", "100", 4),
+    ]);
+
+    expect(unassigned(context, state)).toBe(14_000);
+    expect(unassigned(context, run(rowFor(EWA, "2036", "300", 2)).state)).toBe(0);
+  });
+});
+
 describe("R09: an excess moves on (P10)", () => {
   it("keeps 120 zł for 2026 and moves 120 zł to a new 2027 row, announcing it", () => {
-    const { state } = run(rowFor(EWA, "2026", "240", 1));
+    const { state } = run(rowFor(EWA, "2026", "240", 2));
 
     expect(rowsOf(state, EWA)).toEqual([
       ["2026", "120,00"],
@@ -181,7 +397,7 @@ describe("R09: an excess moves on (P10)", () => {
   });
 
   it("caps at what a half-paid year still owes and skips a year paid in advance", () => {
-    const { state } = run(rowFor(KUBA, "2026", "180", 1));
+    const { state } = run(rowFor(KUBA, "2026", "180", 2));
 
     expect(rowsOf(state, KUBA)).toEqual([
       ["2026", "60,00"],
@@ -194,12 +410,12 @@ describe("R09: an excess moves on (P10)", () => {
 
   it("tops up a following year's row instead of adding a second one", () => {
     const { state } = run([
-      ...rowFor(EWA, "2026", "", 1),
+      ...rowFor(EWA, "2026", "", 2),
       { type: "addRow", memberId: EWA },
-      { type: "setYear", memberId: EWA, key: 2, year: "2027" },
-      { type: "setAmount", memberId: EWA, key: 2, amount: "20" },
-      { type: "setAmount", memberId: EWA, key: 1, amount: "200" },
-      { type: "commitAmount", memberId: EWA, key: 1 },
+      { type: "setYear", memberId: EWA, key: 3, year: "2027" },
+      { type: "setAmount", memberId: EWA, key: 3, amount: "20" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "200" },
+      { type: "commitAmount", memberId: EWA, key: 2 },
     ]);
 
     expect(rowsOf(state, EWA)).toEqual([
@@ -212,9 +428,8 @@ describe("R09: an excess moves on (P10)", () => {
     const { state } = run([
       { type: "pick", memberId: EWA },
       { type: "addMember" },
-      { type: "setAmount", memberId: EWA, key: 1, amount: "130" },
-      { type: "commitAmount", memberId: EWA, key: 1 },
-      { type: "setYear", memberId: EWA, key: 1, year: "2036" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "130" },
+      { type: "setYear", memberId: EWA, key: 2, year: "2036" },
     ]);
 
     // Nothing after the last year: the excess stays and the server will refuse it.
@@ -224,12 +439,12 @@ describe("R09: an excess moves on (P10)", () => {
 
   it("keeps the typed amounts when a spread would overwrite an invalid amount", () => {
     const { state } = run([
-      ...rowFor(EWA, "2026", "", 1),
+      ...rowFor(EWA, "2026", "", 2),
       { type: "addRow", memberId: EWA },
-      { type: "setYear", memberId: EWA, key: 2, year: "2027" },
-      { type: "setAmount", memberId: EWA, key: 2, amount: "20,001" },
-      { type: "setAmount", memberId: EWA, key: 1, amount: "200" },
-      { type: "commitAmount", memberId: EWA, key: 1 },
+      { type: "setYear", memberId: EWA, key: 3, year: "2027" },
+      { type: "setAmount", memberId: EWA, key: 3, amount: "20,001" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "200" },
+      { type: "commitAmount", memberId: EWA, key: 2 },
     ]);
 
     expect(rowsOf(state, EWA)).toEqual([
@@ -240,7 +455,7 @@ describe("R09: an excess moves on (P10)", () => {
   });
 
   it("leaves an amount that does not parse alone", () => {
-    const { state } = run(rowFor(EWA, "2026", "12,345", 1));
+    const { state } = run(rowFor(EWA, "2026", "12,345", 2));
 
     expect(rowsOf(state, EWA)).toEqual([["2026", "12,345"]]);
   });
@@ -257,15 +472,15 @@ describe("the reducer is pure (React StrictMode runs it twice)", () => {
 
   it("tops up a following year without changing the state it was given", () => {
     const { context, state } = run([
-      ...rowFor(EWA, "2026", "", 1),
+      ...rowFor(EWA, "2026", "", 2),
       { type: "addRow", memberId: EWA },
-      { type: "setYear", memberId: EWA, key: 2, year: "2027" },
-      { type: "setAmount", memberId: EWA, key: 2, amount: "20" },
-      { type: "setAmount", memberId: EWA, key: 1, amount: "200" },
+      { type: "setYear", memberId: EWA, key: 3, year: "2027" },
+      { type: "setAmount", memberId: EWA, key: 3, amount: "20" },
+      { type: "setAmount", memberId: EWA, key: 2, amount: "200" },
     ]);
     const reducer = settleFormReducer(context);
     const frozen = deepFreeze(state);
-    const event: SettleFormEvent = { type: "commitAmount", memberId: EWA, key: 1 };
+    const event: SettleFormEvent = { type: "commitAmount", memberId: EWA, key: 2 };
 
     const first = reducer(frozen, event);
     const second = reducer(frozen, event);
@@ -283,25 +498,25 @@ describe("the reducer is pure (React StrictMode runs it twice)", () => {
 });
 
 describe("which events make a server message stale (prototype fix 2)", () => {
-  const { context, state } = run(rowFor(EWA, "2026", "60", 1));
+  const { context, state } = run(rowFor(EWA, "2026", "60", 2));
   const reducer = settleFormReducer(context);
   const edited = (event: SettleFormEvent) => editedRowKeys(state, reducer(state, event));
 
   it("ignores leaving a field without a change, and the picker", () => {
-    expect(edited({ type: "commitAmount", memberId: EWA, key: 1 })).toEqual([]);
+    expect(edited({ type: "commitAmount", memberId: EWA, key: 2 })).toEqual([]);
     expect(edited({ type: "pick", memberId: OLA })).toEqual([]);
   });
 
   it("names the rows an edit, a spread, an added or a removed row touches", () => {
-    expect(edited({ type: "setAmount", memberId: EWA, key: 1, amount: "70" })).toEqual([1]);
-    expect(edited({ type: "setYear", memberId: EWA, key: 1, year: "2027" })).toEqual([1]);
-    expect(edited({ type: "addRow", memberId: EWA })).toEqual([2]);
-    expect(edited({ type: "removeMember", memberId: EWA })).toEqual([1]);
+    expect(edited({ type: "setAmount", memberId: EWA, key: 2, amount: "70" })).toEqual([2]);
+    expect(edited({ type: "setYear", memberId: EWA, key: 2, year: "2027" })).toEqual([2]);
+    expect(edited({ type: "addRow", memberId: EWA })).toEqual([3]);
+    expect(edited({ type: "removeMember", memberId: EWA })).toEqual([2]);
     const spread = reducer(
-      reducer(state, { type: "setAmount", memberId: EWA, key: 1, amount: "240" }),
-      { type: "commitAmount", memberId: EWA, key: 1 },
+      reducer(state, { type: "setAmount", memberId: EWA, key: 2, amount: "240" }),
+      { type: "commitAmount", memberId: EWA, key: 2 },
     );
-    expect(editedRowKeys(state, spread).sort()).toEqual([1, 2]);
+    expect(editedRowKeys(state, spread).sort()).toEqual([2, 3]);
   });
 
   it("drops the row errors of edited rows only", () => {
@@ -351,8 +566,8 @@ describe("what the form shows", () => {
 
   it("notes whether a row's year ends up paid (P06)", () => {
     const { context, state } = run([
-      ...rowFor(EWA, "2026", "60", 1),
-      ...rowFor(OLA, "2026", "120", 2),
+      ...rowFor(EWA, "2026", "60", 2),
+      ...rowFor(OLA, "2026", "120", 4),
     ]);
     const [ewa, ola] = state.blocks;
 
@@ -363,15 +578,15 @@ describe("what the form shows", () => {
   });
 
   it("shows the running total and what is left (P05)", () => {
-    const { context, state } = run(rowFor(EWA, "2026", "120", 1));
+    const { context, state } = run(rowFor(EWA, "2026", "120", 2));
 
     expect(totalsText(context, state)).toBe(
       `Przypisano: 120,00${NBSP}zł z 240,00${NBSP}zł. Pozostało do przypisania: 120,00${NBSP}zł.`,
     );
-    expect(totalsText(context, run(rowFor(EWA, "2026", "240", 1)).state)).toBe(
+    expect(totalsText(context, run(rowFor(EWA, "2026", "240", 2)).state)).toBe(
       `Przypisano: 240,00${NBSP}zł z 240,00${NBSP}zł.`,
     );
-    expect(totalsText(context, run(rowFor(EWA, "2036", "300", 1)).state)).toBe(
+    expect(totalsText(context, run(rowFor(EWA, "2036", "300", 2)).state)).toBe(
       `Przypisano: 300,00${NBSP}zł z 240,00${NBSP}zł. Przypisania przekraczają kwotę przelewu o 60,00${NBSP}zł.`,
     );
   });
@@ -379,7 +594,7 @@ describe("what the form shows", () => {
   it("shows the exact total and remainder beyond Money's range", () => {
     const defaults = formData();
     const { context, state } = run(
-      [...rowFor(EWA, "2036", "90071992547409,91", 1), ...rowFor(OLA, "2036", "0,02", 2)],
+      [...rowFor(EWA, "2036", "90071992547409,91", 2), ...rowFor(OLA, "2036", "0,02", 4)],
       {
         ...defaults,
         transfer: { ...defaults.transfer, amountMinor: money(Number.MAX_SAFE_INTEGER) },
@@ -392,11 +607,15 @@ describe("what the form shows", () => {
   });
 
   it("sends the rows as JSON in block order, with a missing year as null", () => {
-    const { state } = run([...rowFor(EWA, "2026", "120", 1), { type: "addRow", memberId: EWA }]);
+    const { state } = run([
+      ...rowFor(EWA, "2026", "120", 2),
+      { type: "addRow", memberId: EWA },
+      { type: "setYear", memberId: EWA, key: 3, year: "" },
+    ]);
 
     expect(JSON.parse(serializeRows(state))).toEqual([
       { memberId: EWA, duesYear: 2026, amount: "120" },
-      { memberId: EWA, duesYear: null, amount: "" },
+      { memberId: EWA, duesYear: null, amount: "120,00" },
     ]);
   });
 });
@@ -503,7 +722,7 @@ describe("SettleTransferForm markup", () => {
   });
 
   it("shows a Member's block with start, paid-through date, years and note (P13)", () => {
-    const { state } = run(rowFor(KUBA, "2026", "30", 1));
+    const { state } = run(rowFor(KUBA, "2026", "30", 2));
     const html = render({ state });
 
     expect(html).toContain("<legend");
@@ -514,23 +733,23 @@ describe("SettleTransferForm markup", () => {
     expect(html).toContain(
       `<option value="2026" selected="">2026 (należne 60,00${NBSP}zł)</option>`,
     );
-    expect(html).toMatch(/<label[^>]*for="row-1-amount"[^>]*>Kwota \(zł\)<\/label>/);
+    expect(html).toMatch(/<label[^>]*for="row-2-amount"[^>]*>Kwota \(zł\)<\/label>/);
     expect(html).toContain(`Rok 2026 pozostanie nieopłacony: brakuje 30,00${NBSP}zł.`);
     expect(html).toContain("Dodaj rok");
     expect(html).toContain("Usuń członka");
   });
 
   it("has no Member selector in a block (characterizes #17, before #24 Q3)", () => {
-    const html = render({ state: run(rowFor(EWA, "2026", "60", 1)).state });
+    const html = render({ state: run(rowFor(EWA, "2026", "60", 2)).state });
 
     expect(html).not.toContain("Zmień członka");
     expect([...html.matchAll(/<select/g)]).toHaveLength(2);
   });
 
   it("lets a second row choose a year another row holds (characterizes #17, before #24 Q5)", () => {
-    const { state } = run([...rowFor(EWA, "2026", "60", 1), { type: "addRow", memberId: EWA }]);
+    const { state } = run([...rowFor(EWA, "2026", "60", 2), { type: "addRow", memberId: EWA }]);
     const html = render({ state });
-    const second = /<select[^>]*id="row-2-year"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? "";
+    const second = /<select[^>]*id="row-3-year"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? "";
 
     expect(second).toContain(`<option value="2026">2026 (należne 120,00${NBSP}zł)</option>`);
   });
@@ -545,24 +764,24 @@ describe("SettleTransferForm markup", () => {
   });
 
   it("shows row errors under their controls with aria-invalid and aria-describedby", () => {
-    const { state } = run(rowFor(EWA, "2026", "60", 1));
+    const { state } = run(rowFor(EWA, "2026", "60", 2));
     const html = render({
       state,
       rowErrors: {
-        1: { amount: ["Kwota przekracza."], member: ["Nie znaleziono członka. Odśwież stronę."] },
+        2: { amount: ["Kwota przekracza."], member: ["Nie znaleziono członka. Odśwież stronę."] },
       },
       serverState: { ok: false, formErrors: [], fieldErrors: {} },
     });
 
     expect(html).toMatch(
-      /<input[^>]*id="row-1-amount"[^>]*aria-invalid="true"[^>]*aria-describedby="[^"]*row-1-amount-error"/,
+      /<input[^>]*id="row-2-amount"[^>]*aria-invalid="true"[^>]*aria-describedby="[^"]*row-2-amount-error"/,
     );
-    expect(html).toMatch(/id="row-1-amount-error"[^>]*>Kwota przekracza\.<\/div>/);
+    expect(html).toMatch(/id="row-2-amount-error"[^>]*>Kwota przekracza\.<\/div>/);
     expect(html).toMatch(
-      /<select[^>]*id="row-1-year"[^>]*aria-invalid="true"[^>]*aria-describedby="row-1-member-error"/,
+      /<select[^>]*id="row-2-year"[^>]*aria-invalid="true"[^>]*aria-describedby="row-2-member-error"/,
     );
     // The rows are kept (P08).
-    expect(html).toMatch(/<input[^>]*id="row-1-amount"[^>]*value="60"/);
+    expect(html).toMatch(/<input[^>]*id="row-2-amount"[^>]*value="60"/);
   });
 
   it("shows an already-settled refusal with a link back to the register", () => {

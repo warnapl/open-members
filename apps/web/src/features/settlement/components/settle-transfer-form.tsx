@@ -197,7 +197,7 @@ export function SettleTransferFormView({
 
       {state.blocks.map((block) => (
         <MemberBlockView
-          key={block.memberId}
+          key={block.key}
           context={context}
           block={block}
           rowErrors={rowErrors}

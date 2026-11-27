@@ -4,6 +4,7 @@ import {
   memberId,
   minorUnitDigits,
   moneyFromMinorUnits,
+  offerAllocation,
   organizationId,
   rateSchedule,
   spreadExcess,
@@ -43,6 +44,8 @@ export interface FormRow {
 }
 
 export interface MemberBlock {
+  /** Taken from `nextKey` like row keys, so a block keeps its identity when its Member changes. */
+  key: number;
   memberId: string;
   rows: FormRow[];
 }
@@ -52,7 +55,7 @@ export interface SettleFormState {
   /** The picker's value: a Member id, or "" for none. */
   picked: string;
   pickerError: string | null;
-  /** The last R09 move, announced in the status region. */
+  /** The last offer or R09 move, announced in the status region. */
   announcement: string;
   nextKey: number;
 }
@@ -262,6 +265,73 @@ function spreadRow(
   };
 }
 
+/** The Transfer's amount not yet assigned by any row, at least 0; an unparsed amount counts as 0. */
+export function unassigned(context: SettleFormContext, state: SettleFormState): Money {
+  const remainder = BigInt(context.data.transfer.amountMinor) - allocatedTotal(context, state);
+  return (remainder > 0n ? Number(remainder) : 0) as Money;
+}
+
+function allocatedTotal(context: SettleFormContext, state: SettleFormState): bigint {
+  return state.blocks
+    .flatMap((block) => block.rows)
+    .reduce((sum, row) => sum + BigInt(parseRowAmount(row.amount, context.digits) ?? 0), 0n);
+}
+
+export const NOTHING_AHEAD_MESSAGE = "Żaden kolejny rok nie jest należny.";
+
+/**
+ * What the form offers for a new row: a year with its amount, `"none"` when no year up to the
+ * last allocatable one owes anything, or `"unavailable"` when there is no ledger or the
+ * Transfer is not in the Rate schedule's currency (E10, ADR-0004).
+ */
+export type Offer = SpreadRow | "none" | "unavailable";
+
+/**
+ * The row the form offers for a Member whose block holds `rows` (#24, R04, R05): the oldest
+ * year after the latest of them that still owes something, capped at the unassigned remainder,
+ * with an empty amount when that is 0 and an empty row when nothing is offered.
+ */
+export function offeredRow(
+  context: SettleFormContext,
+  state: SettleFormState,
+  id: string,
+  rows: readonly FormRow[],
+  key: number,
+): { row: FormRow; offer: Offer } {
+  const empty = { key, year: "", amount: "" };
+  const ledger = context.ledger(id);
+  if (!ledger || context.currency !== context.schedule.currency) {
+    return { row: empty, offer: "unavailable" };
+  }
+  const years = rows.flatMap((row) => {
+    const year = rowYear(row);
+    return year === null ? [] : [year];
+  });
+  const after = years.length === 0 ? null : (Math.max(...years) as DuesYear);
+  const offer = offerAllocation(ledger, after, unassigned(context, state), context.data.lastYear);
+  if (offer === null) return { row: empty, offer: "none" };
+  return {
+    row: {
+      key,
+      year: String(offer.year),
+      amount: offer.amount === 0 ? "" : amountText(offer.amount, context.digits),
+    },
+    offer,
+  };
+}
+
+/** „Proponowany rok 2026: 120,00 zł.”, „Proponowany rok 2026.” for an empty amount, or "". */
+function offerText(context: SettleFormContext, offer: Offer): string {
+  if (typeof offer === "string") return "";
+  return offer.amount === 0
+    ? `Proponowany rok ${offer.year}.`
+    : `Proponowany rok ${offer.year}: ${formatMoney(offer.amount, context.currency)}.`;
+}
+
+function joinSentences(...sentences: string[]): string {
+  return sentences.filter((sentence) => sentence !== "").join(" ");
+}
+
 /** The form's reducer. Every event is an edit, which the component also uses to clear stale errors. */
 export function settleFormReducer(context: SettleFormContext) {
   return (state: SettleFormState, event: SettleFormEvent): SettleFormState => {
@@ -275,16 +345,18 @@ export function settleFormReducer(context: SettleFormContext) {
         if (state.blocks.some((block) => block.memberId === state.picked)) {
           return { ...state, picked: "", pickerError: null };
         }
-        // Q4: one empty row; offering a year and an amount is #24.
+        const label = context.member(state.picked)?.label ?? "";
+        const offered = offeredRow(context, state, state.picked, [], state.nextKey + 1);
         return {
           ...state,
           blocks: [
             ...state.blocks,
-            { memberId: state.picked, rows: [{ key: state.nextKey, year: "", amount: "" }] },
+            { key: state.nextKey, memberId: state.picked, rows: [offered.row] },
           ],
           picked: "",
           pickerError: null,
-          nextKey: state.nextKey + 1,
+          announcement: joinSentences(`Dodano: ${label}.`, offerText(context, offered.offer)),
+          nextKey: state.nextKey + 2,
         };
       }
       case "removeMember":
@@ -293,14 +365,20 @@ export function settleFormReducer(context: SettleFormContext) {
           blocks: state.blocks.filter((block) => block.memberId !== event.memberId),
           announcement: "",
         };
-      case "addRow":
+      case "addRow": {
+        const block = state.blocks.find((candidate) => candidate.memberId === event.memberId);
+        if (!block) return state;
+        const offered = offeredRow(context, state, block.memberId, block.rows, state.nextKey);
         return {
-          ...updateBlock(state, event.memberId, (block) => ({
-            ...block,
-            rows: [...block.rows, { key: state.nextKey, year: "", amount: "" }],
+          ...updateBlock(state, block.memberId, (current) => ({
+            ...current,
+            rows: [...current.rows, offered.row],
           })),
+          announcement:
+            offered.offer === "none" ? NOTHING_AHEAD_MESSAGE : offerText(context, offered.offer),
           nextKey: state.nextKey + 1,
         };
+      }
       case "removeRow":
         return updateBlock(state, event.memberId, (block) => ({
           ...block,
@@ -430,9 +508,7 @@ export function rowNote(
 
 /** P05: the running total above the buttons. */
 export function totalsText(context: SettleFormContext, state: SettleFormState): string {
-  const allocated = state.blocks
-    .flatMap((block) => block.rows)
-    .reduce((sum, row) => sum + BigInt(parseRowAmount(row.amount, context.digits) ?? 0), 0n);
+  const allocated = allocatedTotal(context, state);
   const total = context.data.transfer.amountMinor;
   const money = (amount: Money | bigint) => formatMoney(amount, context.currency);
   const head = `Przypisano: ${money(allocated)} z ${money(total)}.`;

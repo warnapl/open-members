@@ -31,7 +31,11 @@ beforeAll(async () => {
   // and returned the first row would fail.
   kuba = await buildMember(orgA, { firstName: "Kuba", lastName: "Testowy" });
   ewa = await buildMember(orgA, { firstName: "Ewa", lastName: "Próbna" });
-  operator = await buildMember(orgA, { role: "operator", firstName: "Olga", lastName: "Zarząd" });
+  operator = await buildMember(orgA, {
+    role: "operator",
+    firstName: "Olga",
+    lastName: "Wiśniewska",
+  });
   outsider = await buildMember(orgB, { firstName: "Obcy", lastName: "Spoza" });
 });
 

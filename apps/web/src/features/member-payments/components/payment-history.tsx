@@ -5,7 +5,7 @@ import type { OwnPayment } from "../queries";
 const cell = "px-2 py-2 align-top sm:px-3";
 
 /**
- * „Historia wpłat” (transfer history spec, Component): the Transfers the board settled for the
+ * „Historia wpłat” (transfer history spec, Component): the Transfers an Operator settled for the
  * Member, with only the Member's own part of each. Presentational: the page loads the data,
  * which holds no Sender or title (Q2). No year status or amount still due (Q3), so nothing
  * here takes a status colour. Every amount is formatted in its own row's currency (ADR-0004).
@@ -15,11 +15,11 @@ export function PaymentHistory({ payments }: { payments: OwnPayment[] }) {
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <p className="text-muted-foreground">
-        Tu widzisz przelewy rozliczone przez zarząd na Twoje składki. Jeśli przelew opłacał też
-        składki innych osób, widzisz tylko swoją część.
+        Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych
+        osób, widzisz tylko swoją część.
       </p>
       {payments.length === 0 ? (
-        <p>Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj, gdy zarząd go rozliczy.</p>
+        <p>Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.</p>
       ) : (
         <div className="w-full overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-sm">

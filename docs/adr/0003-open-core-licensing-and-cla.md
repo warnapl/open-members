@@ -20,7 +20,7 @@ Under AGPL-3.0, a program that runs in the same process as AGPL code and is offe
    - The CLA must grant the project owner a perpetual, irrevocable licence to use, modify, sublicense and relicense contributions, including under proprietary terms, and the right to transfer this to successors.
    - It must be based on an established template, such as the Harmony Agreements with the "any licence" outbound option or an Apache ICLA-derived text, and reviewed by a lawyer. We do not write legal text ourselves.
    - Signing is automated on pull requests, for example with CLA Assistant. The tool is chosen when the CLA text is final.
-4. **Open-core promise, published in the README:** the membership and dues workflow is free forever. Paid options add convenience, integrations and scale. They never restore features removed from the free app. Basic board views, such as who has paid, stay open. Only advanced reports and exports are paid.
+4. **Open-core promise, published in the README:** the membership and dues workflow is free forever. Paid options add convenience, integrations and scale. They never restore features removed from the free app. Basic Operator views, such as who has paid, stay open. Only advanced reports and exports are paid.
 5. **The name "Open Members" is protected by a trademark policy** before managed hosting launches. Anyone may host the code, but only we may sell hosting under the name.
 
 ## Consequences

@@ -68,7 +68,7 @@ function rows(html: string): (string | string[])[][] {
 describe("PaymentHistory", () => {
   it("explains above the list that a shared Transfer shows only the Member's part", () => {
     expect(render()).toContain(
-      "Tu widzisz przelewy rozliczone przez zarząd na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.",
+      "Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.",
     );
   });
 
@@ -113,7 +113,7 @@ describe("PaymentHistory", () => {
     const html = render([]);
 
     expect(html).toContain(
-      "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj, gdy zarząd go rozliczy.",
+      "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.",
     );
     expect(html).not.toContain("<table");
   });

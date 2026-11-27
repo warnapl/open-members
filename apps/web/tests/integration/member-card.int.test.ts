@@ -89,13 +89,17 @@ describe("getOwnCard returns the card", () => {
   });
 
   it("returns an Operator's own card on the same query", async () => {
-    const ola = await buildMember(orgA, { role: "operator", firstName: "Ola", lastName: "Zarząd" });
+    const ola = await buildMember(orgA, {
+      role: "operator",
+      firstName: "Ola",
+      lastName: "Wiśniewska",
+    });
     await allocate(ola.profile, 2026, 12_000);
 
     await expect(getOwnCard(await signedInContext(ola))).resolves.toEqual({
       membershipNumber: ola.profile.membershipNumber,
       firstName: "Ola",
-      lastName: "Zarząd",
+      lastName: "Wiśniewska",
       paidThrough: "2026-12-31",
     });
   });

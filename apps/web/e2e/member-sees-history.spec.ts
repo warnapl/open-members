@@ -9,8 +9,7 @@ import { DEMO, expect, test } from "./support/fixtures";
 
 const SENDER = "ANNA PRZYKŁADOWA";
 const TITLE = "Składka Kuba i Ola";
-const EMPTY =
-  "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj, gdy zarząd go rozliczy.";
+const EMPTY = "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.";
 
 function history(page: Page) {
   return page.getByRole("table", { name: "Rozliczone wpłaty" });

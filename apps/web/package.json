@@ -2,7 +2,7 @@
   "name": "@open-members/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Open Members web app: member panel and board panel.",
+  "description": "Open Members web app: Member panel and Operator panel.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

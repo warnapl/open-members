@@ -86,14 +86,14 @@ Source: .ai/specs/2026-11-23-access-sign-in.md
 
 ## Requirement: Account without membership
 
-The system SHALL show no panel data to an account that has no member profile in the configured Organization.
+The system SHALL show no panel data to an account that has no member profile in the configured Organization, and SHALL tell it to contact its organization without naming a board.
 
 ### Scenario: Account without a profile
 
 - WHEN such an account signs in or opens `/me`
-- THEN it lands on `/no-membership`, which offers only sign-out
+- THEN it lands on `/no-membership`, which shows „Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.” and offers only sign-out
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
 
 ## Requirement: Sign-out
 

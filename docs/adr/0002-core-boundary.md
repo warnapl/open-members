@@ -28,7 +28,7 @@ The pattern is **functional core, imperative shell**: the core decides, and the 
   - every member belongs to the transfer's organisation;
   - amounts and years are valid.
 - `DuesLedger`: due, paid and status per member and year, and the "paid until" date. It applies the brief's rules 3–5.
-- `AllocationSuggester`: proposes how one member's share is spread across years, oldest unpaid year first. The board can edit the proposal.
+- `AllocationSuggester`: proposes how one member's share is spread across years, oldest unpaid year first. An Operator can edit the proposal.
 - `RateCorrectionPolicy`: the only planned extension point, because the brief leaves the rate-after-correction rule open.
 - The duplicate-transfer rule, and domain events such as `TransferSettled`, which settlement returns.
 

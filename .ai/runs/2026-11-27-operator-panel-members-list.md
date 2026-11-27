@@ -70,7 +70,7 @@ From the spec's Out of scope:
 
 ### Phase 2: Data
 
-- [ ] 2.1 Add the shared loadMemberDues and move getOwnCard onto it
+- [x] 2.1 Add the shared loadMemberDues and move getOwnCard onto it — d0ccff7c
 - [ ] 2.2 Add listMembers, its page params, routes and formatters
 
 ### Phase 3: Screen

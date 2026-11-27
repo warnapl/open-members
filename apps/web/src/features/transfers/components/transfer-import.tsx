@@ -11,9 +11,9 @@ import { formatCalendarDate } from "@/features/dates/format";
 import { formatMoney } from "@/features/money/format";
 import type { ActionResult } from "@/server/action-wrappers";
 import { importTransfersAction, previewTransferImportAction } from "../import/actions";
+import { fileChoiceError } from "../import/file-choice";
 import { leftOutSummary } from "../import/left-out-summary";
-import { MAX_FILE_BYTES } from "../import/limits";
-import { FILE_TOO_LARGE_MESSAGE, transferImportErrorMessage } from "../import/messages";
+import { transferImportErrorMessage } from "../import/messages";
 import type { ImportPreview, ImportPreviewRow } from "../import/preview";
 import {
   emptySelectionMessage,
@@ -54,11 +54,11 @@ export function TransferImport() {
 
   function onFileSubmit(event: FormEvent<HTMLFormElement>) {
     const file = new FormData(event.currentTarget).get("file");
-    // The server checks the size again; checking here shows the message rather than
-    // Next.js's refusal of a body over its limit (E8).
-    if (file instanceof File && file.size > MAX_FILE_BYTES) {
+    // No file, or one over the limit: the message, and no request.
+    const error = fileChoiceError(file);
+    if (error) {
       event.preventDefault();
-      setClientError(FILE_TOO_LARGE_MESSAGE);
+      setClientError(error);
       return;
     }
     setClientError(null);

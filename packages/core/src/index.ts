@@ -53,6 +53,7 @@ export {
   type SpreadRow,
   type YearDues,
 } from "./dues-ledger.ts";
+export { summarizeDues, type DuesSummary, type PaidYearRange } from "./dues-summary.ts";
 export {
   settleTransfer,
   type ProposedAllocation,

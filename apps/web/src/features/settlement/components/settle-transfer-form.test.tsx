@@ -520,6 +520,21 @@ describe("SettleTransferForm markup", () => {
     expect(html).toContain("Usuń członka");
   });
 
+  it("has no Member selector in a block (characterizes #17, before #24 Q3)", () => {
+    const html = render({ state: run(rowFor(EWA, "2026", "60", 1)).state });
+
+    expect(html).not.toContain("Zmień członka");
+    expect([...html.matchAll(/<select/g)]).toHaveLength(2);
+  });
+
+  it("lets a second row choose a year another row holds (characterizes #17, before #24 Q5)", () => {
+    const { state } = run([...rowFor(EWA, "2026", "60", 1), { type: "addRow", memberId: EWA }]);
+    const html = render({ state });
+    const second = /<select[^>]*id="row-2-year"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? "";
+
+    expect(second).toContain(`<option value="2026">2026 (należne 120,00${NBSP}zł)</option>`);
+  });
+
   it("shows „brak” for a Member whose start year is unpaid", () => {
     const html = render({
       state: run([{ type: "pick", memberId: EWA }, { type: "addMember" }]).state,

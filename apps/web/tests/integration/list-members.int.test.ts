@@ -240,7 +240,7 @@ describe("listMembers shows the years from the ledger (R06, D33, Q2)", () => {
     }).catch((error: unknown) => error);
     // A saved Settlement redirects to the register.
     expect(String((settled as { digest?: unknown }).digest)).toContain(
-      `/operator/transfers?settled=${transfer.id}`,
+      `/backoffice/transfers?settled=${transfer.id}`,
     );
 
     expect((await listMembers(ctxA, { page: 1 })).rows[0]).toMatchObject({

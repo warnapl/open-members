@@ -90,6 +90,6 @@ describe("SettledTransferView (Q8, P14)", () => {
   it("offers no form, only the way back to the register", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<input");
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
   });
 });

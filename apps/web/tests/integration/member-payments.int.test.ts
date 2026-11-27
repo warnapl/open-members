@@ -68,7 +68,7 @@ async function settle(
     settleTransferAction({ transferId, version: "1", allocations: JSON.stringify(allocations) }),
   );
   // A saved Settlement redirects to the register.
-  expect(redirect).toContain(`/operator/transfers?settled=${transferId}`);
+  expect(redirect).toContain(`/backoffice/transfers?settled=${transferId}`);
 }
 
 describe("a shared Transfer (#18 AC1, demo scene)", () => {
@@ -206,7 +206,7 @@ describe("only settled Transfers are in the history", () => {
     const redirect = await redirectOf(
       deleteTransferAction({ transferId: deleted.id, version: "1" }),
     );
-    expect(redirect).toContain("/operator/transfers?");
+    expect(redirect).toContain("/backoffice/transfers?");
     expect(await db.allocation.count({ where: { transferId: deleted.id } })).toBe(0);
 
     await expect(getOwnPayments(ewaCtx)).resolves.toEqual([

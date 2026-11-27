@@ -13,7 +13,7 @@ import { requireOperator } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Edytuj przelew · Open Members" };
 
-type Props = PageProps<"/operator/transfers/[transferId]/edit">;
+type Props = PageProps<"/backoffice/transfers/[transferId]/edit">;
 
 // „Edytuj przelew” (edit-transfer spec, section 5). The guard, the route parameter, the clock
 // and the database are read inside the boundary (Cache Components). Another Organization's

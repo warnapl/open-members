@@ -149,7 +149,7 @@ describe("the paid-through date follows the dues ledger (R06)", () => {
     }).catch((error: unknown) => error);
     // A saved Settlement redirects to the register.
     expect(String((settled as { digest?: unknown }).digest)).toContain(
-      `/operator/transfers?settled=${transfer.id}`,
+      `/backoffice/transfers?settled=${transfer.id}`,
     );
 
     await expect(getOwnCard(ewaCtx)).resolves.toMatchObject({ paidThrough: "2027-12-31" });

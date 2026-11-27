@@ -55,7 +55,7 @@ describe("CorrectTransferForm", () => {
       transfer={TRANSFER}
       maxDate="2026-11-24"
       currencySymbol="zł"
-      links={<a href="/operator/transfers">Wróć do rejestru</a>}
+      links={<a href="/backoffice/transfers">Wróć do rejestru</a>}
     />,
   );
 
@@ -171,13 +171,13 @@ describe("CorrectionErrorLinks", () => {
 
   it("links back to the register for a missing Transfer", () => {
     expect(links("transfer.not_found")).toMatch(
-      /<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/,
+      /<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/,
     );
   });
 
   it("links to the deletion page for a Transfer settled meanwhile", () => {
     expect(links("transfer.settled")).toMatch(
-      new RegExp(`<a[^>]*href="/operator/transfers/${ID}/delete"[^>]*>Usuń przelew</a>`),
+      new RegExp(`<a[^>]*href="/backoffice/transfers/${ID}/delete"[^>]*>Usuń przelew</a>`),
     );
   });
 

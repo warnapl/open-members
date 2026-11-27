@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Przelewy · Open Members" };
 // „Przelewy”: the Organization's Transfer register, 50 per page, newest first. Every
 // request-time read (the guard, the search params, the database) happens inside the
 // boundary, because Cache Components is on. Nothing renders before the guard.
-export default function TransfersPage({ searchParams }: PageProps<"/operator/transfers">) {
+export default function TransfersPage({ searchParams }: PageProps<"/backoffice/transfers">) {
   return (
     <Suspense fallback={null}>
       <Register searchParams={searchParams} />
@@ -18,7 +18,9 @@ export default function TransfersPage({ searchParams }: PageProps<"/operator/tra
   );
 }
 
-async function Register({ searchParams }: Pick<PageProps<"/operator/transfers">, "searchParams">) {
+async function Register({
+  searchParams,
+}: Pick<PageProps<"/backoffice/transfers">, "searchParams">) {
   const ctx = await requireOperator();
   const register = await listTransfers(ctx, parseTransfersPageParams(await searchParams));
   return (

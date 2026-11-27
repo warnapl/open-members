@@ -96,7 +96,7 @@ describe("importing ticked rows (AC2, D27, Q5)", () => {
         importTransfersAction(encode({ rows: rowsField(ticked) }, encoding)),
       );
 
-      expect(target).toBe("/operator/transfers?imported=4");
+      expect(target).toBe("/backoffice/transfers?imported=4");
       expect(await savedRows()).toEqual(
         ticked.map((row) => ({
           organizationId: ctx.organizationId,
@@ -125,7 +125,7 @@ describe("importing ticked rows (AC2, D27, Q5)", () => {
       importTransfersAction({ rows: rowsField([again.rows[0]!]) }),
     );
 
-    expect(target).toBe("/operator/transfers?imported=1");
+    expect(target).toBe("/backoffice/transfers?imported=1");
     expect(await db.transfer.count()).toBe(2);
   });
 

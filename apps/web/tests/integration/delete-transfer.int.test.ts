@@ -127,7 +127,7 @@ describe("an unsettled Transfer (Delta › An Operator deletes a Transfer after 
       const before = await snapshotDatabase();
 
       expect(await remove(donation, encoding)).toEqual({
-        redirect: "/operator/transfers?deleted=1&page=1",
+        redirect: "/backoffice/transfers?deleted=1&page=1",
       });
 
       expect(await exists(donation.id)).toBe(false);
@@ -173,7 +173,7 @@ describe("a settled Transfer (Delta › settlement)", () => {
     });
     expect((await ledgerOf(ewa.id)).paidThrough).toBe("2026-12-31");
 
-    expect(await remove(deleted)).toEqual({ redirect: "/operator/transfers?deleted=1&page=1" });
+    expect(await remove(deleted)).toEqual({ redirect: "/backoffice/transfers?deleted=1&page=1" });
 
     expect(await exists(deleted.id)).toBe(false);
     expect(await db.allocation.findMany()).toEqual([kept]);
@@ -197,7 +197,7 @@ describe("a settled Transfer (Delta › settlement)", () => {
           allocations: JSON.stringify([{ memberId: member.id, duesYear: 2026, amount: "120" }]),
         }),
       ),
-    ).toEqual({ redirect: `/operator/transfers?settled=${transfer.id}` });
+    ).toEqual({ redirect: `/backoffice/transfers?settled=${transfer.id}` });
     const before = await snapshotDatabase();
 
     expect(await remove(transfer, "object", 1)).toEqual({
@@ -226,7 +226,7 @@ describe("a settled Transfer (Delta › settlement)", () => {
     expect((await ledgerOf(member.id)).paidThrough).toBe("2026-12-31");
 
     expect(await remove(first, "object", 2)).toEqual({
-      redirect: "/operator/transfers?deleted=1&page=1",
+      redirect: "/backoffice/transfers?deleted=1&page=1",
     });
 
     expect(await db.allocation.findMany({ select: { transferId: true } })).toEqual([
@@ -274,7 +274,7 @@ describe("a refused deletion", () => {
 
     expect(results).toEqual(
       expect.arrayContaining([
-        { redirect: "/operator/transfers?deleted=1&page=1" },
+        { redirect: "/backoffice/transfers?deleted=1&page=1" },
         { result: { ok: false, error: "transfer.not_found" } },
       ]),
     );
@@ -298,7 +298,7 @@ describe("the redirect page", () => {
     const transfers = await buildDescending(52);
 
     expect(await remove(transfers[50] ?? { id: "" })).toEqual({
-      redirect: "/operator/transfers?deleted=1&page=2",
+      redirect: "/backoffice/transfers?deleted=1&page=2",
     });
   });
 
@@ -306,7 +306,7 @@ describe("the redirect page", () => {
     const transfers = await buildDescending(51);
 
     expect(await remove(transfers[50] ?? { id: "" })).toEqual({
-      redirect: "/operator/transfers?deleted=1&page=2",
+      redirect: "/backoffice/transfers?deleted=1&page=2",
     });
     expect(await listTransfers(ctx, { page: 2 })).toMatchObject({ page: 1, pageCount: 1 });
   });

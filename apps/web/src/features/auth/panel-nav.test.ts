@@ -15,7 +15,7 @@ describe("panelNavItems", () => {
       { href: "/me", label: "Mój panel" },
       { href: "/me/payments", label: "Historia wpłat" },
       { href: "/me/details", label: "Moje dane" },
-      { href: "/operator", label: "Panel zarządu" },
+      { href: "/backoffice", label: "Panel zarządu" },
     ]);
   });
 });

@@ -39,7 +39,7 @@ describe("DeleteTransferForm", () => {
   it("offers a destructive „Usuń przelew” and „Anuluj” back to the register", () => {
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Usuń przelew<\/button>/);
     expect(html).toMatch(/<button[^>]*class="[^"]*text-destructive[^"]*"/);
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Anuluj<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Anuluj<\/a>/);
   });
 
   it("keeps an empty live region for errors", () => {
@@ -75,7 +75,7 @@ describe("DeleteTransferFormView", () => {
 
   it("links back to the register for a missing Transfer", () => {
     const html = render({ ok: false, error: "transfer.not_found" });
-    expect(html.match(/href="\/operator\/transfers"/g)).toHaveLength(2);
+    expect(html.match(/href="\/backoffice\/transfers"/g)).toHaveLength(2);
   });
 
   it("offers „Zaloguj się” for an ended session", () => {

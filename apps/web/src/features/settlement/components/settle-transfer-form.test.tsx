@@ -554,7 +554,7 @@ describe("SettleTransferForm markup", () => {
     const html = render({ serverState: { ok: false, error: "settlement.already_settled" } });
 
     expect(html).toContain("Ten przelew jest już rozliczony.");
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
   });
 
   it("disables saving only while pending", () => {
@@ -566,9 +566,9 @@ describe("SettleTransferForm markup", () => {
 
   it("sends „Rozlicz później” to the saved Transfer after „Zapisz i rozlicz” (P11), else to the register", () => {
     expect(render({ from: "new" })).toMatch(
-      /<a[^>]*href="\/operator\/transfers\?saved=0195f1a0-0000-7000-8000-000000000001"[^>]*>Rozlicz później<\/a>/,
+      /<a[^>]*href="\/backoffice\/transfers\?saved=0195f1a0-0000-7000-8000-000000000001"[^>]*>Rozlicz później<\/a>/,
     );
-    expect(render()).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Rozlicz później<\/a>/);
+    expect(render()).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Rozlicz później<\/a>/);
   });
 
   it("shows the running total", () => {

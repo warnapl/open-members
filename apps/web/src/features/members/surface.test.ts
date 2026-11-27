@@ -21,7 +21,7 @@ import {
 
 const FEATURE_DIR = "src/features/members";
 const DUES_DIR = "src/features/dues";
-const ROUTE_DIR = "src/app/(operator)/operator/members";
+const ROUTE_DIR = "src/app/(operator)/backoffice/members";
 const PAGE = `${ROUTE_DIR}/page.tsx`;
 const QUERIES = `${FEATURE_DIR}/queries.ts`;
 const DUES_QUERIES = `${DUES_DIR}/queries.ts`;

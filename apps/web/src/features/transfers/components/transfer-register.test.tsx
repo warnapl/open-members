@@ -124,11 +124,11 @@ describe("TransferRegister", () => {
     );
     expect(settleLinks).toEqual([
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000b/settle",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000b/settle",
         `Rozlicz przelew z 20.11.2026 na 240,00${NBSP}zł`,
       ],
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/settle",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000c/settle",
         `Rozlicz przelew z 21.11.2026 na 60,00${NBSP}zł`,
       ],
     ]);
@@ -177,11 +177,11 @@ describe("TransferRegister", () => {
     );
     expect(deleteLinks).toEqual([
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000a/delete",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000a/delete",
         `Usuń przelew z 20.11.2026, 240,00${NBSP}zł`,
       ],
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/delete",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000c/delete",
         `Usuń przelew z 21.11.2026, 60,00${NBSP}zł`,
       ],
     ]);
@@ -223,11 +223,11 @@ describe("TransferRegister", () => {
     );
     expect(editLinks).toEqual([
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000b/edit",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000b/edit",
         `Edytuj przelew z 20.11.2026, 240,00${NBSP}zł`,
       ],
       [
-        "/operator/transfers/0195f1a0-0000-7000-8000-00000000000c/edit",
+        "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000c/edit",
         `Edytuj przelew z 21.11.2026, 60,00${NBSP}zł`,
       ],
     ]);
@@ -276,8 +276,8 @@ describe("TransferRegister", () => {
       ...html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>(Dodaj przelew|Importuj[^<]*)<\/a>/g),
     ];
     expect(links.map((match) => [match[1], match[2]])).toEqual([
-      ["/operator/transfers/new", "Dodaj przelew"],
-      ["/operator/transfers/import", "Importuj z pliku CSV"],
+      ["/backoffice/transfers/new", "Dodaj przelew"],
+      ["/backoffice/transfers/import", "Importuj z pliku CSV"],
     ]);
   });
 
@@ -307,7 +307,7 @@ describe("TransferRegister", () => {
   it("keeps the imported count out of the page links", () => {
     const html = render(register({ imported: 4, page: 1, pageCount: 2, total: 51 }));
 
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers\?page=2"[^>]*>Następna strona<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers\?page=2"[^>]*>Następna strona<\/a>/);
     expect(html).not.toMatch(/href="[^"]*imported/);
   });
 
@@ -362,7 +362,7 @@ describe("TransferRegister", () => {
 
   it("links to the add form", () => {
     expect(render(register())).toMatch(
-      /<a[^>]*href="\/operator\/transfers\/new"[^>]*>Dodaj przelew<\/a>/,
+      /<a[^>]*href="\/backoffice\/transfers\/new"[^>]*>Dodaj przelew<\/a>/,
     );
   });
 
@@ -370,7 +370,7 @@ describe("TransferRegister", () => {
     const html = render(register({ rows: [], total: 0, unsettledTotal: 0 }));
 
     expect(html).toContain("Nie ma jeszcze żadnych przelewów.");
-    expect(html).toContain('href="/operator/transfers/new"');
+    expect(html).toContain('href="/backoffice/transfers/new"');
     expect(html).not.toContain("Nierozliczone");
     expect(html).not.toContain("<table");
     expect(html).not.toContain('role="status"');
@@ -404,15 +404,15 @@ describe("TransferRegister", () => {
 
       expect(html).toContain("Strona 1 z 7");
       expect(html).toContain("Przelewów: 312");
-      expect(links(html)).toEqual([["Następna strona", "/operator/transfers?page=2"]]);
+      expect(links(html)).toEqual([["Następna strona", "/backoffice/transfers?page=2"]]);
     });
 
     it("offers both links in the middle, without the saved id", () => {
       const html = render(register({ page: 2, pageCount: 7, total: 312, savedId: "saved-id" }));
 
       expect(links(html)).toEqual([
-        ["Poprzednia strona", "/operator/transfers?page=1"],
-        ["Następna strona", "/operator/transfers?page=3"],
+        ["Poprzednia strona", "/backoffice/transfers?page=1"],
+        ["Następna strona", "/backoffice/transfers?page=3"],
       ]);
       expect(links(html).flat().join(" ")).not.toContain("saved");
     });
@@ -421,7 +421,7 @@ describe("TransferRegister", () => {
       const html = render(register({ page: 7, pageCount: 7, total: 312 }));
 
       expect(html).toContain("Strona 7 z 7");
-      expect(links(html)).toEqual([["Poprzednia strona", "/operator/transfers?page=6"]]);
+      expect(links(html)).toEqual([["Poprzednia strona", "/backoffice/transfers?page=6"]]);
     });
   });
 });

@@ -105,8 +105,8 @@ describe("MembersList", () => {
 
     expect(html).toContain("<span>Strona 2 z 3</span>");
     expect(html).toContain("<span>Członków: 120</span>");
-    expect(html).toContain('href="/operator/members?page=1"');
-    expect(html).toContain('href="/operator/members?page=3"');
+    expect(html).toContain('href="/backoffice/members?page=1"');
+    expect(html).toContain('href="/backoffice/members?page=3"');
     expect(html).toContain(">Poprzednia strona</a>");
     expect(html).toContain(">Następna strona</a>");
   });
@@ -116,9 +116,9 @@ describe("MembersList", () => {
     const last = render(list({ page: 2, pageCount: 2, total: 51 }));
 
     expect(first).not.toContain("Poprzednia strona");
-    expect(first).toContain('href="/operator/members?page=2"');
+    expect(first).toContain('href="/backoffice/members?page=2"');
     expect(last).not.toContain("Następna strona");
-    expect(last).toContain('href="/operator/members?page=1"');
+    expect(last).toContain('href="/backoffice/members?page=1"');
   });
 
   it("shows the empty state and no table for an Organization with no Members (P7)", () => {
@@ -132,8 +132,8 @@ describe("MembersList", () => {
 
     expect(html).not.toMatch(/<(form|input|select|textarea|button)\b/);
     expect([...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((match) => match[1])).toEqual([
-      "/operator/members?page=1",
-      "/operator/members?page=3",
+      "/backoffice/members?page=1",
+      "/backoffice/members?page=3",
     ]);
   });
 });

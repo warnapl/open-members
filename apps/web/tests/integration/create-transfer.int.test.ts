@@ -57,7 +57,7 @@ describe("a valid Transfer (AC1, AC3 stage 1)", () => {
 
       const [row, ...others] = await savedRows();
       expect(others).toEqual([]);
-      expect(target).toBe(`/operator/transfers?saved=${row?.id}`);
+      expect(target).toBe(`/backoffice/transfers?saved=${row?.id}`);
       expect(row).toMatchObject({
         organizationId: ctx.organizationId,
         transferDate: new Date("2026-11-20T00:00:00.000Z"),
@@ -93,7 +93,7 @@ describe("a valid Transfer (AC1, AC3 stage 1)", () => {
     );
 
     const page = await listTransfers(ctx, { page: 1 });
-    expect(target).toBe(`/operator/transfers?saved=${page.rows[0]?.id}`);
+    expect(target).toBe(`/backoffice/transfers?saved=${page.rows[0]?.id}`);
     expect(page.rows.map((row) => row.settled)).toEqual([false, false, false]);
   });
 
@@ -192,7 +192,7 @@ describe("„Zapisz i rozlicz” (settle-transfer spec, D12, D16)", () => {
 
       const [row, ...others] = await savedRows();
       expect(others).toEqual([]);
-      expect(target).toBe(`/operator/transfers/${row?.id}/settle?from=new`);
+      expect(target).toBe(`/backoffice/transfers/${row?.id}/settle?from=new`);
       expect(row).toMatchObject({
         organizationId: ctx.organizationId,
         amountMinor: 24_000n,

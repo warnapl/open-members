@@ -61,9 +61,9 @@ describe("SettledTransferEditView (Delta › Edit URL of a settled Transfer)", (
   it("shows the Transfer's details, a link to its deletion and one back to the register", () => {
     expect(html).toContain("<dl");
     expect(html).toMatch(
-      new RegExp(`<a[^>]*href="/operator/transfers/${SETTLED.id}/delete"[^>]*>Usuń przelew</a>`),
+      new RegExp(`<a[^>]*href="/backoffice/transfers/${SETTLED.id}/delete"[^>]*>Usuń przelew</a>`),
     );
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
   });
 });
 
@@ -74,8 +74,8 @@ describe("EditTransferLinks", () => {
     expect(
       [...html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]),
     ).toEqual([
-      ["Usuń przelew", `/operator/transfers/${SETTLED.id}/delete`],
-      ["Wróć do rejestru", "/operator/transfers"],
+      ["Usuń przelew", `/backoffice/transfers/${SETTLED.id}/delete`],
+      ["Wróć do rejestru", "/backoffice/transfers"],
     ]);
   });
 });

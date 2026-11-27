@@ -86,7 +86,7 @@ describe("TransferImport, step 1", () => {
     expect(tag(html, "import-file")).toMatch(/accept="\.csv,text\/csv"/);
     expect(tag(html, "import-file")).toMatch(/name="file"/);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Wczytaj plik<\/button>/);
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Anuluj<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Anuluj<\/a>/);
   });
 
   it("shows the server's file message under the field, linked to it", () => {
@@ -214,7 +214,7 @@ describe("the preview (AC1, AC3, AC5, AC6)", () => {
     const html = renderPreview();
 
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Wybierz inny plik<\/button>/);
-    expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Anuluj<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Anuluj<\/a>/);
   });
 
   it("says nothing can be imported when no row is offered", () => {

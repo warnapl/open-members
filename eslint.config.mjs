@@ -7,6 +7,9 @@ export default defineConfig([
   globalIgnores([
     "**/node_modules/**",
     "**/.next/**",
+    "**/.open-next/**",
+    "**/.wrangler/**",
+    "apps/web/worker-configuration.d.ts",
     "**/out/**",
     "**/dist/**",
     "**/coverage/**",

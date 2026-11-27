@@ -2,14 +2,18 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
-// One .env at the repository root serves Docker Compose, the Prisma CLI and Next.js.
-// Variables already set in the environment (CI, containers) take precedence.
-const rootEnv = path.join(import.meta.dirname, "../../.env");
-if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+// Explicit variables win, then the root Neon override, then the local Compose defaults.
+for (const name of [".env.local", ".env"]) {
+  const envFile = path.join(import.meta.dirname, "../..", name);
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
+
+const workerBuild = process.env.OPEN_MEMBERS_WORKER_BUILD === "1";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Workerd can cancel Cache Components requests before the dynamic response resumes.
+  cacheComponents: !workerBuild,
+  partialPrefetching: !workerBuild,
   poweredByHeader: false,
   // Self-contained server bundle for the Docker image (ADR-0001).
   output: "standalone",
@@ -18,6 +22,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@open-members/core"],
   turbopack: {
     root: path.join(import.meta.dirname, "../.."),
+    ...(workerBuild && {
+      resolveAlias: {
+        "@/generated/prisma/client": "./src/generated/prisma-worker/client.ts",
+      },
+    }),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

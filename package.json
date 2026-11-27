@@ -33,6 +33,7 @@
     "db:generate": "npm run db:generate -w @open-members/web"
   },
   "devDependencies": {
+    "@neon/config": "1.14.8",
     "@types/node": "24.19.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",

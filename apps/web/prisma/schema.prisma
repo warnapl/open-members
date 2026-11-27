@@ -6,6 +6,13 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+// Workers require the query compiler as a packaged WebAssembly module.
+generator workerClient {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-worker"
+  runtime  = "workerd"
+}
+
 datasource db {
   provider = "postgresql"
 }

@@ -3,6 +3,9 @@ LICENSE
 **/LICENSE
 apps/web/AGENTS.md
 **/.next/
+**/.open-next/
+**/.wrangler/
+apps/web/worker-configuration.d.ts
 **/coverage/
 **/dist/
 **/playwright-report/

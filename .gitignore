@@ -3,6 +3,8 @@ node_modules/
 
 # builds and caches
 .next/
+.open-next/
+.wrangler/
 out/
 dist/
 *.tsbuildinfo
@@ -17,6 +19,9 @@ test-results/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+.neon
 
 # misc
 .DS_Store
@@ -30,3 +35,4 @@ apps/web/src/generated/
 .ai/qa/artifacts_*/
 .ai/qa/test-env.json
 .ai/qa/test-env.env
+apps/web/worker-configuration.d.ts

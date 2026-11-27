@@ -7,8 +7,11 @@ import { fileURLToPath } from "node:url";
 /** Repository root of the checkout that contains this script. */
 export const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** Protected files, relative to a repository root. */
-export const PROTECTED_FILES = [".env"];
+/**
+ * Protected files, relative to a repository root: the local settings and the `.env.local`
+ * override that `neon init` fills with real database credentials (docs/cloudflare-demo.md).
+ */
+export const PROTECTED_FILES = [".env", ".env.local"];
 
 const PROTECTED_NAMES = new Set(PROTECTED_FILES.map((file) => path.posix.basename(file)));
 
@@ -100,7 +103,7 @@ export function denialReason(payload, { roots, platform = process.platform }) {
 /** @param {string} target */
 function reason(target) {
   return (
-    `Blocked by the open-members secret-read hook: ${target} is a protected file (.env). ` +
+    `Blocked by the open-members secret-read hook: ${target} is a protected file (${PROTECTED_FILES.join(", ")}). ` +
     "Do not try to read it another way; ask the user for the specific non-secret value " +
     "you need. See docs/agent-hooks.md."
   );

@@ -9,6 +9,7 @@ import { REPO_ROOT, denialReason } from "./secret-read-policy.mjs";
 
 const HOOK = fileURLToPath(new URL("./pre-tool-use.mjs", import.meta.url));
 const ENV_FILE = path.join(REPO_ROOT, ".env");
+const ENV_LOCAL = path.join(REPO_ROOT, ".env.local");
 const ENV_EXAMPLE = path.join(REPO_ROOT, ".env.example");
 const options = { roots: [REPO_ROOT] };
 const exampleCommand = "cat .env.example";
@@ -28,6 +29,11 @@ describe("Claude Code Read tool", () => {
     assert.notEqual(denialReason(read(ENV_FILE), options), null);
     assert.notEqual(denialReason(read(".env"), options), null);
     assert.notEqual(denialReason(read("../.env", path.join(REPO_ROOT, "apps")), options), null);
+  });
+
+  it("denies the repository .env.local override", () => {
+    assert.notEqual(denialReason(read(ENV_LOCAL), options), null);
+    assert.notEqual(denialReason(read(".env.local"), options), null);
   });
 
   it("allows .env.example and other files", () => {
@@ -56,6 +62,8 @@ describe("Codex shell commands (Bash)", () => {
     `type ${ENV_FILE}`,
     "type ..\\..\\.env",
     "cp .env.example .env",
+    "cat .env.local",
+    "Get-Content apps/../.env.local",
   ]) {
     it(`denies: ${command}`, () => {
       assert.notEqual(denialReason(shell(command), options), null);
@@ -106,6 +114,13 @@ describe("hook entrypoint", () => {
     assert.equal(output.hookSpecificOutput.hookEventName, "PreToolUse");
     assert.equal(output.hookSpecificOutput.permissionDecision, "deny");
     assert.match(output.hookSpecificOutput.permissionDecisionReason, /\.env/);
+  });
+
+  it("names every protected file in the denial", () => {
+    const result = run(JSON.stringify({ hook_event_name: "PreToolUse", ...read(ENV_LOCAL) }));
+    const output = JSON.parse(result.stdout);
+    assert.equal(output.hookSpecificOutput.permissionDecision, "deny");
+    assert.match(output.hookSpecificOutput.permissionDecisionReason, /\.env, \.env\.local/);
   });
 
   it("prints nothing for an allowed file", () => {

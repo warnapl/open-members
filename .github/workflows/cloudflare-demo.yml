@@ -1,0 +1,113 @@
+name: Cloudflare demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the package to the demo Worker
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-demo
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.deploy && 'aitl-demo' || '' }}
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: openmembers
+          POSTGRES_PASSWORD: cloudflare-ci-only
+          POSTGRES_DB: openmembers
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U openmembers -d openmembers"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Package and validate the Worker
+        # Build-time placeholders. The Worker uses the real settings only at runtime.
+        env:
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+          BETTER_AUTH_SECRET: cloudflare-demo-build-only-placeholder
+          BETTER_AUTH_URL: http://127.0.0.1:3000
+          OPEN_MEMBERS_ORG_SLUG: klub-gumowej-kaczki
+        run: |
+          npm run cloudflare:build -w @open-members/web
+          npm exec -w @open-members/web -- wrangler deploy --dry-run
+          tar -chzf cloudflare-demo.tgz -C apps/web .open-next wrangler.jsonc
+      - name: Smoke-test the Worker against disposable Postgres
+        env:
+          DATABASE_URL: postgresql://openmembers:cloudflare-ci-only@127.0.0.1:5432/openmembers
+          BETTER_AUTH_SECRET: cloudflare-demo-preview-only-placeholder
+          BETTER_AUTH_URL: http://127.0.0.1:8787
+        run: |
+          npm run db:migrate:deploy
+          export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="$DATABASE_URL"
+          cd apps/web
+          ../../node_modules/.bin/wrangler dev --ip 127.0.0.1 --port 8787 \
+            --var "BETTER_AUTH_SECRET:$BETTER_AUTH_SECRET" --var "BETTER_AUTH_URL:$BETTER_AUTH_URL" > "$RUNNER_TEMP/worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true; wait "$worker_pid" 2>/dev/null || true' EXIT
+          if ! curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 "$BETTER_AUTH_URL/healthz" | grep -F '"database":"ok"'; then
+            cat "$RUNNER_TEMP/worker.log"
+            exit 1
+          fi
+          curl -fsS --max-time 5 "$BETTER_AUTH_URL/healthz" | grep -F '"database":"ok"'
+          curl -fsS --max-time 10 "$BETTER_AUTH_URL/sign-in" | grep -F "Zaloguj" >/dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloudflare-demo
+          path: cloudflare-demo.tgz
+          if-no-files-found: error
+      - name: Apply the committed migrations to Neon
+        if: inputs.deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          test -n "$DATABASE_URL"
+          npm run db:migrate:deploy
+      - name: Deploy the Worker
+        if: inputs.deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HYPERDRIVE_ID: ${{ vars.HYPERDRIVE_ID }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$HYPERDRIVE_ID" =~ ^[[:xdigit:]]{32}$ ]]
+          [[ "$HYPERDRIVE_ID" != 00000000000000000000000000000000 ]]
+          node --input-type=module -e 'const url = new URL(process.env.BETTER_AUTH_URL); if (url.protocol !== "https:" || url.origin !== process.env.BETTER_AUTH_URL) throw Error("BETTER_AUTH_URL must be an HTTPS origin")'
+          sed -i "s/00000000000000000000000000000000/$HYPERDRIVE_ID/" wrangler.jsonc
+          umask 077
+          secrets_file=$(mktemp)
+          trap 'rm -f "$secrets_file"' EXIT
+          node --input-type=module -e 'const secret = process.env.BETTER_AUTH_SECRET; if ((secret?.length ?? 0) < 32) throw Error("BETTER_AUTH_SECRET must be at least 32 characters"); process.stdout.write(JSON.stringify({ BETTER_AUTH_SECRET: secret }));' > "$secrets_file"
+          npm exec -- wrangler deploy --var "BETTER_AUTH_URL:$BETTER_AUTH_URL" --secrets-file "$secrets_file"
+      - name: Verify the deployed app can reach PostgreSQL
+        if: inputs.deploy
+        env:
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
+        run: |
+          curl -fsS --retry 5 --retry-all-errors "$BETTER_AUTH_URL/healthz" | grep -F '"database":"ok"'

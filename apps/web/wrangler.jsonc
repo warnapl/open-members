@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "aitl-demo",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "OPEN_MEMBERS_RUNTIME": "cloudflare",
+    "OPEN_MEMBERS_ORG_SLUG": "klub-gumowej-kaczki",
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Local placeholder. The deployment workflow substitutes the demo binding ID.
+      "id": "00000000000000000000000000000000",
+    },
+  ],
+}

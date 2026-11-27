@@ -119,6 +119,36 @@ describe("TransferRegister", () => {
     expect(html).toMatch(/<span class="sr-only"> przelew z 20\.11\.2026/);
   });
 
+  // Characterization (edit-transfer spec, step 1): the row links before correction and
+  // deletion exist. Updated when „Popraw” and „Usuń” land.
+  it("gives a settled row no link and an unsettled row „Rozlicz” only", () => {
+    const html = render(
+      register({
+        rows: [
+          row({ id: "0195f1a0-0000-7000-8000-00000000000a", settled: true }),
+          row({ id: "0195f1a0-0000-7000-8000-00000000000b" }),
+        ],
+      }),
+    );
+
+    const rowLinks = [
+      ...(/<tbody>(.*)<\/tbody>/s.exec(html)?.[1] ?? "").matchAll(/<tr[^>]*>(.*?)<\/tr>/gs),
+    ].map((match) =>
+      [...(match[1] ?? "").matchAll(/<a[^>]*>(.*?)<\/a>/g)].map(
+        (link) => (link[1] ?? "").replace(/<[^>]+>/g, "").split(" ")[0],
+      ),
+    );
+    expect(rowLinks).toEqual([[], ["Rozlicz"]]);
+  });
+
+  it("has no corrected or deleted notice", () => {
+    const html = render(register());
+
+    expect(html).not.toContain("Przelew został poprawiony.");
+    expect(html).not.toContain("Przelew został usunięty.");
+    expect(html).not.toContain("Poprawiony");
+  });
+
   it("shows the settled notice and marks the settled row „Właśnie rozliczony” (Q5)", () => {
     const settled = row({ id: "settled-id", settled: true });
     const html = render(

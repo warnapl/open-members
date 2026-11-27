@@ -207,6 +207,23 @@ describe("listTransfers", () => {
     expect(page).toMatchObject({ savedId: oldest?.id, settledId: null });
   });
 
+  // Characterization (edit-transfer spec, step 1): no `corrected` mark and no `deleted`
+  // notice exist yet. Updated when the edit-transfer story adds them.
+  it("knows no corrected or deleted request and answers with today's fields only", async () => {
+    await buildDescending(50);
+    const backdated = await buildTransfer(ctxA.organizationId, { transferDate: "2026-01-15" });
+    const request = { page: 1, correctedId: backdated.id, deleted: true } as Parameters<
+      typeof listTransfers
+    >[1];
+
+    const page = await listTransfers(ctxA, request);
+
+    expect(Object.keys(page).sort()).toEqual(
+      ["page", "pageCount", "rows", "savedId", "settledId", "total", "unsettledTotal"].sort(),
+    );
+    expect(page).toMatchObject({ page: 1, savedId: null, settledId: null });
+  });
+
   it.each([
     ["a Transfer of another Organization", "B"],
     ["an unknown id", "unknown"],

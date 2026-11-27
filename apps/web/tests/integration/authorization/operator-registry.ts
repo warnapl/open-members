@@ -28,6 +28,7 @@ import {
   transferSavedHref,
   transferSettledHref,
 } from "@/features/transfers/routes";
+import { listMembers, type MemberListPage, type MemberListRow } from "@/features/members/queries";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import type { WrappedAction } from "@/server/action-wrappers";
@@ -87,6 +88,27 @@ function withRenamedProfile(snapshot: Snapshot, profileId: string): Snapshot {
 }
 
 const TRANSFERS = "src/features/transfers";
+const MEMBERS = "src/features/members";
+
+/** A's Members as the list shows them, on one page: all share a last name, none has paid. */
+function memberListOfA(world: World): MemberListPage {
+  const rows = [...world.a.profiles]
+    .sort(
+      (left, right) =>
+        left.lastName.localeCompare(right.lastName, "pl") ||
+        left.firstName.localeCompare(right.firstName, "pl") ||
+        left.membershipNumber - right.membershipNumber,
+    )
+    .map((profile): MemberListRow => ({
+      membershipNumber: profile.membershipNumber,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      paidYears: [],
+      partialYears: [],
+    }));
+  const currency = "PLN" as MemberListPage["currency"];
+  return { rows, page: 1, pageCount: 1, total: rows.length, currency };
+}
 
 /** The `transfers` rows in `after` that are not in `before`. */
 export function addedTransferRows(before: Snapshot, after: Snapshot): Row[] {
@@ -445,6 +467,13 @@ export const operatorOperations: OperatorOperation[] = [
     // B's currency is EUR, which the core does not support: reading B's row would throw.
     run: (ctx) => organizationCurrency(ctx),
     expectedForA: () => "PLN",
+  },
+  {
+    kind: "query",
+    key: `${MEMBERS}/queries.ts#listMembers`,
+    // B's Members have Allocation-free profiles too; the B marker on their names shows a leak.
+    run: (ctx) => listMembers(ctx, { page: 1 }),
+    expectedForA: memberListOfA,
   },
   {
     kind: "query",

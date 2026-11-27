@@ -57,6 +57,8 @@ From the spec's Out of scope: correcting a settled Transfer or editing its Alloc
 
 ## Progress
 
+PR: #59
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Characterize

@@ -4,19 +4,24 @@ Members and Operators of the configured Organization sign in with email and pass
 
 ## Requirement: Email and password sign-in
 
-The system SHALL sign in an account with a matching email and password through the sign-in form and send it to `/me`.
+The system SHALL sign in an account with a matching email and password through the sign-in form. It SHALL send an Operator to `/backoffice`, a Member who is not an Operator to `/me`, and an account with no profile in the configured Organization to `/no-membership`.
 
 ### Scenario: Member signs in
 
-- WHEN a Member submits their correct email and password on `/sign-in`
+- WHEN a Member who is not an Operator submits their correct email and password on `/sign-in`
 - THEN a session cookie is set and they land on `/me`
 
 ### Scenario: Operator signs in
 
 - WHEN an Operator signs in
-- THEN they land on `/me`, and the navigation offers „Zaplecze”, which opens `/backoffice`
+- THEN they land on `/backoffice`, and the navigation offers „Mój panel”, which opens their own card at `/me`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+### Scenario: Account without membership signs in
+
+- WHEN an account with no profile in the configured Organization submits valid credentials
+- THEN a session cookie is set and the action redirects directly to `/no-membership`
+
+Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md, .ai/specs/2026-11-27-access-landing.md
 
 ## Requirement: Generic refusal of wrong credentials
 
@@ -219,3 +224,65 @@ The system SHALL serve the Operator panel's pages under `/backoffice`, name the 
 - THEN the response is the not-found page, with no redirect
 
 Source: .ai/specs/2026-11-27-operator-panel-backoffice.md
+
+## Requirement: The start page only redirects
+
+The system SHALL answer `/` with a redirect and no content of its own: a visitor without a valid session to `/sign-in`, an account without a profile in the configured Organization to `/no-membership`, an Operator to `/backoffice` and a Member who is not an Operator to `/me`.
+
+### Scenario: Signed-out visitor
+
+- WHEN a visitor with no session, an expired one or an ended one opens `/`
+- THEN they are redirected to `/sign-in`
+
+### Scenario: Member
+
+- WHEN a signed-in Member who is not an Operator opens `/`
+- THEN they are redirected to `/me`, never to `/backoffice`
+
+### Scenario: Operator
+
+- WHEN a signed-in Operator opens `/`
+- THEN they are redirected to `/backoffice`
+
+### Scenario: Account without membership
+
+- WHEN a signed-in account with no profile in the configured Organization, or with a profile only in another Organization, opens `/`
+- THEN it is redirected to `/no-membership`
+
+### Scenario: No placeholder
+
+- WHEN anyone opens `/`
+- THEN no page shows „Wersja rozwojowa”, a database status or „W przygotowaniu”, and `/healthz` answers as before
+
+### Scenario: Database unavailable
+
+- WHEN the session or profile cannot be checked on `/`
+- THEN the visitor is redirected to `/sign-in`, and only the error name is logged
+
+Source: .ai/specs/2026-11-27-access-landing.md
+
+## Requirement: A signed-in visitor of the sign-in page goes to their panel
+
+The system SHALL send a signed-in account that opens `/sign-in` to the same landing as `/`, including `/no-membership` for an account without a profile in the configured Organization. It SHALL show the form when the session check or profile lookup fails.
+
+### Scenario: Operator opens the sign-in page
+
+- WHEN a signed-in Operator opens `/sign-in`
+- THEN they are redirected to `/backoffice`
+
+### Scenario: Member opens the sign-in page
+
+- WHEN a signed-in Member who is not an Operator opens `/sign-in`
+- THEN they are redirected to `/me`
+
+### Scenario: Account without membership opens the sign-in page
+
+- WHEN a signed-in account without a profile in the configured Organization opens `/sign-in`
+- THEN it is redirected to `/no-membership`
+
+### Scenario: Session check fails
+
+- WHEN the session cannot be checked on `/sign-in`
+- THEN the form is shown, and submitting it answers `auth.unavailable`
+
+Source: .ai/specs/2026-11-27-access-landing.md

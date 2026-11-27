@@ -55,17 +55,17 @@ describe("findBoardWording", () => {
   it("reports the file and line of the word in Polish, uppercase, ASCII and decomposed forms", () => {
     const text = [
       "Skontaktuj się ze swoją organizacją.",
-      "Skontaktuj się z zarządem.",
-      "PANEL ZARZĄDU",
-      "Panel zarzadu",
-      "Przelew rozliczy zarząd.",
+      "Skontaktuj się z zarz\u0105dem.",
+      "PANEL ZARZ\u0104DU",
+      "Panel zarz\u0061du",
+      "Przelew rozliczy zarza\u0328d.",
     ].join("\n");
 
     expect(findBoardWording([{ path: "apps/web/src/example.tsx", text }])).toEqual([
-      "apps/web/src/example.tsx:2: Skontaktuj się z zarządem.",
-      "apps/web/src/example.tsx:3: PANEL ZARZĄDU",
-      "apps/web/src/example.tsx:4: Panel zarzadu",
-      "apps/web/src/example.tsx:5: Przelew rozliczy zarząd.",
+      "apps/web/src/example.tsx:2: Skontaktuj się z zarz\u0105dem.",
+      "apps/web/src/example.tsx:3: PANEL ZARZ\u0104DU",
+      "apps/web/src/example.tsx:4: Panel zarz\u0061du",
+      "apps/web/src/example.tsx:5: Przelew rozliczy zarz\u0105d.",
     ]);
   });
 

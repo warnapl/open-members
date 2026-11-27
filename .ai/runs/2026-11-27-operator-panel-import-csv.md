@@ -84,17 +84,17 @@ One difference, recorded under the spec's rule for differences (it changes no de
 
 ### Phase 3: Actions and query
 
-- [ ] 3.1 Preview and import actions, schemas, messages, routes, registry
-- [ ] 3.2 listTransferMatchKeys and the duplicate marks
+- [x] 3.1 Preview and import actions, schemas, messages, routes, registry — bcd19f22
+- [x] 3.2 listTransferMatchKeys and the duplicate marks — bcd19f22 (landed with 3.1)
 
 ### Phase 4: Import page
 
-- [ ] 4.1 TransferImport component and the import page
+- [x] 4.1 TransferImport component and the import page — 3556512b
 
 ### Phase 5: Register
 
-- [ ] 5.1 Characterize the register
-- [ ] 5.2 Import link and the imported notice
+- [x] 5.1 Characterize the register — 3556512b (#19's tests green, unchanged)
+- [x] 5.2 Import link and the imported notice — cbc902e9
 
 ### Phase 6: Docs, archive and QA
 

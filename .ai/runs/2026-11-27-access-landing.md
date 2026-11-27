@@ -43,7 +43,9 @@ Engine: om-auto-create-pr (steps: 7, --loop: no)
 
 - **Prerendered redirect.** If the request read in `redirectToLanding()` moved inside its `try`, Cache Components could prerender `/` as a fixed redirect. Guarded by the `ƒ` check in the build output and the signed-in `/` E2E journeys.
 - **Post-cookie failure E2E.** The E2E server connects as the container's superuser, so a revoked grant would not bite. The journey makes `member_profiles` unreadable by renaming it for the length of one sign-in, then renames it back; Better Auth never reads that table. Deviation from the spec's "test database role", recorded in the PR.
-- **OpenNext worker build** (Cache Components off): the signed-in `/` journeys run against the standalone build only; the PR names the worker check as not run unless it can be run locally.
+- **OpenNext worker build** (Cache Components off): not run. `npm run cloudflare:build` fails on this Windows machine at OpenNext's packaging step (symlink `EPERM`), before any app code runs. `OPEN_MEMBERS_WORKER_BUILD=1 next build` passes and marks `/` as `ƒ`; the signed-in `/` journeys ran against the standalone build only.
+- **`panelHome` placement.** The spec puts it in `src/features/auth/panel-nav.ts`, but `landingPath()` in `src/server/guards.ts` uses it and the standards forbid `src/server` → `src/features` imports. It lives in `src/server/panel-home.ts`.
+- **Missing configured Organization.** Sign-in now reads the configured Organization, so a missing one answers `auth.unavailable` at sign-in rather than failing on `/me` afterwards (`seed.int.test.ts` gives the seeded Organization the configured slug).
 - **Parallel PR #76** (#67 wording) touches different files; no overlap expected.
 
 ## Progress
@@ -56,6 +58,7 @@ Engine: om-auto-create-pr (steps: 7, --loop: no)
 - [x] 1.2 The rule: panelHome and landingPath — ee4d1bd6
 - [x] 1.3 /sign-in and the sign-in action use landingPath — fa0bd128
 - [x] 1.4 / redirects through a route handler — 1e5067bf
-- [ ] 1.5 E2E
-- [ ] 1.6 Docs
-- [ ] 1.7 Archive the Delta
+- [x] 1.5 E2E — 7cd14140 (17 E2E green; OpenNext worker run not possible on Windows, see Risks)
+- [x] 1.6 Docs — 58b301df
+- [x] 1.7 Archive the Delta — 87548738
+- [x] Gate fix: the seed test expects the seeded Operator on /backoffice — cea07703

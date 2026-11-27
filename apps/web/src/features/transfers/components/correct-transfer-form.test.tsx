@@ -8,9 +8,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { TransferForEdit } from "../queries";
 import { AddTransferFormView, type AddTransferState } from "./add-transfer-form";
+import { transferFormMessage } from "../messages";
 import {
   CorrectionErrorLinks,
-  correctionFormMessage,
   correctionValues,
   CorrectTransferForm,
 } from "./correct-transfer-form";
@@ -98,7 +98,7 @@ describe("the correction view in its states", () => {
         hiddenFields={{ transferId: ID, version: "3" }}
         submitLabel="Zapisz poprawkę"
         pendingLabel="Zapisywanie…"
-        messageOf={correctionFormMessage}
+        messageOf={transferFormMessage}
         errorId="correct-transfer-error"
       />,
     );
@@ -134,7 +134,7 @@ describe("the correction view in its states", () => {
   });
 });
 
-describe("correctionFormMessage", () => {
+describe("transferFormMessage", () => {
   it.each([
     ["transfer.not_found", "Nie ma takiego przelewu w rejestrze."],
     [
@@ -148,32 +148,41 @@ describe("correctionFormMessage", () => {
     ],
     ["auth.unauthenticated", "Sesja wygasła. Zaloguj się ponownie."],
   ] as const)("shows %s as its message", (error, message) => {
-    expect(correctionFormMessage({ ok: false, error })).toBe(message);
+    expect(transferFormMessage({ ok: false, error })).toBe(message);
   });
 
   it("shows nothing for field errors of the editable fields alone, or no result", () => {
-    expect(correctionFormMessage(null)).toBeNull();
+    expect(transferFormMessage(null)).toBeNull();
     expect(
-      correctionFormMessage({ ok: false, formErrors: [], fieldErrors: { title: ["x"] } }),
+      transferFormMessage({ ok: false, formErrors: [], fieldErrors: { title: ["x"] } }),
     ).toBeNull();
   });
 
   it("shows the unreadable-form message once for a missing or malformed hidden field", () => {
     expect(
-      correctionFormMessage({ ok: false, formErrors: [], fieldErrors: { version: [UNREADABLE] } }),
+      transferFormMessage({ ok: false, formErrors: [], fieldErrors: { version: [UNREADABLE] } }),
     ).toBe(UNREADABLE);
   });
 });
 
 describe("CorrectionErrorLinks", () => {
+  const links = (code: string | null) =>
+    renderToStaticMarkup(<CorrectionErrorLinks code={code} transferId={ID} />);
+
   it("links back to the register for a missing Transfer", () => {
-    expect(renderToStaticMarkup(<CorrectionErrorLinks code="transfer.not_found" />)).toMatch(
+    expect(links("transfer.not_found")).toMatch(
       /<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/,
     );
   });
 
+  it("links to the deletion page for a Transfer settled meanwhile", () => {
+    expect(links("transfer.settled")).toMatch(
+      new RegExp(`<a[^>]*href="/operator/transfers/${ID}/delete"[^>]*>Usuń przelew</a>`),
+    );
+  });
+
   it("adds nothing for other codes", () => {
-    expect(renderToStaticMarkup(<CorrectionErrorLinks code="transfer.stale" />)).toBe("");
-    expect(renderToStaticMarkup(<CorrectionErrorLinks code={null} />)).toBe("");
+    expect(links("transfer.stale")).toBe("");
+    expect(links(null)).toBe("");
   });
 });

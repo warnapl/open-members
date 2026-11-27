@@ -54,6 +54,7 @@ describe("listTransfers", () => {
       savedId: null,
       settledId: null,
       correctedId: null,
+      deleted: false,
     });
   });
 
@@ -208,26 +209,24 @@ describe("listTransfers", () => {
     expect(page).toMatchObject({ savedId: oldest?.id, settledId: null });
   });
 
-  // Characterization (edit-transfer spec, step 1), updated in step 3: `corrected` is a mark
-  // handled as `saved`; no `deleted` notice exists yet.
-  it("knows no deleted request and answers with the register's fields only", async () => {
-    await buildDescending(3);
-    const request = { page: 1, deleted: true } as Parameters<typeof listTransfers>[1];
+  // Characterization (edit-transfer spec, step 1), updated in steps 3 and 6 to the MODIFIED
+  // register requirement: `corrected` is a mark handled as `saved`, and `deleted` only adds
+  // the notice (Deleted notice).
+  it("shows the deleted notice on the requested page, clamped, with no marked row", async () => {
+    await buildDescending(51);
 
-    const page = await listTransfers(ctxA, request);
-
-    expect(Object.keys(page).sort()).toEqual(
-      [
-        "correctedId",
-        "page",
-        "pageCount",
-        "rows",
-        "savedId",
-        "settledId",
-        "total",
-        "unsettledTotal",
-      ].sort(),
-    );
+    expect(await listTransfers(ctxA, { page: 2, deleted: true })).toMatchObject({
+      page: 2,
+      deleted: true,
+      savedId: null,
+      settledId: null,
+      correctedId: null,
+    });
+    expect(await listTransfers(ctxA, { page: 9, deleted: true })).toMatchObject({
+      page: 2,
+      deleted: true,
+    });
+    expect(await listTransfers(ctxA, { page: 2 })).toMatchObject({ deleted: false });
   });
 
   it("opens on the page that holds a corrected Transfer, as for a saved one", async () => {
@@ -261,6 +260,7 @@ describe("listTransfers", () => {
       savedId: null,
       settledId: null,
       correctedId: null,
+      deleted: false,
       [winner]: newest?.id,
     });
   });

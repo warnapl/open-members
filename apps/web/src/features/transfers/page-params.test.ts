@@ -96,6 +96,28 @@ describe("parseTransfersPageParams", () => {
     });
   });
 
+  it("reads deleted=1 as the deleted notice and keeps the page", () => {
+    expect(parseTransfersPageParams({ deleted: "1", page: "2" })).toEqual({
+      page: 2,
+      deleted: true,
+    });
+  });
+
+  it("drops every mark with deleted=1, so one notice shows", () => {
+    expect(
+      parseTransfersPageParams({ deleted: "1", saved: ID, settled: ID, corrected: ID }),
+    ).toEqual({ page: 1, deleted: true });
+  });
+
+  it.each([
+    ["0", "0"],
+    ["true", "true"],
+    ["an empty value", ""],
+    ["a repeated deleted", ["1", "1"]],
+  ])("ignores deleted=%s", (_, deleted) => {
+    expect(parseTransfersPageParams({ deleted })).toEqual({ page: 1 });
+  });
+
   it("keeps a valid settled id beside a malformed saved value", () => {
     expect(parseTransfersPageParams({ saved: "x", settled: ID })).toEqual({
       page: 1,

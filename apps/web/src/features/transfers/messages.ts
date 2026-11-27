@@ -1,5 +1,7 @@
 import { actionErrorMessage } from "@/features/forms/action-error-message";
-import type { ActionErrorCode } from "@/server/action-wrappers";
+import { UNREADABLE_FORM_MESSAGE } from "@/features/forms/form-input";
+import type { ActionErrorCode, ActionResult } from "@/server/action-wrappers";
+import { HIDDEN_FIELDS } from "./schemas";
 
 // The Polish messages of the transfers actions' error codes (add-transfer spec, section 3;
 // edit-transfer spec, section 4). `transfer.not_found` is shared with the settlement
@@ -43,4 +45,19 @@ function isTransferActionCode(code: string): code is TransferActionErrorCode {
 /** The message for a transfers action's error code, falling back to the wrappers' messages. */
 export function transferActionErrorMessage(code: ActionErrorCode): string {
   return isTransferActionCode(code) ? TRANSFER_ACTION_MESSAGES[code] : actionErrorMessage(code);
+}
+
+/**
+ * The form-level message of the correction and deletion forms: an action's error code, or
+ * one unreadable-form message for missing or malformed hidden fields (edit-transfer spec,
+ * section 2). Errors of the correction's editable fields stay next to their fields.
+ */
+export function transferFormMessage(state: ActionResult<never> | null): string | null {
+  if (!state || state.ok) return null;
+  if ("error" in state) return transferActionErrorMessage(state.error);
+  const hiddenFieldError = HIDDEN_FIELDS.some(
+    (field) => (state.fieldErrors[field]?.length ?? 0) > 0,
+  );
+  if (hiddenFieldError) return UNREADABLE_FORM_MESSAGE;
+  return state.formErrors.length > 0 ? state.formErrors.join(" ") : null;
 }

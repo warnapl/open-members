@@ -93,6 +93,8 @@ export interface TransferPage {
    * whenever `savedId` or `settledId` was requested.
    */
   correctedId: string | null;
+  /** The page shows the deleted notice (edit-transfer spec, section 5); no row is marked. */
+  deleted: boolean;
 }
 
 export interface TransferPageRequest {
@@ -103,6 +105,8 @@ export interface TransferPageRequest {
   settledId?: string;
   /** A well-formed UUID from `?corrected=`. Ignored when `savedId` or `settledId` is given. */
   correctedId?: string;
+  /** `?deleted=1`: only adds the notice. The parser drops every mark with it. */
+  deleted?: true;
 }
 
 /** The id marks in the order they are honoured: only the first one requested counts. */
@@ -209,6 +213,7 @@ export async function listTransfers(
         savedId: markedKind === "saved" ? (marked?.id ?? null) : null,
         settledId: markedKind === "settled" ? (marked?.id ?? null) : null,
         correctedId: markedKind === "corrected" ? (marked?.id ?? null) : null,
+        deleted: request.deleted === true,
       };
     },
     { isolationLevel: "RepeatableRead" },

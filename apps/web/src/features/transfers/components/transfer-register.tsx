@@ -3,7 +3,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/features/money/format";
 import { formatCalendarDate } from "../format";
 import type { TransferPage, TransferRow } from "../queries";
-import { NEW_TRANSFER_PATH, settleHref, transferEditHref, transfersPageHref } from "../routes";
+import {
+  NEW_TRANSFER_PATH,
+  settleHref,
+  transferDeleteHref,
+  transferEditHref,
+  transfersPageHref,
+} from "../routes";
 
 const linkClass = "font-medium underline underline-offset-4";
 
@@ -15,8 +21,8 @@ const MARK_NOTICES = {
 } as const;
 
 /**
- * The Transfer register: the saved, settled or corrected notice, the unsettled count, the
- * table and the page navigation (add-transfer spec, section 5; settle-transfer spec,
+ * The Transfer register: the saved, settled, corrected or deleted notice, the unsettled count,
+ * the table and the page navigation (add-transfer spec, section 5; settle-transfer spec,
  * section 5; edit-transfer spec, section 5).
  * Presentational: the page loads the data. Status, the marks and every notice are text, so
  * colour is never the only signal.
@@ -27,15 +33,6 @@ export function TransferRegister({ register }: { register: TransferPage }) {
       Dodaj przelew
     </Link>
   );
-
-  if (register.total === 0) {
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <p>Nie ma jeszcze żadnych przelewów.</p>
-        {addLink}
-      </div>
-    );
-  }
 
   // At most one id is set: the query honours one mark only.
   const markedId = register.savedId ?? register.settledId ?? register.correctedId;
@@ -48,17 +45,34 @@ export function TransferRegister({ register }: { register: TransferPage }) {
           ? "corrected"
           : null;
   const noticeMark = markedId ? markOf(markedId) : null;
+  const notice = register.deleted
+    ? "Przelew został usunięty."
+    : noticeMark
+      ? MARK_NOTICES[noticeMark]
+      : null;
+  const noticeElement = notice ? (
+    <p
+      role="status"
+      className="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
+    >
+      {notice}
+    </p>
+  ) : null;
+
+  if (register.total === 0) {
+    // Deleting the last Transfer lands here, with its notice.
+    return (
+      <div className="flex flex-col items-start gap-4">
+        {noticeElement}
+        <p>Nie ma jeszcze żadnych przelewów.</p>
+        {addLink}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-start gap-4">
-      {noticeMark ? (
-        <p
-          role="status"
-          className="w-full rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
-        >
-          {MARK_NOTICES[noticeMark]}
-        </p>
-      ) : null}
+      {noticeElement}
       <p className="font-semibold">Nierozliczone: {register.unsettledTotal}</p>
       {addLink}
       {/* `relative` keeps the links' visually hidden text inside the scroll box at 360 px. */}
@@ -159,6 +173,13 @@ function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark })
               </span>
             </Link>
           )}
+          <Link href={transferDeleteHref(row.id)} className={linkClass}>
+            Usuń
+            <span className="sr-only">
+              {" "}
+              przelew z {date}, {amount}
+            </span>
+          </Link>
         </span>
       </td>
     </tr>

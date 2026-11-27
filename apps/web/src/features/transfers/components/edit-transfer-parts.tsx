@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { TransferForEdit } from "../queries";
-import { TRANSFERS_PATH } from "../routes";
+import { transferDeleteHref, TRANSFERS_PATH } from "../routes";
 import { TransferDetails } from "./transfer-details";
 
 // The edit page's read-only parts (edit-transfer spec, section 5). Server Components; the
@@ -12,9 +12,12 @@ export const SETTLED_NOT_CORRECTABLE =
   "Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.";
 
 /** The links under the correction form, and under the settled view. */
-export function EditTransferLinks() {
+export function EditTransferLinks({ transferId }: { transferId: string }) {
   return (
     <p className="flex flex-wrap gap-x-6 gap-y-2">
+      <Link href={transferDeleteHref(transferId)} className={linkClass}>
+        Usuń przelew
+      </Link>
       <Link href={TRANSFERS_PATH} className={linkClass}>
         Wróć do rejestru
       </Link>
@@ -30,7 +33,7 @@ export function SettledTransferEditView({ transfer }: { transfer: TransferForEdi
       <p role="status" className="w-full max-w-2xl rounded-2xl border px-3 py-2 text-sm">
         {SETTLED_NOT_CORRECTABLE}
       </p>
-      <EditTransferLinks />
+      <EditTransferLinks transferId={transfer.id} />
     </div>
   );
 }

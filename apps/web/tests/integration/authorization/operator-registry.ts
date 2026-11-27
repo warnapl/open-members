@@ -120,6 +120,7 @@ function transferPageOfA(world: World): TransferPage {
     savedId: null,
     settledId: null,
     correctedId: null,
+    deleted: false,
   } as TransferPage;
 }
 

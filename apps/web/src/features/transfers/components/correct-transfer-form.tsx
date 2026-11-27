@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { UNREADABLE_FORM_MESSAGE } from "@/features/forms/form-input";
 import { formatAmountForInput } from "@/features/money/format";
 import { correctTransferAction } from "../actions";
-import { transferActionErrorMessage } from "../messages";
+import { transferFormMessage } from "../messages";
 import type { TransferForEdit } from "../queries";
-import { TRANSFERS_PATH } from "../routes";
-import { HIDDEN_FIELDS } from "../schemas";
+import { transferDeleteHref, TRANSFERS_PATH } from "../routes";
 import {
   AddTransferFormView,
   type AddTransferState,
@@ -16,21 +14,6 @@ import {
 } from "./add-transfer-form";
 
 const linkClass = "font-medium underline underline-offset-4";
-
-/**
- * The form-level message of the correction: an action's error code, or one unreadable-form
- * message for missing or malformed hidden fields (edit-transfer spec, section 2). Errors of
- * the four editable fields stay next to their fields.
- */
-export function correctionFormMessage(state: AddTransferState): string | null {
-  if (!state || state.ok) return null;
-  if ("error" in state) return transferActionErrorMessage(state.error);
-  const hiddenFieldError = HIDDEN_FIELDS.some(
-    (field) => (state.fieldErrors[field]?.length ?? 0) > 0,
-  );
-  if (hiddenFieldError) return UNREADABLE_FORM_MESSAGE;
-  return state.formErrors.length > 0 ? state.formErrors.join(" ") : null;
-}
 
 /** The fields as the edit page fills them: the stored values, the amount without a symbol. */
 export function correctionValues(transfer: TransferForEdit): AddTransferValues {
@@ -81,25 +64,43 @@ export function CorrectTransferForm({
       hiddenFields={{ transferId: transfer.id, version: String(transfer.version) }}
       submitLabel="Zapisz poprawkę"
       pendingLabel="Zapisywanie…"
-      messageOf={correctionFormMessage}
+      messageOf={transferFormMessage}
       errorId="correct-transfer-error"
-      errorLinks={<CorrectionErrorLinks code={errorCode} />}
+      errorLinks={<CorrectionErrorLinks code={errorCode} transferId={transfer.id} />}
       extraLinks={links}
     />
   );
 }
 
 /**
- * The link a refusal points to (edit-transfer spec, section 4). The form view adds
- * „Zaloguj się” for an ended session itself.
+ * The link a refusal points to (edit-transfer spec, section 4): the register for a missing
+ * Transfer, the deletion page for one settled meanwhile. The form view adds „Zaloguj się”
+ * for an ended session itself.
  */
-export function CorrectionErrorLinks({ code }: { code: string | null }) {
-  if (code !== "transfer.not_found") return null;
-  return (
-    <p>
-      <Link href={TRANSFERS_PATH} className={linkClass}>
-        Wróć do rejestru
-      </Link>
-    </p>
-  );
+export function CorrectionErrorLinks({
+  code,
+  transferId,
+}: {
+  code: string | null;
+  transferId: string;
+}) {
+  if (code === "transfer.not_found") {
+    return (
+      <p>
+        <Link href={TRANSFERS_PATH} className={linkClass}>
+          Wróć do rejestru
+        </Link>
+      </p>
+    );
+  }
+  if (code === "transfer.settled") {
+    return (
+      <p>
+        <Link href={transferDeleteHref(transferId)} className={linkClass}>
+          Usuń przelew
+        </Link>
+      </p>
+    );
+  }
+  return null;
 }

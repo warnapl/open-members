@@ -7,7 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { TransferForEdit } from "../queries";
-import { SettledTransferEditView } from "./edit-transfer-parts";
+import { EditTransferLinks, SettledTransferEditView } from "./edit-transfer-parts";
 import { TransferDetails } from "./transfer-details";
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
@@ -58,8 +58,24 @@ describe("SettledTransferEditView (Delta › Edit URL of a settled Transfer)", (
     expect(html).not.toContain("<input");
   });
 
-  it("shows the Transfer's details and a link back to the register", () => {
+  it("shows the Transfer's details, a link to its deletion and one back to the register", () => {
     expect(html).toContain("<dl");
+    expect(html).toMatch(
+      new RegExp(`<a[^>]*href="/operator/transfers/${SETTLED.id}/delete"[^>]*>Usuń przelew</a>`),
+    );
     expect(html).toMatch(/<a[^>]*href="\/operator\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+  });
+});
+
+describe("EditTransferLinks", () => {
+  it("offers „Usuń przelew” before „Wróć do rejestru”", () => {
+    const html = renderToStaticMarkup(<EditTransferLinks transferId={SETTLED.id} />);
+
+    expect(
+      [...html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]),
+    ).toEqual([
+      ["Usuń przelew", `/operator/transfers/${SETTLED.id}/delete`],
+      ["Wróć do rejestru", "/operator/transfers"],
+    ]);
   });
 });

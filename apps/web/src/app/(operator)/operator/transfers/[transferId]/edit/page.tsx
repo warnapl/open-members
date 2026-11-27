@@ -43,7 +43,7 @@ async function EditTransfer({ params }: Pick<Props, "params">) {
           transfer={transfer}
           maxDate={todayInWarsaw()}
           currencySymbol={currencySymbol(transfer.currency)}
-          links={<EditTransferLinks />}
+          links={<EditTransferLinks transferId={transfer.id} />}
         />
       )}
     </>

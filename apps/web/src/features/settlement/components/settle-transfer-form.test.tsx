@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SettleMember } from "../queries";
 import {
   editedRowKeys,
+  heldYears,
   INITIAL_SETTLE_FORM_STATE,
   rowNote,
   serializeRows,
@@ -612,6 +613,39 @@ describe("what the form shows", () => {
     expect(yearOptions(context, EWA)[0]?.value).toBe("2026");
   });
 
+  it("disables the years another row of the Member holds, and only those (#24 Q5)", () => {
+    const { context, state } = run([
+      ...rowFor(KUBA, "2026", "60", 2),
+      { type: "addRow", memberId: KUBA },
+      { type: "addRow", memberId: KUBA },
+      { type: "setYear", memberId: KUBA, key: 4, year: "" },
+    ]);
+    const kuba = state.blocks[0]!;
+    const [first, second, third] = kuba.rows;
+
+    expect(heldYears(kuba, first!)).toEqual(new Set(["2028"]));
+    expect(heldYears(kuba, third!)).toEqual(new Set(["2026", "2028"]));
+    const options = yearOptions(context, KUBA, heldYears(kuba, second!));
+    expect(options.slice(0, 4)).toEqual([
+      { value: "2025", label: "2025 (opłacony)", disabled: true },
+      { value: "2026", label: `2026 (należne 60,00${NBSP}zł) – już wybrany`, disabled: true },
+      { value: "2027", label: "2027 (opłacony)", disabled: true },
+      { value: "2028", label: `2028 (należne 120,00${NBSP}zł)`, disabled: false },
+    ]);
+    expect(options.filter((option) => option.label.endsWith("już wybrany"))).toHaveLength(1);
+  });
+
+  it("enables a held year again once the other row is removed (#24 Q5)", () => {
+    const { state } = run([
+      ...rowFor(EWA, "2026", "60", 2),
+      { type: "addRow", memberId: EWA },
+      { type: "removeRow", memberId: EWA, key: 2 },
+    ]);
+    const ewa = state.blocks[0]!;
+
+    expect(heldYears(ewa, ewa.rows[0]!)).toEqual(new Set());
+  });
+
   it("shows each Rate by year", () => {
     const { context } = run(
       [],
@@ -853,12 +887,24 @@ describe("SettleTransferForm markup", () => {
     );
   });
 
-  it("lets a second row choose a year another row holds (characterizes #17, before #24 Q5)", () => {
+  it("A year another row holds: disabled in the other row's list only (#24 Q5)", () => {
     const { state } = run([...rowFor(EWA, "2026", "60", 2), { type: "addRow", memberId: EWA }]);
     const html = render({ state });
-    const second = /<select[^>]*id="row-3-year"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? "";
+    const list = (key: number) =>
+      new RegExp(`<select[^>]*id="row-${key}-year"[^>]*>(.*?)</select>`, "s").exec(html)?.[1] ?? "";
 
-    expect(second).toContain(`<option value="2026">2026 (należne 120,00${NBSP}zł)</option>`);
+    expect(list(3)).toContain(
+      `<option value="2026" disabled="">2026 (należne 120,00${NBSP}zł) – już wybrany</option>`,
+    );
+    expect(list(3)).toContain(
+      `<option value="2027" selected="">2027 (należne 120,00${NBSP}zł)</option>`,
+    );
+    expect(list(2)).toContain(
+      `<option value="2026" selected="">2026 (należne 120,00${NBSP}zł)</option>`,
+    );
+    expect(list(2)).toContain(
+      `<option value="2027" disabled="">2027 (należne 120,00${NBSP}zł) – już wybrany</option>`,
+    );
   });
 
   it("shows „brak” for a Member whose start year is unpaid", () => {

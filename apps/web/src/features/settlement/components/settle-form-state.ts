@@ -477,21 +477,39 @@ export interface YearOption {
   disabled: boolean;
 }
 
-/** P13: from the Member's start year to the last allocatable year, each with what is due. */
-export function yearOptions(context: SettleFormContext, id: string): YearOption[] {
+/** The years the block's rows other than `row` hold (#24 Q5). */
+export function heldYears(block: MemberBlock, row: FormRow): ReadonlySet<string> {
+  return new Set(
+    block.rows
+      .filter((other) => other.key !== row.key && other.year !== "")
+      .map((other) => other.year),
+  );
+}
+
+/**
+ * P13: from the Member's start year to the last allocatable year, each with what is due. A
+ * paid year is disabled, and so is a year in `held`, another row's of the same Member (#24 Q5).
+ */
+export function yearOptions(
+  context: SettleFormContext,
+  id: string,
+  held: ReadonlySet<string> = new Set(),
+): YearOption[] {
   const ledger = context.ledger(id);
   if (!ledger) return [];
   const options: YearOption[] = [];
   for (let year = ledger.startYear; year <= context.data.lastYear; year++) {
+    const value = String(year);
     const { due } = ledger.yearDues(year as DuesYear);
+    if (due === 0) {
+      options.push({ value, label: `${year} (opłacony)`, disabled: true });
+      continue;
+    }
+    const label = `${year} (należne ${formatMoney(due, context.currency)})`;
     options.push(
-      due > 0
-        ? {
-            value: String(year),
-            label: `${year} (należne ${formatMoney(due, context.currency)})`,
-            disabled: false,
-          }
-        : { value: String(year), label: `${year} (opłacony)`, disabled: true },
+      held.has(value)
+        ? { value, label: `${label} – już wybrany`, disabled: true }
+        : { value, label, disabled: false },
     );
   }
   return options;

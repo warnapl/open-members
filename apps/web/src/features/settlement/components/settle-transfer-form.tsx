@@ -14,6 +14,7 @@ import { settleTransferAction } from "../actions";
 import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
 import {
   editedRowKeys,
+  heldYears,
   INITIAL_SETTLE_FORM_STATE,
   memberSummary,
   rowNote,
@@ -256,7 +257,6 @@ function MemberBlockView({
   onEvent: (event: SettleFormEvent) => void;
 }) {
   const summary = memberSummary(context, block.memberId);
-  const options = yearOptions(context, block.memberId);
   const label = summary?.label ?? "";
   return (
     <fieldset className="flex flex-col gap-4 rounded-2xl border p-4">
@@ -292,7 +292,6 @@ function MemberBlockView({
           row={row}
           position={index + 1}
           memberLabel={label}
-          options={options}
           errors={rowErrors[row.key] ?? {}}
           onEvent={onEvent}
         />
@@ -327,7 +326,6 @@ function RowView({
   row,
   position,
   memberLabel,
-  options,
   errors,
   onEvent,
 }: {
@@ -336,13 +334,13 @@ function RowView({
   row: FormRow;
   position: number;
   memberLabel: string;
-  options: ReturnType<typeof yearOptions>;
   errors: Partial<Record<SettlementRowField, string[]>>;
   onEvent: (event: SettleFormEvent) => void;
 }) {
   const id = `row-${row.key}`;
   const note = rowNote(context, block, row);
   const memberId = block.memberId;
+  const options = yearOptions(context, memberId, heldYears(block, row));
   const invalid = (field: SettlementRowField) => (errors[field]?.length ?? 0) > 0;
   const describedBy = (field: SettlementRowField, extra: (string | null)[] = []) =>
     [...extra, invalid(field) ? `${id}-${field}-error` : null].filter(Boolean).join(" ") ||

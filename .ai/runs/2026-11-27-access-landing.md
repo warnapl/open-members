@@ -65,3 +65,4 @@ PR: #77
 - [x] 1.7 Archive the Delta — 87548738
 - [x] Gate fix: the seed test expects the seeded Operator on /backoffice — cea07703
 - [x] Review: approve, no blocker or major; the `connection()` minor declined (breaks the integration harness; `/` is `ƒ` through `headers()`)
+- [x] CI fix: the smoke step asserts `/` → 307 `/sign-in` instead of the removed placeholder — 030fc7c3

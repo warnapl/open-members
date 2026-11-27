@@ -68,14 +68,19 @@ Source: .ai/specs/2026-11-23-member-panel-details.md
 
 ## Requirement: Member panel navigation
 
-The system SHALL offer „Mój panel” and „Moje dane” on every Member-panel page, and „Panel zarządu” only to Operators.
+The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, on every Member-panel page, and „Panel zarządu” after them only to Operators.
 
 ### Scenario: Member navigates to Details
 
 - WHEN a Member on `/me` chooses „Moje dane”
 - THEN `/me/details` opens, and „Mój panel” returns to `/me`
 
-Source: .ai/specs/2026-11-23-member-panel-details.md
+### Scenario: Member navigates to the history
+
+- WHEN a Member on `/me` chooses „Historia wpłat”
+- THEN `/me/payments` opens
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
 
 ## Requirement: Home shows the Member's own card
 
@@ -166,3 +171,87 @@ The system SHALL return only the caller's own card, whatever the request's path,
 - THEN no Server Action or route handler exists for it, and no Member's data is returned
 
 Source: .ai/specs/2026-11-26-member-panel-card.md
+
+## Requirement: Transfer history lists the Member's own settled Transfers
+
+The system SHALL show on `/me/payments` one row per Transfer that has at least one Allocation to the signed-in Member, with the Transfer's date, the sum of the Member's Allocations of it, and each dues year with its amount, newest Transfer first.
+
+### Scenario: Shared Transfer
+
+- WHEN an Operator has settled a 240 zł Transfer as 120 zł for Ewa's 2026 and 120 zł for Kuba's 2026, and Ewa opens „Historia wpłat”
+- THEN she sees one row with 120,00 zł and „2026 – 120,00 zł”, and the page contains neither 240,00 zł nor any of Kuba's data
+
+### Scenario: One Transfer for two years
+
+- WHEN Ola's 180 zł Transfer is settled as 120 zł for her 2025 and 60 zł for her 2026
+- THEN her history shows one row with 180,00 zł, „2025 – 120,00 zł” and „2026 – 60,00 zł”
+
+### Scenario: Operator's own history
+
+- WHEN Ola, a signed-in Operator, opens „Historia wpłat”
+- THEN she sees her own settled Transfers only
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+
+## Requirement: Only settled Transfers are in the history
+
+The system SHALL keep a Transfer out of every Member's history until its Settlement is saved, and show it on the next load after.
+
+### Scenario: Unsettled Transfer
+
+- WHEN a Transfer has been added and not settled
+- THEN it appears in no Member's history
+
+### Scenario: Settlement saved
+
+- WHEN an Operator saves a Settlement with an Allocation to Ewa
+- THEN Ewa's history shows that Transfer the next time `/me/payments` loads
+
+### Scenario: Settled Transfer deleted
+
+- WHEN an Operator deletes a settled Transfer
+- THEN it appears in no Member's history the next time `/me/payments` loads
+
+### Scenario: No settled Transfer
+
+- WHEN a Member has no Allocation
+- THEN the page shows „Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj, gdy zarząd go rozliczy.”
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+
+## Requirement: Transfer history shows only the Member's own part of a Transfer
+
+The system SHALL show for each Transfer only its date and the Member's own Allocations, never its Sender or its title. The amount shown is always the sum of the Member's own Allocations; the Transfer's amount is never read or shown as a field of its own, so it appears only when the Member received all of it.
+
+### Scenario: Sole recipient
+
+- WHEN a 120 zł Transfer is settled entirely as 120 zł for Ewa's 2026, and Ewa opens „Historia wpłat”
+- THEN her row shows 120,00 zł, the sum of her own Allocation
+
+### Scenario: Title naming another Member
+
+- WHEN a Transfer titled „Składka Ewa i Kuba” is settled for both, and Kuba opens „Historia wpłat”
+- THEN the page contains neither the title nor the Sender
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+
+## Requirement: Transfer history never returns another Member's data
+
+The system SHALL return only the caller's own history, whatever the request's path, query or body says.
+
+### Scenario: Member id in the query string
+
+- WHEN Ewa opens `/me/payments?memberId=<Kuba's profile id>`
+- THEN the page shows Ewa's own history
+
+### Scenario: Member id in the path
+
+- WHEN Ewa opens `/me/payments/<Kuba's profile id>`
+- THEN the response is 404 and contains none of Kuba's data
+
+### Scenario: Direct call
+
+- WHEN any client tries to read a history other than by loading `/me/payments`
+- THEN no Server Action or route handler exists for it, and no Member's data is returned
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md

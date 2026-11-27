@@ -54,13 +54,15 @@ From the spec's Out of scope:
 
 ## Progress
 
+PR: #63
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: The history
 
-- [ ] 1.1 Add getOwnPayments and its integration test
-- [ ] 1.2 Add the PaymentHistory component, the /me/payments page and the surface test
-- [ ] 1.3 Add „Historia wpłat” to the panel navigation
+- [x] 1.1 Add getOwnPayments and its integration test — 37859e79
+- [x] 1.2 Add the PaymentHistory component, the /me/payments page and the surface test — a99ba75e
+- [x] 1.3 Add „Historia wpłat” to the panel navigation — d1cd5657
 
 ### Phase 2: Journey, archive and QA
 

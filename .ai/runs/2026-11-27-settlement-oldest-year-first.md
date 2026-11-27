@@ -58,6 +58,8 @@ From the spec's Out of scope: a suggested Member from the title or Sender (D15);
 
 ## Progress
 
+PR: #78
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Core
@@ -77,7 +79,7 @@ From the spec's Out of scope: a suggested Member from the title or Sender (D15);
 ### Phase 4: Journeys, archive and QA
 
 - [x] 4.1 Update and extend the settle E2E journeys — d24f83e7
-- [ ] 4.2 Archive the Delta, full gate and manual QA
+- [x] 4.2 Archive the Delta, full gate and manual QA — 3f980332, 119ff5cf (review fix); QA evidence on the PR
 
 ## Notes
 

@@ -11,6 +11,7 @@ import {
   type RateStep,
 } from "@open-members/core";
 import { z } from "zod";
+import { formatMembershipNumber } from "@/features/members/membership-number";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
@@ -80,9 +81,9 @@ interface LabelledProfile {
   membershipNumber: number;
 }
 
-/** „Nowak Ewa (#0001)”: last name first, the number padded to at least four digits. */
+/** „Nowak Ewa (#0001)”: last name first, then the formatted membership number. */
 function memberLabel(profile: LabelledProfile): string {
-  return `${profile.lastName} ${profile.firstName} (#${String(profile.membershipNumber).padStart(4, "0")})`;
+  return `${profile.lastName} ${profile.firstName} (${formatMembershipNumber(profile.membershipNumber)})`;
 }
 
 const polish = new Intl.Collator("pl");

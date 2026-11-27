@@ -22,6 +22,11 @@ export {
   type TransferError,
 } from "./transfer.ts";
 export {
+  transferMatchKey,
+  type TransferMatchFields,
+  type TransferMatchKey,
+} from "./transfer-match.ts";
+export {
   memberId,
   organizationId,
   transferId,

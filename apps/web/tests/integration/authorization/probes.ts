@@ -157,6 +157,7 @@ export async function expectScopedWrite(
   const result = await call(input);
   const after = await snapshotDatabase();
   expect(result).toMatchObject({ ok: true });
+  operation.expectResult?.(world, result);
   operation.expectEffect(world, before, after);
   expect(organizationRows(after, world.b.id), "Organization B changed").toEqual(
     organizationRows(before, world.b.id),

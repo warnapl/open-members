@@ -27,17 +27,32 @@ import {
   transferDeletedHref,
   transferSavedHref,
   transferSettledHref,
+  transfersImportedHref,
 } from "@/features/transfers/routes";
+import {
+  importTransfersAction,
+  previewTransferImportAction,
+} from "@/features/transfers/import/actions";
+import type { ImportPreview } from "@/features/transfers/import/preview";
+import { listTransferMatchKeys } from "@/features/transfers/import/queries";
 import { listMembers, type MemberListPage, type MemberListRow } from "@/features/members/queries";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
-import type { WrappedAction } from "@/server/action-wrappers";
+import {
+  calendarDateFromIso,
+  currencyFromCode,
+  moneyFromMinorUnits,
+  transferMatchKey,
+} from "@open-members/core";
+import type { ActionResult, WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
+import { csvFile, utf8Bytes } from "../../support/bank-exports";
 import { fixtureListProfileIds, fixtureRenameProfileAction } from "./fixtures";
 import type { Row, Snapshot } from "./probes";
 import type { World } from "./world";
 
-export type ActionInput = Record<string, string>;
+/** A field's value: text, or a `File` for an upload (import-csv spec, Verification plan). */
+export type ActionInput = Record<string, string | File>;
 
 export interface ActionOperation {
   kind: "action";
@@ -59,6 +74,11 @@ export interface ActionOperation {
    * must redirect to, given the snapshots around it. Without it, success is `{ ok: true }`.
    */
   successRedirect?(world: World, before: Snapshot, after: Snapshot): string;
+  /**
+   * For an action that returns data: asserts the Operator of A's successful result, so a
+   * read that answers the wrong thing cannot pass as success.
+   */
+  expectResult?(world: World, result: ActionResult<unknown>): void;
 }
 
 export interface QueryOperation {
@@ -143,6 +163,7 @@ function transferPageOfA(world: World): TransferPage {
     settledId: null,
     correctedId: null,
     deleted: false,
+    imported: null,
   } as TransferPage;
 }
 
@@ -172,6 +193,57 @@ function correctInputOfA(world: World): ActionInput {
     sender: " Alicja Poprawiona ",
     title: "Składka 2026 Alicja",
   };
+}
+
+const TRANSFER_IMPORT = "src/features/transfers/import";
+
+/**
+ * A two-operation export: the first identical to A's first Transfer (2026-11-02, 240 zł)
+ * with its Sender in capitals and an address, the second new. Dated around B's Transfer
+ * (2026-11-10), so a key query that ignored the Organization would read B's.
+ */
+function importPreviewInputOfA(): ActionInput {
+  const text = [
+    '"Data księgowania","Kwota","Waluta","Dane kontrahenta","Tytuł operacji"',
+    '"2026-11-02","240,00","PLN","ALICJA TESTOWA|UL. TESTOWA 1","Składka 2027 Alicja"',
+    '"2026-11-12","120,00","PLN","OLGA NOWA|UL. TESTOWA 2","Składka 2027 Olga"',
+  ].join("\n");
+  return { file: csvFile(utf8Bytes(text)) };
+}
+
+/** Two ticked rows as the import page sends them. */
+function importRowsOfA(): ActionInput {
+  return {
+    rows: JSON.stringify([
+      {
+        transferDate: "2026-11-12",
+        amountMinor: "12000",
+        sender: "OLGA NOWA",
+        title: "Składka 2027 Olga",
+      },
+      { transferDate: "2026-11-13", amountMinor: "6050", sender: "PIOTR NOWY", title: "Darowizna" },
+    ]),
+  };
+}
+
+function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
+  if (!result.ok) throw new Error(String(result.error));
+  return result.value;
+}
+
+/** A's Transfers' match keys, sorted, as the import's preview reads them. */
+function matchKeysOfA(world: World): string[] {
+  return world.a.transfers
+    .map((transfer) =>
+      transferMatchKey({
+        transferDate: unwrap(calendarDateFromIso(transfer.transferDate.toISOString().slice(0, 10))),
+        amount: unwrap(moneyFromMinorUnits(Number(transfer.amountMinor))),
+        currency: unwrap(currencyFromCode(transfer.currency)),
+        sender: transfer.sender,
+        title: transfer.title,
+      }),
+    )
+    .sort();
 }
 
 const SETTLEMENT = "src/features/settlement";
@@ -467,6 +539,91 @@ export const operatorOperations: OperatorOperation[] = [
     // B's currency is EUR, which the core does not support: reading B's row would throw.
     run: (ctx) => organizationCurrency(ctx),
     expectedForA: () => "PLN",
+  },
+  {
+    kind: "action",
+    key: `${TRANSFER_IMPORT}/actions.ts#previewTransferImportAction`,
+    action: previewTransferImportAction,
+    validInput: importPreviewInputOfA,
+    // A read: nothing changes.
+    expectEffect(_world, before, after) {
+      expect(after).toEqual(before);
+    },
+    // The first row matches A's first Transfer and is marked (D28); the second is new.
+    expectResult(_world, result) {
+      const expected = {
+        operationCount: 2,
+        currency: "PLN",
+        rows: [
+          {
+            line: 2,
+            transferDate: "2026-11-02",
+            amountMinor: 24_000,
+            sender: "ALICJA TESTOWA",
+            title: "Składka 2027 Alicja",
+            possibleDuplicate: true,
+          },
+          {
+            line: 3,
+            transferDate: "2026-11-12",
+            amountMinor: 12_000,
+            sender: "OLGA NOWA",
+            title: "Składka 2027 Olga",
+            possibleDuplicate: false,
+          },
+        ],
+        leftOut: {},
+      } as unknown as ImportPreview;
+      expect(result).toEqual({ ok: true, data: expected });
+    },
+    formData: true,
+  },
+  {
+    kind: "action",
+    key: `${TRANSFER_IMPORT}/actions.ts#importTransfersAction`,
+    action: importTransfersAction,
+    validInput: importRowsOfA,
+    expectEffect(world, before, after) {
+      const added = addedTransferRows(before, after);
+      const row = (transferDate: string, amount: bigint, sender: string, title: string) => ({
+        id: expect.any(String),
+        organization_id: world.a.id,
+        transfer_date: new Date(`${transferDate}T00:00:00.000Z`),
+        amount_minor: amount,
+        currency: "PLN",
+        sender,
+        title,
+        version: 1,
+        created_at: expect.any(Date),
+        updated_at: expect.any(Date),
+      });
+      expect(added).toHaveLength(2);
+      expect(added).toEqual(
+        expect.arrayContaining([
+          row("2026-11-12", 12_000n, "OLGA NOWA", "Składka 2027 Olga"),
+          row("2026-11-13", 6_050n, "PIOTR NOWY", "Darowizna"),
+        ]),
+      );
+      // Saved unsettled: no Allocation, nothing else changes.
+      expect({
+        ...after,
+        transfers: (after.transfers ?? []).filter((row) => !added.includes(row)),
+      }).toEqual(before);
+    },
+    successRedirect: () => transfersImportedHref(2),
+    formData: true,
+  },
+  {
+    kind: "query",
+    key: `${TRANSFER_IMPORT}/queries.ts#listTransferMatchKeys`,
+    // A range covering every Transfer of the world, B's included. Keys are lower-cased, so
+    // a B key would not carry `B-`; the exact expected list catches it instead.
+    run: (ctx) =>
+      listTransferMatchKeys(ctx, {
+        from: unwrap(calendarDateFromIso("2026-01-01")),
+        to: unwrap(calendarDateFromIso("2026-12-31")),
+      }),
+    expectedForA: matchKeysOfA,
   },
   {
     kind: "query",

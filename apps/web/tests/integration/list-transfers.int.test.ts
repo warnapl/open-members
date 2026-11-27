@@ -55,6 +55,7 @@ describe("listTransfers", () => {
       settledId: null,
       correctedId: null,
       deleted: false,
+      imported: null,
     });
   });
 
@@ -227,6 +228,23 @@ describe("listTransfers", () => {
       deleted: true,
     });
     expect(await listTransfers(ctxA, { page: 2 })).toMatchObject({ deleted: false });
+  });
+
+  // Import-csv spec, MODIFIED register requirement: `imported` only adds the notice; the
+  // count is not checked against the database.
+  it("returns the imported count on page 1 with no marked row", async () => {
+    await buildDescending(3);
+
+    expect(await listTransfers(ctxA, { page: 1, imported: 4 })).toMatchObject({
+      page: 1,
+      total: 3,
+      imported: 4,
+      deleted: false,
+      savedId: null,
+      settledId: null,
+      correctedId: null,
+    });
+    expect(await listTransfers(ctxA, { page: 1 })).toMatchObject({ imported: null });
   });
 
   it("opens on the page that holds a corrected Transfer, as for a saved one", async () => {

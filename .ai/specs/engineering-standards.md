@@ -88,7 +88,7 @@ src/app/
   (operator)/operator/members/[memberId]/page.tsx                            (story spec)
   (operator)/operator/transfers/page.tsx           /operator/transfers      transfer register (story spec)
   (operator)/operator/transfers/new/page.tsx       /operator/transfers/new  add a Transfer by hand (story spec)
-  (operator)/operator/transfers/import/page.tsx    CSV import                (story spec)
+  (operator)/operator/transfers/import/page.tsx    /operator/transfers/import  import a bank CSV export (story spec)
   (operator)/operator/transfers/[transferId]/edit/page.tsx                   correct a Transfer (story spec)
   (operator)/operator/transfers/[transferId]/delete/page.tsx                 delete a Transfer, with a confirmation (story spec)
   (operator)/operator/transfers/[transferId]/settle/page.tsx                 (story spec)
@@ -109,7 +109,7 @@ src/app/
 - The dues ledger and the "paid until" date.
 - The allocation suggestion (oldest unpaid year first).
 - The R09 spread of an excess to the following years (`spreadExcess`).
-- The duplicate-transfer rule and the rate-correction policy.
+- The import's match rule (D28): a hint, never a skip. The rate-correction policy.
 
 **Not in `packages/core`:**
 

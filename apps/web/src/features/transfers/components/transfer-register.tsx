@@ -6,6 +6,7 @@ import type { TransferPage, TransferRow } from "../queries";
 import {
   NEW_TRANSFER_PATH,
   settleHref,
+  TRANSFER_IMPORT_PATH,
   transferDeleteHref,
   transferEditHref,
   transfersPageHref,
@@ -20,18 +21,37 @@ const MARK_NOTICES = {
   corrected: "Przelew został zmieniony.",
 } as const;
 
+const PLURAL = new Intl.PluralRules("pl-PL");
+
+/** „Zaimportowano 1 przelew.”, „4 przelewy.”, „5 przelewów.” (import-csv spec, Q5). */
+export function importedNotice(count: number): string {
+  const form = PLURAL.select(count);
+  const noun = form === "one" ? "przelew" : form === "few" ? "przelewy" : "przelewów";
+  return `Zaimportowano ${count} ${noun}.`;
+}
+
 /**
- * The Transfer register: the saved, settled, corrected or deleted notice, the unsettled count,
- * the table and the page navigation (add-transfer spec, section 5; settle-transfer spec,
- * section 5; edit-transfer spec, section 5).
+ * The Transfer register: the saved, settled, corrected, deleted or imported notice, the
+ * unsettled count, the table and the page navigation (add-transfer spec, section 5;
+ * settle-transfer spec, section 5; edit-transfer spec, section 5; import-csv spec, section 6).
  * Presentational: the page loads the data. Status, the marks and every notice are text, so
  * colour is never the only signal.
  */
 export function TransferRegister({ register }: { register: TransferPage }) {
+  // „Importuj z pliku CSV” sits beside „Dodaj przelew”, also in the empty state (import-csv
+  // spec, section 6).
   const addLink = (
-    <Link href={NEW_TRANSFER_PATH} className={buttonVariants({ size: "lg" })}>
-      Dodaj przelew
-    </Link>
+    <div className="flex flex-wrap gap-3">
+      <Link href={NEW_TRANSFER_PATH} className={buttonVariants({ size: "lg" })}>
+        Dodaj przelew
+      </Link>
+      <Link
+        href={TRANSFER_IMPORT_PATH}
+        className={buttonVariants({ size: "lg", variant: "outline" })}
+      >
+        Importuj z pliku CSV
+      </Link>
+    </div>
   );
 
   // At most one id is set: the query honours one mark only.
@@ -47,9 +67,11 @@ export function TransferRegister({ register }: { register: TransferPage }) {
   const noticeMark = markedId ? markOf(markedId) : null;
   const notice = register.deleted
     ? "Przelew został usunięty."
-    : noticeMark
-      ? MARK_NOTICES[noticeMark]
-      : null;
+    : register.imported !== null
+      ? importedNotice(register.imported)
+      : noticeMark
+        ? MARK_NOTICES[noticeMark]
+        : null;
   const noticeElement = notice ? (
     <p
       role="status"

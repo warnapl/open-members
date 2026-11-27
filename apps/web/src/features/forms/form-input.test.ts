@@ -80,4 +80,66 @@ describe("formInput", () => {
   ])("fails %s at the root", (_, input) => {
     expect(flatten(input)).toEqual({ formErrors: [UNREADABLE_FORM_MESSAGE], fieldErrors: {} });
   });
+
+  describe("with a file field (import-csv spec, section 5)", () => {
+    const withFile = formInput(
+      ["file", "name"],
+      z.object({ file: z.instanceof(File, { error: INVALID_FIELD_MESSAGE }), name: z.string() }),
+      { fileFields: ["file"] },
+    );
+    const parse = (input: unknown) => {
+      const parsed = withFile.safeParse(input);
+      return parsed.success ? { data: parsed.data } : z.flattenError(parsed.error);
+    };
+    const csv = () => new File(["a,b"], "wyciag.csv", { type: "text/csv" });
+
+    it("passes one File through unchanged", () => {
+      const file = csv();
+      const result = parse(
+        form([
+          ["file", file],
+          ["name", "Ewa"],
+        ]),
+      );
+
+      expect(result).toEqual({ data: { file, name: "Ewa" } });
+    });
+
+    it.each([
+      [
+        "a string",
+        form([
+          ["file", "wyciag.csv"],
+          ["name", "Ewa"],
+        ]),
+      ],
+      [
+        "a repeated file",
+        form([
+          ["file", csv()],
+          ["file", csv()],
+          ["name", "Ewa"],
+        ]),
+      ],
+    ])("refuses %s in the file field", (_, input) => {
+      expect(parse(input)).toEqual({
+        formErrors: [],
+        fieldErrors: { file: [INVALID_FIELD_MESSAGE] },
+      });
+    });
+
+    it("still refuses a File in a text field", () => {
+      expect(
+        parse(
+          form([
+            ["file", csv()],
+            ["name", csv()],
+          ]),
+        ),
+      ).toEqual({
+        formErrors: [],
+        fieldErrors: { name: [expect.any(String)] },
+      });
+    });
+  });
 });

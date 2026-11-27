@@ -95,6 +95,11 @@ export interface TransferPage {
   correctedId: string | null;
   /** The page shows the deleted notice (edit-transfer spec, section 5); no row is marked. */
   deleted: boolean;
+  /**
+   * The number an import saved, for its notice (import-csv spec, section 6), or null. It
+   * repeats the redirect's count and is not checked against the database; no row is marked.
+   */
+  imported: number | null;
 }
 
 export interface TransferPageRequest {
@@ -107,6 +112,8 @@ export interface TransferPageRequest {
   correctedId?: string;
   /** `?deleted=1`: only adds the notice. The parser drops every mark with it. */
   deleted?: true;
+  /** `?imported=N`, 1 to 1000: only adds the notice. The parser drops every mark with it. */
+  imported?: number;
 }
 
 /** The id marks in the order they are honoured: only the first one requested counts. */
@@ -214,6 +221,7 @@ export async function listTransfers(
         settledId: markedKind === "settled" ? (marked?.id ?? null) : null,
         correctedId: markedKind === "corrected" ? (marked?.id ?? null) : null,
         deleted: request.deleted === true,
+        imported: request.imported ?? null,
       };
     },
     { isolationLevel: "RepeatableRead" },

@@ -15,7 +15,12 @@ export const INVALID_FIELD_MESSAGE = "Nieprawidłowa wartość pola.";
 export const UNREADABLE_FORM_MESSAGE =
   "Nie udało się odczytać formularza. Odśwież stronę i spróbuj ponownie.";
 
-function toFieldObject(fields: readonly string[]) {
+export interface FormInputOptions {
+  /** Fields whose one entry is a `File` that passes through unchanged (import-csv spec, section 5). */
+  readonly fileFields?: readonly string[];
+}
+
+function toFieldObject(fields: readonly string[], fileFields: readonly string[]) {
   return (input: unknown): unknown => {
     if (!(input instanceof FormData)) return input;
     const object: Record<string, unknown> = {};
@@ -23,7 +28,8 @@ function toFieldObject(fields: readonly string[]) {
       const entries = input.getAll(name);
       if (entries.length === 0) continue;
       const [only] = entries;
-      object[name] = entries.length === 1 && typeof only === "string" ? only : INVALID_FORM_VALUE;
+      const accepted = fileFields.includes(name) ? only instanceof File : typeof only === "string";
+      object[name] = entries.length === 1 && accepted ? only : INVALID_FORM_VALUE;
     }
     return object;
   };
@@ -36,9 +42,16 @@ function toFieldObject(fields: readonly string[]) {
  * name with no entry is missing (`undefined`); one string entry is that string; a `File`
  * or several entries become `INVALID_FORM_VALUE`. A plain object passes through, and
  * `z.object` strips its unknown keys. Anything else fails at the root.
+ *
+ * A name in `options.fileFields` takes one `File` entry instead of one string: a string or
+ * a repeated entry there becomes `INVALID_FORM_VALUE`. Every other field is unchanged.
  */
-export function formInput<Schema extends z.ZodType>(fields: readonly string[], schema: Schema) {
-  return z.preprocess(toFieldObject(fields), schema);
+export function formInput<Schema extends z.ZodType>(
+  fields: readonly string[],
+  schema: Schema,
+  options: FormInputOptions = {},
+) {
+  return z.preprocess(toFieldObject(fields, options.fileFields ?? []), schema);
 }
 
 /**

@@ -2,6 +2,8 @@
 export const TRANSFERS_PATH = "/operator/transfers";
 /** The add form. */
 export const NEW_TRANSFER_PATH = "/operator/transfers/new";
+/** The bank CSV import (import-csv spec). */
+export const TRANSFER_IMPORT_PATH = "/operator/transfers/import";
 
 /** Where a successful save lands: the register page that holds the new Transfer (Q14). */
 export function transferSavedHref(id: string): string {
@@ -21,6 +23,11 @@ export function transferCorrectedHref(id: string): string {
 /** Where a deletion lands: the register page the Transfer was on, with the notice (P5). */
 export function transferDeletedHref(page: number): string {
   return `${TRANSFERS_PATH}?deleted=1&page=${page}`;
+}
+
+/** Where an import lands: the register's first page with the number imported (Q5). */
+export function transfersImportedHref(count: number): string {
+  return `${TRANSFERS_PATH}?imported=${count}`;
 }
 
 /** A Transfer's edit page. */

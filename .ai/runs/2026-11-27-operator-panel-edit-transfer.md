@@ -71,8 +71,8 @@ From the spec's Out of scope: correcting a settled Transfer or editing its Alloc
 
 ### Phase 3: Deletion
 
-- [ ] 3.1 registerPosition, getTransferDeletion, deleteTransferAction, registry
-- [ ] 3.2 Deletion page and form, „Usuń”, „Działania” and the deleted notice
+- [x] 3.1 registerPosition, getTransferDeletion, deleteTransferAction, registry — 32300073
+- [x] 3.2 Deletion page and form, „Usuń”, „Działania” and the deleted notice — 4344d1c3
 
 ### Phase 4: Docs, archive and QA
 

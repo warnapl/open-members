@@ -47,10 +47,10 @@ Members read copy that does not assume their Organization has a board (D39): the
 
 ### Phase 1: copy that names no board
 
-- [ ] 1.1 Characterize the frozen tests on unchanged code
-- [ ] 1.2 Polish copy
-- [ ] 1.3 English prose, fixtures and spec status
-- [ ] 1.4 The no-board wording check
+- [x] 1.1 Characterize the frozen tests on unchanged code — no commit (payment-history 8, no-membership 4 green on f9e8eb99; E2E green on main CI)
+- [x] 1.2 Polish copy — 695d6e4b
+- [x] 1.3 English prose, fixtures and spec status — ad5e3fab
+- [x] 1.4 The no-board wording check — ba5466ef, 1b9b0bc0
 - [ ] 1.5 E2E
 - [ ] 1.6 Archive the Delta
 - [ ] 1.7 Full validation gate

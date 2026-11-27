@@ -111,7 +111,7 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 
 ### Scenario: Page out of range
 
-- WHEN the Operator opens `/operator/transfers?page=99` or `?page=abc`
+- WHEN the Operator opens `/backoffice/transfers?page=99` or `?page=abc`
 - THEN the last page or the first page is shown
 
 ### Scenario: Unsettled count
@@ -121,7 +121,7 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 
 ### Scenario: A saved, settled or corrected id from elsewhere
 
-- WHEN the Operator of A opens `/operator/transfers?saved=`, `?settled=` or `?corrected=` with the id of a Transfer of Organization B, an unknown id or a malformed value
+- WHEN the Operator of A opens `/backoffice/transfers?saved=`, `?settled=` or `?corrected=` with the id of a Transfer of Organization B, an unknown id or a malformed value
 - THEN page 1 is shown with no notice and no marked row, and the response holds no data of B
 
 ### Scenario: Empty register
@@ -132,7 +132,7 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 ### Scenario: The import link
 
 - WHEN the Organization has Transfers
-- THEN „Importuj z pliku CSV” appears beside „Dodaj przelew” and opens `/operator/transfers/import`
+- THEN „Importuj z pliku CSV” appears beside „Dodaj przelew” and opens `/backoffice/transfers/import`
 
 ### Scenario: New Transfers are unsettled
 
@@ -151,7 +151,7 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 
 ### Scenario: Deleted notice
 
-- WHEN the Operator opens `/operator/transfers?deleted=1&page=2`
+- WHEN the Operator opens `/backoffice/transfers?deleted=1&page=2`
 - THEN page 2 is shown with „Przelew został usunięty.” and no marked row; any other value of `deleted` shows no notice
 
 ### Scenario: Imported notice and plural forms
@@ -171,7 +171,7 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 
 Frozen by: `apps/web/tests/integration/list-transfers.int.test.ts` and `apps/web/src/features/transfers/components/transfer-register.test.tsx`
 
-Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md, modified by .ai/specs/2026-11-26-settlement-settle-transfer.md, .ai/specs/2026-11-26-operator-panel-edit-transfer.md and .ai/specs/2026-11-25-operator-panel-import-csv.md
+Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md, modified by .ai/specs/2026-11-26-settlement-settle-transfer.md, .ai/specs/2026-11-26-operator-panel-edit-transfer.md, .ai/specs/2026-11-25-operator-panel-import-csv.md and .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Only Operators add Transfers
 
@@ -184,10 +184,10 @@ The system SHALL refuse a Transfer from anyone who is not an Operator of the Org
 
 ### Scenario: Member or anonymous user opens the pages
 
-- WHEN a Member or an anonymous user opens `/operator/transfers` or `/operator/transfers/new`
+- WHEN a Member or an anonymous user opens `/backoffice/transfers` or `/backoffice/transfers/new`
 - THEN they are sent to `/me` or `/sign-in`, and the response holds no Transfer
 
-Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
+Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Adding a Transfer changes no Member's dues
 
@@ -457,7 +457,7 @@ The system SHALL refuse the import page and both import actions to anyone who is
 
 ### Scenario: Member opens the page
 
-- WHEN a Member or an anonymous user opens `/operator/transfers/import`
+- WHEN a Member or an anonymous user opens `/backoffice/transfers/import`
 - THEN they are sent to `/me` or `/sign-in`
 
-Source: .ai/specs/2026-11-25-operator-panel-import-csv.md
+Source: .ai/specs/2026-11-25-operator-panel-import-csv.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md

@@ -73,7 +73,7 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   // her own 2027.
   await switchTo(page, signIn, DEMO.ola);
   // The form's fields are controlled: wait for the page's scripts before filling it.
-  await page.goto("/operator/transfers/new", { waitUntil: "networkidle" });
+  await page.goto("/backoffice/transfers/new", { waitUntil: "networkidle" });
   const transferDate = page.getByLabel("Data przelewu");
   await transferDate.fill("2026-11-20");
   await page.getByLabel("Kwota").fill("240,00");
@@ -87,7 +87,7 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   await allocate(page, "Wiśniewski Kuba (#0002)", "2026", "120");
   await allocate(page, "Zając Ola (#0003)", "2027", "120");
   await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
-  await expect(page).toHaveURL(/\/operator\/transfers\?settled=/);
+  await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
 
   await openHistory(page);
   const olaFirst = historyRows(page).first();

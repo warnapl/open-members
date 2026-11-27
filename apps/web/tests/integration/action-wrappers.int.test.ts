@@ -256,11 +256,11 @@ describe("an Operator's call", () => {
       throw new Error("programming error");
     });
     const redirecting = operatorAction("redirectingAction", z.object({}), async () =>
-      redirect("/operator"),
+      redirect("/backoffice"),
     );
 
     await expect(failing({})).rejects.toThrow("programming error");
-    await expect(redirectTarget(redirecting({}))).resolves.toBe("/operator");
+    await expect(redirectTarget(redirecting({}))).resolves.toBe("/backoffice");
   });
 });
 

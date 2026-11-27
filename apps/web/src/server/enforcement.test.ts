@@ -249,8 +249,8 @@ describe("classifyRouteFile", () => {
     `import { ${guard} } from "@/server/guards";\nexport default async function Page() {\n  await ${guard}();\n  return null;\n}\n`;
 
   it.each([
-    ["src/app/(operator)/operator/page.tsx", "requireOperator", "operator page"],
-    ["src/app/(operator)/operator/transfers/[id]/page.tsx", "requireOperator", "operator page"],
+    ["src/app/(operator)/backoffice/page.tsx", "requireOperator", "operator page"],
+    ["src/app/(operator)/backoffice/transfers/[id]/page.tsx", "requireOperator", "operator page"],
     ["src/app/(member)/me/page.tsx", "requireMember", "member page"],
     ["src/app/(auth)/sign-in/page.tsx", "redirectIfSignedIn", "sign-in page"],
     ["src/app/(auth)/no-membership/page.tsx", "requireNoMembership", "no-membership page"],
@@ -263,14 +263,14 @@ describe("classifyRouteFile", () => {
 
   it("fails a guard-less (operator) page", () => {
     const page = {
-      path: "src/app/(operator)/operator/page.tsx",
+      path: "src/app/(operator)/backoffice/page.tsx",
       text: `export default function Page() {\n  return null;\n}\n`,
     };
 
     expect(classifyRouteFile(page)).toEqual({
       kind: "operator page",
       problem:
-        "src/app/(operator)/operator/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
+        "src/app/(operator)/backoffice/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
     });
   });
 
@@ -285,8 +285,10 @@ describe("classifyRouteFile", () => {
       `import { requireOperator } from "@/server/guards";\nexport default function Page() {\n  return requireOperator;\n}\n`,
     ],
   ])("fails an (operator) page with %s", (_, text) => {
-    expect(classifyRouteFile({ path: "src/app/(operator)/operator/page.tsx", text }).problem).toBe(
-      "src/app/(operator)/operator/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
+    expect(
+      classifyRouteFile({ path: "src/app/(operator)/backoffice/page.tsx", text }).problem,
+    ).toBe(
+      "src/app/(operator)/backoffice/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
     );
   });
 
@@ -334,7 +336,7 @@ describe("classifyRouteFile", () => {
 
   it.each([
     "src/app/(auth)/reset/page.tsx",
-    "src/app/(operator)/operator/export/route.ts",
+    "src/app/(operator)/backoffice/export/route.ts",
     "src/app/about/page.tsx",
     "src/app/api/things/route.ts",
   ])("fails the unclassified %s", (filePath) => {
@@ -398,8 +400,8 @@ describe("the real tree", () => {
 
   it("guards both Transfer pages and wraps createTransferAction (add-transfer spec, AC5)", () => {
     for (const page of [
-      "src/app/(operator)/operator/transfers/page.tsx",
-      "src/app/(operator)/operator/transfers/new/page.tsx",
+      "src/app/(operator)/backoffice/transfers/page.tsx",
+      "src/app/(operator)/backoffice/transfers/new/page.tsx",
     ]) {
       const file = files.find((candidate) => candidate.path === page);
       expect(file, page).toBeDefined();

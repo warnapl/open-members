@@ -93,7 +93,7 @@ describe("a valid correction (Delta › An Operator corrects an unsettled Transf
         correctTransferAction(encode(correction(transfer, { title: "Składka 2026" }), encoding)),
       );
 
-      expect(target).toBe(`/operator/transfers?corrected=${transfer.id}`);
+      expect(target).toBe(`/backoffice/transfers?corrected=${transfer.id}`);
       const row = await rowOf(transfer.id);
       expect(row).toMatchObject({
         transferDate: new Date("2026-11-20T00:00:00.000Z"),
@@ -144,7 +144,7 @@ describe("a valid correction (Delta › An Operator corrects an unsettled Transf
 
     const target = await redirectTarget(correctTransferAction(correction(transfer)));
 
-    expect(target).toBe(`/operator/transfers?corrected=${transfer.id}`);
+    expect(target).toBe(`/backoffice/transfers?corrected=${transfer.id}`);
     const row = await rowOf(transfer.id);
     expect(row).toMatchObject({ title: "Skladka 2026", version: 2 });
     expect(row.updatedAt.getTime()).toBeGreaterThan(transfer.updatedAt.getTime());

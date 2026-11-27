@@ -1,4 +1,5 @@
-// Smoke journey: a Member signs in (sign-in spec, Q8; member card spec, PR 1).
+// Smoke journey: a Member signs in (sign-in spec, Q8; member card spec, PR 1); the Operator
+// panel is „Zaplecze” at /backoffice, and /operator is gone (backoffice spec, D38, D45).
 import type { Page } from "@playwright/test";
 import { DEMO, expect, test } from "./support/fixtures";
 
@@ -16,7 +17,7 @@ test("the sign-in page shows the email and password form", async ({ page }) => {
 });
 
 test("an anonymous visitor is sent to sign-in from both panels", async ({ page }) => {
-  for (const path of ["/me", "/operator"]) {
+  for (const path of ["/me", "/backoffice"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in$/);
   }
@@ -41,18 +42,39 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
   const nav = panelNav(page);
   await expect(nav.getByRole("link", { name: "Mój panel" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Moje dane" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Panel zarządu" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Zaplecze" })).toHaveCount(0);
 
-  await page.goto("/operator");
+  await page.goto("/backoffice");
   await expect(page).toHaveURL(/\/me$/);
 });
 
-test("an Operator opens the Operator panel from the navigation", async ({ page, signIn }) => {
+test("an Operator opens „Zaplecze” from the navigation", async ({ page, signIn }) => {
   await signIn(DEMO.ola);
 
-  await panelNav(page).getByRole("link", { name: "Panel zarządu" }).click();
+  await panelNav(page).getByRole("link", { name: "Zaplecze" }).click();
+  await expect(page).toHaveURL(/\/backoffice$/);
+  await expect(page).toHaveTitle("Zaplecze · Open Members");
+  await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Członkowie" })).toBeVisible();
+});
+
+test("an anonymous visitor gets the not-found page on /operator, with no redirect", async ({
+  page,
+}) => {
+  const response = await page.goto("/operator");
+  expect(response?.status()).toBe(404);
   await expect(page).toHaveURL(/\/operator$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Panel zarządu" })).toBeVisible();
+});
+
+test("an Operator gets the not-found page on an old /operator URL, with no redirect", async ({
+  page,
+  signIn,
+}) => {
+  await signIn(DEMO.ola);
+
+  const response = await page.goto("/operator/transfers?page=2");
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveURL(/\/operator\/transfers\?page=2$/);
 });
 
 test("signing out ends the session", async ({ page, signIn }) => {

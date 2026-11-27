@@ -181,7 +181,7 @@ describe("the demo scene (#17)", () => {
         encoding,
       );
 
-      expect(result).toEqual({ redirect: `/operator/transfers?settled=${transfer.id}` });
+      expect(result).toEqual({ redirect: `/backoffice/transfers?settled=${transfer.id}` });
       expect(await allocationsOf(transfer.id)).toEqual(
         [ewa.id, kuba.id].sort().map((memberId) => ({
           memberId,
@@ -443,7 +443,7 @@ describe("a Settlement started from „Zapisz i rozlicz” (D16)", () => {
     );
     const [transfer] = await db.transfer.findMany();
     expect(created).toEqual({
-      redirect: `/operator/transfers/${transfer?.id}/settle?from=new`,
+      redirect: `/backoffice/transfers/${transfer?.id}/settle?from=new`,
     });
 
     const refused = await settle({ id: transfer?.id ?? "" }, [

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Członkowie · Open Members" };
 // sorted by last name (members-list spec, section 5). Every request-time read (the guard,
 // the search params, the database) happens inside the boundary, because Cache Components is
 // on. Nothing renders before the guard.
-export default function MembersPage({ searchParams }: PageProps<"/operator/members">) {
+export default function MembersPage({ searchParams }: PageProps<"/backoffice/members">) {
   return (
     <Suspense fallback={null}>
       <Members searchParams={searchParams} />
@@ -19,7 +19,7 @@ export default function MembersPage({ searchParams }: PageProps<"/operator/membe
   );
 }
 
-async function Members({ searchParams }: Pick<PageProps<"/operator/members">, "searchParams">) {
+async function Members({ searchParams }: Pick<PageProps<"/backoffice/members">, "searchParams">) {
   const ctx = await requireOperator();
   const list = await listMembers(ctx, parseMembersPageParams(await searchParams));
   return (

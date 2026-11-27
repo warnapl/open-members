@@ -70,7 +70,7 @@ The system SHALL show 50 Members per page with the total and, when there is more
 
 ### Scenario: Page out of range
 
-- WHEN the Operator opens `/operator/members?page=99` or `?page=abc`
+- WHEN the Operator opens `/backoffice/members?page=99` or `?page=abc`
 - THEN the last page or the first page is shown
 
 ### Scenario: Empty Organization
@@ -78,7 +78,7 @@ The system SHALL show 50 Members per page with the total and, when there is more
 - WHEN the Organization has no Members
 - THEN the page shows „W organizacji nie ma jeszcze członków.” and no table
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md
+Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Only Operators see the members list, and only their Organization's Members
 
@@ -86,7 +86,7 @@ The system SHALL show the members list only to Operators, with only their Organi
 
 ### Scenario: Member opens the list
 
-- WHEN a Member without the Operator role opens `/operator/members`
+- WHEN a Member without the Operator role opens `/backoffice/members`
 - THEN they are redirected to `/me` and the response holds no list data
 
 ### Scenario: Another Organization
@@ -101,7 +101,7 @@ The system SHALL show the members list only to Operators, with only their Organi
 
 ### Scenario: Entry point
 
-- WHEN an Operator opens „Panel zarządu”
+- WHEN an Operator opens „Zaplecze”
 - THEN it offers „Członkowie”, which opens the list
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md
+Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md

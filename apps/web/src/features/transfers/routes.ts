@@ -1,9 +1,9 @@
 /** The Transfer register. */
-export const TRANSFERS_PATH = "/operator/transfers";
+export const TRANSFERS_PATH = "/backoffice/transfers";
 /** The add form. */
-export const NEW_TRANSFER_PATH = "/operator/transfers/new";
+export const NEW_TRANSFER_PATH = "/backoffice/transfers/new";
 /** The bank CSV import (import-csv spec). */
-export const TRANSFER_IMPORT_PATH = "/operator/transfers/import";
+export const TRANSFER_IMPORT_PATH = "/backoffice/transfers/import";
 
 /** Where a successful save lands: the register page that holds the new Transfer (Q14). */
 export function transferSavedHref(id: string): string {

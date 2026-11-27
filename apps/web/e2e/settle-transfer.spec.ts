@@ -9,7 +9,7 @@ test("settlement keeps invalid input and clears errors only after an edit", asyn
   await signIn(DEMO.ola);
   // The form's fields are controlled: a value typed before hydration is reset to the empty
   // state when React takes over, so wait for the page's scripts before filling it.
-  await page.goto("/operator/transfers/new", { waitUntil: "networkidle" });
+  await page.goto("/backoffice/transfers/new", { waitUntil: "networkidle" });
   const transferDate = page.getByLabel("Data przelewu");
   await transferDate.fill("2026-01-15");
   await page.getByLabel("Kwota").fill("200");

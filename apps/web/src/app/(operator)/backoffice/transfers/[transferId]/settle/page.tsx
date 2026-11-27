@@ -12,7 +12,7 @@ import { requireOperator } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Rozlicz przelew · Open Members" };
 
-type Props = PageProps<"/operator/transfers/[transferId]/settle">;
+type Props = PageProps<"/backoffice/transfers/[transferId]/settle">;
 
 // „Rozlicz przelew” (settle-transfer spec, section 5). The guard, the route parameter, the
 // search parameters and the database are read inside the boundary (Cache Components).

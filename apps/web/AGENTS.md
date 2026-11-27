@@ -19,7 +19,7 @@ Paths below are relative to `apps/web`. The root [AGENTS.md](../../AGENTS.md) st
 - `src/server/enforcement.test.ts` checks this statically. A new `memberAction` also goes on `memberActionAllowList` in `src/server/enforcement.ts`.
 - Register every Operator action and query in `tests/integration/authorization/operator-registry.ts` in the same PR.
 - Import the Prisma client only from `src/server/db.ts`. Look records up by `(ctx.organizationId, id)`.
-- Copy these: the guarded page `src/app/(operator)/operator/page.tsx`, and the scoped action and query in `tests/integration/authorization/fixtures.ts` (`fixtureRenameProfileAction`, `fixtureListProfileIds`; test-only until a real Operator action exists).
+- Copy these: the guarded page `src/app/(operator)/backoffice/page.tsx`, and the scoped action and query in `tests/integration/authorization/fixtures.ts` (`fixtureRenameProfileAction`, `fixtureListProfileIds`; test-only until a real Operator action exists).
 
 ## UI and design system
 

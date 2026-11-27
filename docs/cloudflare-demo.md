@@ -19,7 +19,7 @@ Run `npm run db:migrate:deploy` to apply the committed migrations. Prepare demo 
 
 The **Cloudflare demo** GitHub Actions workflow packages the `aitl-demo` Worker on Linux and runs a Wrangler dry run and database smoke test. The packaging command selects the Worker Prisma client, which ships its WebAssembly query compiler as a module. The Worker uses server rendering with Cache Components and partial prefetching disabled because the current Workerd runtime can hang while resuming those responses. Leave **Deploy the package to the demo Worker** off for packaging only.
 
-For a deployment, create a Hyperdrive configuration in Cloudflare for the demo database using the direct Neon connection and disable query caching. Use a GitHub environment named `cloudflare-demo` with these settings:
+For a deployment, create a Hyperdrive configuration in Cloudflare for the demo database using the direct Neon connection and disable query caching. Use a GitHub environment named `aitl-demo` with these settings:
 
 | Kind     | Name                    | Value                                               |
 | -------- | ----------------------- | --------------------------------------------------- |

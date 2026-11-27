@@ -18,7 +18,7 @@ jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.deploy && 'cloudflare-demo' || '' }}
+    environment: ${{ inputs.deploy && 'aitl-demo' || '' }}
     env:
       NEXT_TELEMETRY_DISABLED: 1
     services:

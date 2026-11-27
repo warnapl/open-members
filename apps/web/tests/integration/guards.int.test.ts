@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import {
+  landingPath,
   redirectIfSignedIn,
   requireMember,
   requireOperator,
@@ -170,6 +171,39 @@ describe("requireOperator", () => {
     await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
     await expect(requireMember()).resolves.toMatchObject({ role: "member" });
     expect(await currentSessionIds(operator.user.id)).toHaveLength(1);
+  });
+});
+
+describe("landingPath (access-landing spec, D41)", () => {
+  it("lands a Member who is not an Operator on /me", async () => {
+    const member = await buildMember(configuredOrgId);
+
+    await expect(landingPath(member.user.id)).resolves.toBe("/me");
+  });
+
+  it("lands an Operator on /backoffice", async () => {
+    const operator = await buildMember(configuredOrgId, { role: "operator" });
+
+    await expect(landingPath(operator.user.id)).resolves.toBe("/backoffice");
+  });
+
+  it("lands an account without a profile on /no-membership", async () => {
+    const { user } = await buildUserWithPassword();
+
+    await expect(landingPath(user.id)).resolves.toBe("/no-membership");
+  });
+
+  it("lands an account whose only profile is in another Organization on /no-membership", async () => {
+    const outsider = await buildMember(otherOrgId, { role: "operator" });
+
+    await expect(landingPath(outsider.user.id)).resolves.toBe("/no-membership");
+  });
+
+  it("lands an Operator of another Organization who is only a Member here on /me (E4)", async () => {
+    const person = await buildMember(otherOrgId, { role: "operator" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+
+    await expect(landingPath(person.user.id)).resolves.toBe("/me");
   });
 });
 

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
 import { findMemberProfile, getConfiguredOrganization, type OrgContext } from "./org-context";
+import { panelHome } from "./panel-home";
 
 /**
  * Authorization guards: the Data Access Layer boundary (engineering standards,
@@ -29,6 +30,20 @@ const loadOrgContext = cache(async (userId: string): Promise<OrgContext | null> 
   if (!profile) return null;
   return { organizationId: organization.id, userId, memberId: profile.id, role: profile.role };
 });
+
+/** Where a signed-in account lands. */
+export type LandingPath = "/no-membership" | "/me" | "/backoffice";
+
+/**
+ * The landing for a signed-in account (access-landing spec, D41): `/no-membership` without a
+ * profile in the configured Organization, otherwise the panel of its highest role. Callers
+ * pass the session's own user id (or the one Better Auth just signed in), never input from
+ * the request. A missing Organization or an unreachable database throws.
+ */
+export async function landingPath(userId: string): Promise<LandingPath> {
+  const ctx = await loadOrgContext(userId);
+  return ctx ? panelHome(ctx.role) : "/no-membership";
+}
 
 /** The request's signed-in account, or null. Never redirects. */
 async function currentSession(): Promise<SessionIdentity | null> {

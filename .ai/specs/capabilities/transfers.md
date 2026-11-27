@@ -102,7 +102,7 @@ Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
 
 ## Requirement: The register lists Transfers by page with their settlement state
 
-The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Popraw” link on unsettled rows only and a „Usuń” link on every row, and SHALL show the number of unsettled Transfers above the list.
+The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Edytuj” link on unsettled rows only and a „Usuń” link on every row, and SHALL show the number of unsettled Transfers above the list.
 
 ### Scenario: Second page
 
@@ -132,12 +132,12 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 ### Scenario: New Transfers are unsettled
 
 - WHEN a Transfer has just been added
-- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Popraw” and „Usuń”
+- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Edytuj” and „Usuń”
 
 ### Scenario: Settled Transfers offer deletion only
 
 - WHEN a Transfer has a saved Settlement
-- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Popraw”
+- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Edytuj”
 
 ### Scenario: Rolled-back Settlement
 
@@ -186,8 +186,8 @@ The system SHALL let an Operator change an unsettled Transfer's date, amount, Se
 
 ### Scenario: Correct a typo
 
-- WHEN the Operator opens „Popraw” on an unsettled Transfer of 240,00 zł titled „Skladka 2026” and saves the title „Składka 2026”
-- THEN the register shows „Przelew został poprawiony.”, the row reads „Składka 2026”, 240,00 zł, „Nierozliczony”, marked „Poprawiony”, and nothing else changed
+- WHEN the Operator opens „Edytuj” on an unsettled Transfer of 240,00 zł titled „Skladka 2026” and saves the title „Składka 2026”
+- THEN the register shows „Przelew został zmieniony.”, the row reads „Składka 2026”, 240,00 zł, „Nierozliczony”, marked „Edytowany”, and nothing else changed
 
 ### Scenario: Invalid correction
 
@@ -208,7 +208,7 @@ The system SHALL offer no correction of a settled Transfer, refuse one on the se
 ### Scenario: Edit URL of a settled Transfer
 
 - WHEN the Operator opens the edit URL of a settled Transfer
-- THEN the page says „Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, links to its deletion, and has no form
+- THEN the page says „Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, links to its deletion, and has no form
 
 ### Scenario: Settled while the form was open
 

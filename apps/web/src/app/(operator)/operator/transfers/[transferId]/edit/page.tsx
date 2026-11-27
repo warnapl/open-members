@@ -11,11 +11,11 @@ import { todayInWarsaw } from "@/features/transfers/dates";
 import { getTransferForEdit } from "@/features/transfers/queries";
 import { requireOperator } from "@/server/guards";
 
-export const metadata: Metadata = { title: "Popraw przelew · Open Members" };
+export const metadata: Metadata = { title: "Edytuj przelew · Open Members" };
 
 type Props = PageProps<"/operator/transfers/[transferId]/edit">;
 
-// „Popraw przelew” (edit-transfer spec, section 5). The guard, the route parameter, the clock
+// „Edytuj przelew” (edit-transfer spec, section 5). The guard, the route parameter, the clock
 // and the database are read inside the boundary (Cache Components). Another Organization's
 // Transfer, an unknown id and a malformed one are all not found.
 export default function EditTransferPage({ params }: Props) {
@@ -35,7 +35,7 @@ async function EditTransfer({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Popraw przelew</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Edytuj przelew</h1>
       {transfer.settled ? (
         <SettledTransferEditView transfer={transfer} />
       ) : (

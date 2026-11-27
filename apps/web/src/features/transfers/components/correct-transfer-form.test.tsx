@@ -72,11 +72,11 @@ describe("CorrectTransferForm", () => {
     expect(html).toMatch(/<input type="hidden" name="version" value="3"\/>/);
   });
 
-  it("offers „Zapisz poprawkę” only, and the links after it", () => {
-    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz poprawkę<\/button>/);
+  it("offers „Zapisz” only, and the links after it", () => {
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz<\/button>/);
     expect(html).not.toContain("Zapisz i rozlicz");
     expect(html).not.toContain("Zapisz przelew");
-    expect(html.indexOf("Zapisz poprawkę")).toBeLessThan(html.indexOf("Wróć do rejestru"));
+    expect(html.indexOf("Zapisz")).toBeLessThan(html.indexOf("Wróć do rejestru"));
   });
 
   it("caps the date picker at today", () => {
@@ -96,7 +96,7 @@ describe("the correction view in its states", () => {
         maxDate="2026-11-24"
         currencySymbol="zł"
         hiddenFields={{ transferId: ID, version: "3" }}
-        submitLabel="Zapisz poprawkę"
+        submitLabel="Zapisz"
         pendingLabel="Zapisywanie…"
         messageOf={transferFormMessage}
         errorId="correct-transfer-error"
@@ -139,12 +139,12 @@ describe("transferFormMessage", () => {
     ["transfer.not_found", "Nie ma takiego przelewu w rejestrze."],
     [
       "transfer.settled",
-      "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można poprawić, można go tylko usunąć.",
+      "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można edytować, można go tylko usunąć.",
     ],
     ["transfer.stale", "Przelew zmienił się w międzyczasie. Odśwież stronę i spróbuj ponownie."],
     [
       "transfer.correct_failed",
-      "Nie udało się zapisać poprawki. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.",
+      "Nie udało się zapisać zmian. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.",
     ],
     ["auth.unauthenticated", "Sesja wygasła. Zaloguj się ponownie."],
   ] as const)("shows %s as its message", (error, message) => {

@@ -26,7 +26,7 @@ export function correctionValues(transfer: TransferForEdit): AddTransferValues {
 }
 
 /**
- * „Popraw przelew” for an unsettled Transfer (edit-transfer spec, section 5): #15's form
+ * „Edytuj przelew” for an unsettled Transfer (edit-transfer spec, section 5): #15's form
  * filled with the stored values, posting the Transfer's id and the version it showed. A
  * successful save redirects to the register, so the form has no success state. Without
  * JavaScript a native POST still corrects and redirects (M5).
@@ -62,7 +62,7 @@ export function CorrectTransferForm({
       maxDate={maxDate}
       currencySymbol={currencySymbol}
       hiddenFields={{ transferId: transfer.id, version: String(transfer.version) }}
-      submitLabel="Zapisz poprawkę"
+      submitLabel="Zapisz"
       pendingLabel="Zapisywanie…"
       messageOf={transferFormMessage}
       errorId="correct-transfer-error"

@@ -17,7 +17,7 @@ const linkClass = "font-medium underline underline-offset-4";
 const MARK_NOTICES = {
   saved: "Przelew został zapisany.",
   settled: "Przelew został rozliczony.",
-  corrected: "Przelew został poprawiony.",
+  corrected: "Przelew został zmieniony.",
 } as const;
 
 /**
@@ -118,7 +118,7 @@ type RowMark = keyof typeof MARK_NOTICES | null;
 const MARK_LABELS = {
   saved: "Nowy",
   settled: "Właśnie rozliczony",
-  corrected: "Poprawiony",
+  corrected: "Edytowany",
 } as const;
 
 function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark }) {
@@ -166,7 +166,7 @@ function TransferRegisterRow({ row, mark }: { row: TransferRow; mark: RowMark })
         <span className="flex gap-4">
           {row.settled ? null : (
             <Link href={transferEditHref(row.id)} className={linkClass}>
-              Popraw
+              Edytuj
               <span className="sr-only">
                 {" "}
                 przelew z {date}, {amount}

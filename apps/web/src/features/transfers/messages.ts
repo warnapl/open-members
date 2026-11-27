@@ -27,11 +27,11 @@ const TRANSFER_ACTION_MESSAGES: Record<TransferActionErrorCode, string> = {
   "transfer.not_found": TRANSFER_NOT_FOUND_MESSAGE,
   "transfer.save_failed": TRANSFER_SAVE_FAILED_MESSAGE,
   "transfer.settled":
-    "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można poprawić, " +
+    "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można edytować, " +
     "można go tylko usunąć.",
   "transfer.stale": "Przelew zmienił się w międzyczasie. Odśwież stronę i spróbuj ponownie.",
   "transfer.correct_failed":
-    "Nie udało się zapisać poprawki. Sprawdź w rejestrze, czy przelew się zmienił, zanim " +
+    "Nie udało się zapisać zmian. Sprawdź w rejestrze, czy przelew się zmienił, zanim " +
     "spróbujesz ponownie.",
   "transfer.delete_failed":
     "Nie udało się usunąć przelewu. Sprawdź w rejestrze, czy nadal tam jest, zanim spróbujesz " +

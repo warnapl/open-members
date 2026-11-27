@@ -52,7 +52,7 @@ describe("SettledTransferEditView (Delta › Edit URL of a settled Transfer)", (
 
   it("explains that a settled Transfer cannot be corrected, and has no form", () => {
     expect(html).toContain(
-      "Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.",
+      "Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.",
     );
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<input");

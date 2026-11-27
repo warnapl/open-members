@@ -20,7 +20,7 @@ An Operator (for example the treasurer) will be able to correct an unsettled Tra
 | Q3  | **Deleting an unsettled Transfer uses the same confirmation page, shorter:** the Transfer's details and „Usunięty przelew zniknie z rejestru. Aplikacja nie zachowa po nim śladu.”                                                                                                                                            | D26: _"The app keeps no trace of it"_. Owner: _"a"_.                                       |
 | Q4  | **The confirmation is its own page, `/operator/transfers/[transferId]/delete`.** The standards' route table and BACKWARD_COMPATIBILITY.md's page list gain it.                                                                                                                                                                | The route table lists only `[transferId]/edit`. Owner: _"a"_.                              |
 
-The skeleton's defaults, unchanged unless noted: **P1** hard delete, no success log; **P2** correction covers all four fields, through #15's `checkTransfer`, in the Transfer's stored currency, with no duplicate check; **P3** one `version` claim per write; **P4** no schema change, the `allocations` foreign key stays `RESTRICT`; **P5** landing in the register with a notice; **P6** „Popraw” and „Usuń” on register rows, _narrowed: #17's read-only settled view gets no new link, because its row in the register already has „Usuń” and the confirmation page lists the same Allocations_; **P7** Members are not notified.
+The skeleton's defaults, unchanged unless noted: **P1** hard delete, no success log; **P2** correction covers all four fields, through #15's `checkTransfer`, in the Transfer's stored currency, with no duplicate check; **P3** one `version` claim per write; **P4** no schema change, the `allocations` foreign key stays `RESTRICT`; **P5** landing in the register with a notice; **P6** „Edytuj” and „Usuń” on register rows, _narrowed: #17's read-only settled view gets no new link, because its row in the register already has „Usuń” and the confirmation page lists the same Allocations_; **P7** Members are not notified.
 
 ## 📝 Problem and user outcome
 
@@ -35,9 +35,9 @@ The skeleton's defaults, unchanged unless noted: **P1** hard delete, no success 
 
 **Outcome (future behaviour).**
 
-- Each register row has „Usuń”; an unsettled row also has „Popraw”.
-- „Popraw” opens #15's form filled with the Transfer's values. „Zapisz poprawkę” saves under #15's rules and lands on the register page that holds the Transfer, with „Przelew został poprawiony.” and the row marked „Poprawiony”.
-- A settled Transfer's edit URL says „Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.” with a link to its deletion page.
+- Each register row has „Usuń”; an unsettled row also has „Edytuj”.
+- „Edytuj” opens #15's form filled with the Transfer's values. „Zapisz” saves under #15's rules and lands on the register page that holds the Transfer, with „Przelew został zmieniony.” and the row marked „Edytowany”.
+- A settled Transfer's edit URL says „Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.” with a link to its deletion page.
 - „Usuń” opens „Usuń przelew”: the Transfer's details; for a settled one, its Allocations and, per Member, „Nowak Ewa (#0001): składka opłacona do 31.12.2026 → brak” and „Rok 2026 będzie znowu należny: 120,00 zł.” After „Usuń przelew” the register shows „Przelew został usunięty.” on the page the Transfer was on, and „Nierozliczone” drops by one if it was unsettled.
 
 ## 📋 Closing #19
@@ -45,7 +45,7 @@ The skeleton's defaults, unchanged unless noted: **P1** hard delete, no success 
 | Criterion                                                                                                                                | Proven by                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | An unsettled Transfer is corrected or deleted → saved                                                                                    | `correct-transfer.int.test.ts`, `delete-transfer.int.test.ts`, M1, M2                                                                                                        |
-| A settled Transfer: only deletion is offered, not correction                                                                             | `transfer-register.test.tsx` (no „Popraw” on settled rows), the edit page's render test, `correct-transfer.int.test.ts` (`transfer.settled`, nothing written)                |
+| A settled Transfer: only deletion is offered, not correction                                                                             | `transfer-register.test.tsx` (no „Edytuj” on settled rows), the edit page's render test, `correct-transfer.int.test.ts` (`transfer.settled`, nothing written)                |
 | Ewa's 2026 fully paid by a settled Transfer; deleted → its Allocations gone, paid-through no longer covers 2026, 2026 due at 2026's Rate | `delete-transfer.int.test.ts` (ledger read after the delete, with a second Rate row for a later year), `transfer-deletion.int.test.ts` (the confirmation's before/after), M3 |
 | Any correction or deletion is saved in full or not at all                                                                                | `delete-transfer.int.test.ts` (forced failure after the Allocations are deleted), `correct-transfer.int.test.ts` (stale and settled leave the row unchanged)                 |
 | An unsettled non-dues Transfer, or a duplicate import, deleted → leaves the register and „Nierozliczone” (D26, D28)                      | `delete-transfer.int.test.ts`, `list-transfers.int.test.ts`, M2                                                                                                              |
@@ -56,7 +56,7 @@ The skeleton's defaults, unchanged unless noted: **P1** hard delete, no success 
 
 ## 📋 Scope and exclusions
 
-**In scope:** the edit page and the deletion page; `correctTransferAction` and `deleteTransferAction`; the queries `getTransferForEdit` and `getTransferDeletion`; „Popraw” and „Usuń” in the register, the `?corrected=` and `?deleted=` notices; the shared form fields; Polish messages for the new codes; registry entries for all four operations; the route-table and BACKWARD_COMPATIBILITY.md amendments.
+**In scope:** the edit page and the deletion page; `correctTransferAction` and `deleteTransferAction`; the queries `getTransferForEdit` and `getTransferDeletion`; „Edytuj” and „Usuń” in the register, the `?corrected=` and `?deleted=` notices; the shared form fields; Polish messages for the new codes; registry entries for all four operations; the route-table and BACKWARD_COMPATIBILITY.md amendments.
 
 **Out of scope** (with the source):
 
@@ -125,11 +125,11 @@ flowchart LR
     core["core: newTransfer (#15), duesLedger (#17)"]:::existing
     db[("transfers, allocations, dues_rates, member_profiles")]:::existing
 
-    register -->|"Popraw"| edit
+    register -->|"Edytuj"| edit
     register -->|"Usuń"| del
     edit --> qEdit --> db
     edit -->|"settled: link"| del
-    edit -->|"Zapisz poprawkę"| correct -->|"checkTransfer"| core
+    edit -->|"Zapisz"| correct -->|"checkTransfer"| core
     correct -->|"claim + update"| db
     correct -->|"redirect ?corrected=id"| register
     del --> qDel --> db
@@ -246,9 +246,9 @@ The `version` the confirmation page posted is the one it showed. A Settlement bu
 | Code                      | Where | Message                                                                                                                                           |
 | ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `transfer.not_found`      | form  | „Nie ma takiego przelewu w rejestrze.” (#17's text, one shared message) with a link to the register                                               |
-| `transfer.settled`        | form  | „Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można poprawić, można go tylko usunąć.” with a link to its deletion page |
+| `transfer.settled`        | form  | „Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można edytować, można go tylko usunąć.” with a link to its deletion page |
 | `transfer.stale`          | form  | „Przelew zmienił się w międzyczasie. Odśwież stronę i spróbuj ponownie.”                                                                          |
-| `transfer.correct_failed` | form  | „Nie udało się zapisać poprawki. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.”                                        |
+| `transfer.correct_failed` | form  | „Nie udało się zapisać zmian. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.”                                           |
 | `transfer.delete_failed`  | form  | „Nie udało się usunąć przelewu. Sprawdź w rejestrze, czy nadal tam jest, zanim spróbujesz ponownie.”                                              |
 | field errors (correction) | field | #15's messages, unchanged                                                                                                                         |
 
@@ -258,15 +258,15 @@ The `version` the confirmation page posted is the one it showed. A Settlement bu
 
 Both pages follow #15's pattern: `<Suspense>` around an async component that calls `requireOperator()` first, parses `transferId` as a UUID (else `notFound()`), then calls its query (`null` → `notFound()`).
 
-- **`(operator)/operator/transfers/[transferId]/edit/page.tsx`**, „Popraw przelew”.
-  - **Unsettled:** `CorrectTransferForm` (client, `useActionState(correctTransferAction, null)`), rendering #15's `AddTransferFormView` with the stored values filled in (the amount as `formatMoney`'s number without the symbol, for example `240,00`), hidden `transferId` and `version`, the submit label „Zapisz poprawkę” („Zapisywanie…” while pending), the amount label in the Transfer's currency, and „Usuń przelew” (added with the deletion page, step 6) and „Wróć do rejestru” links. `AddTransferFormView` gains props for initial values, hidden fields, the submit label and extra links; the add form passes today's values, so its render tests stay green.
-  - **Settled:** the Transfer's details, „Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, „Usuń przelew” and „Wróć do rejestru”. No form.
+- **`(operator)/operator/transfers/[transferId]/edit/page.tsx`**, „Edytuj przelew”.
+  - **Unsettled:** `CorrectTransferForm` (client, `useActionState(correctTransferAction, null)`), rendering #15's `AddTransferFormView` with the stored values filled in (the amount as `formatMoney`'s number without the symbol, for example `240,00`), hidden `transferId` and `version`, the submit label „Zapisz” („Zapisywanie…” while pending), the amount label in the Transfer's currency, and „Usuń przelew” (added with the deletion page, step 6) and „Wróć do rejestru” links. `AddTransferFormView` gains props for initial values, hidden fields, the submit label and extra links; the add form passes today's values, so its render tests stay green.
+  - **Settled:** the Transfer's details, „Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, „Usuń przelew” and „Wróć do rejestru”. No form.
 - **`(operator)/operator/transfers/[transferId]/delete/page.tsx`**, „Usuń przelew”.
   - The Transfer's date, amount, Sender and title as a definition list.
   - **Unsettled (Q3):** „Usunięty przelew zniknie z rejestru. Aplikacja nie zachowa po nim śladu.”
   - **Settled (Q2):** „Ten przelew jest rozliczony. Razem z nim zostaną usunięte jego przypisania:” and a table Członek, Rok, Kwota. Then „Przewidywana zmiana składek:” and „Te kwoty i daty wyliczono przy otwarciu strony. Rozliczenie lub usunięcie innego przelewu może je zmienić.” Show one item per Member: „Nowak Ewa (#0001): składka opłacona do 31.12.2026 → brak” („brak” for `null`; „(bez zmian)” after the date when both dates are equal). Under it, show one line per year of this Transfer whose due increases for that Member: „Rok 2026 będzie znowu należny: 120,00 zł.” when the year owed nothing before, or „Rok 2026: należne wzrośnie z 30,00 zł do 60,00 zł.” when it already owed something. An Allocation with no change to the amount due remains visible in the removal table. Then „Aplikacja nie zachowa śladu po usuniętym przelewie. Aby poprawić rozliczenie, wprowadź przelew ponownie i rozlicz go.”
   - `DeleteTransferForm` (client, `useActionState(deleteTransferAction, null)`) with hidden `transferId` and `version`, a destructive button „Usuń przelew” (settled: „Usuń przelew i jego przypisania”; „Usuwanie…” while pending), and „Anuluj” back to the register. Errors appear in `FormError`.
-- **Register (`transfer-register.tsx`):** a new last column „Działania” with „Popraw” (unsettled rows only) and „Usuń” links, each with a visually hidden suffix of the row's date and amount („Usuń przelew z 20.11.2026, 240,00 zł”). #17's „Rozlicz” stays where #17 puts it. The `?corrected=<id>` notice „Przelew został poprawiony.” with the row marked „Poprawiony”, built like `?saved=`; the `?deleted=1` notice „Przelew został usunięty.” with no marked row.
+- **Register (`transfer-register.tsx`):** a new last column „Działania” with „Edytuj” (unsettled rows only) and „Usuń” links, each with a visually hidden suffix of the row's date and amount („Usuń przelew z 20.11.2026, 240,00 zł”). #17's „Rozlicz” stays where #17 puts it. The `?corrected=<id>` notice „Przelew został zmieniony.” with the row marked „Edytowany”, built like `?saved=`; the `?deleted=1` notice „Przelew został usunięty.” with no marked row.
 - **`listTransfers` and the page-params parser:** `correctedId` is handled exactly as `savedId` (the page that holds it, `null` for another Organization's or an unknown id). Only one mark is honoured: `saved`, then `settled`, then `corrected`. `deleted` is accepted only as the literal `1` and only adds the notice; `page` applies as before. With `deleted=1`, any id mark is ignored, so one notice shows (a deletion redirect never carries a mark). The notice cannot reveal anything: it carries no id. This is the third id-mark of the same shape; a fourth should fold them into one `mark` parameter.
 - **Routes** (`features/transfers/routes.ts`): `transferEditHref(id)`, `transferDeleteHref(id)`, `transferCorrectedHref(id)`, `transferDeletedHref(page)`.
 - **Without JavaScript:** as #15 and #17, the streamed pages need JavaScript. A native POST to either action with valid fields still corrects or deletes and gets a 303 (M5).
@@ -289,8 +289,8 @@ The system SHALL let an Operator change an unsettled Transfer's date, amount, Se
 
 ##### Scenario: Correct a typo
 
-- WHEN the Operator opens „Popraw” on an unsettled Transfer of 240,00 zł titled „Skladka 2026” and saves the title „Składka 2026”
-- THEN the register shows „Przelew został poprawiony.”, the row reads „Składka 2026”, 240,00 zł, „Nierozliczony”, marked „Poprawiony”, and nothing else changed
+- WHEN the Operator opens „Edytuj” on an unsettled Transfer of 240,00 zł titled „Skladka 2026” and saves the title „Składka 2026”
+- THEN the register shows „Przelew został zmieniony.”, the row reads „Składka 2026”, 240,00 zł, „Nierozliczony”, marked „Edytowany”, and nothing else changed
 
 ##### Scenario: Invalid correction
 
@@ -309,7 +309,7 @@ The system SHALL offer no correction of a settled Transfer, refuse one on the se
 ##### Scenario: Edit URL of a settled Transfer
 
 - WHEN the Operator opens the edit URL of a settled Transfer
-- THEN the page says „Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, links to its deletion, and has no form
+- THEN the page says „Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.”, links to its deletion, and has no form
 
 ##### Scenario: Settled while the form was open
 
@@ -375,7 +375,7 @@ The system SHALL refuse a correction or deletion from anyone who is not an Opera
 
 #### MODIFIED Requirement: The register lists Transfers by page with their settlement state
 
-The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Popraw” link on unsettled rows only and a „Usuń” link on every row, and SHALL show the number of unsettled Transfers above the list.
+The system SHALL list the Organization's Transfers by date, newest first, 50 per page, each with its Sender and marked in text as settled („Rozliczony”) when it has a saved Settlement or unsettled („Nierozliczony”) otherwise, with a „Rozlicz” link on unsettled rows only, a „Edytuj” link on unsettled rows only and a „Usuń” link on every row, and SHALL show the number of unsettled Transfers above the list.
 
 ##### Scenario: Second page
 
@@ -405,12 +405,12 @@ The system SHALL list the Organization's Transfers by date, newest first, 50 per
 ##### Scenario: New Transfers are unsettled
 
 - WHEN a Transfer has just been added
-- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Popraw” and „Usuń”
+- THEN the register labels it „Nierozliczony” and offers „Rozlicz”, „Edytuj” and „Usuń”
 
 ##### Scenario: Settled Transfers offer deletion only
 
 - WHEN a Transfer has a saved Settlement
-- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Popraw”
+- THEN its row reads „Rozliczony” and offers „Usuń”, with no „Rozlicz” or „Edytuj”
 
 ##### Scenario: Rolled-back Settlement
 
@@ -481,7 +481,7 @@ The system SHALL show, before a settled Transfer is deleted, every Allocation th
 | E5  | Double click on „Usuń przelew”, or a re-sent POST                                         | The button is disabled while pending. A re-sent POST after success gets `transfer.not_found` (the `version` cannot match a deleted row).                                                                                             |
 | E6  | `version` tampered with by an Operator                                                    | Only the current version succeeds, which is what a fresh page would post; the caller is an authorised Operator of the Organization. Nothing is gained.                                                                               |
 | E7  | The deleted Transfer was the only one on the last page                                    | The redirect's page no longer exists; the register clamps to the new last page and shows the notice.                                                                                                                                 |
-| E8  | A correction moves a Transfer's date to another page                                      | The register opens on the page that now holds it, marked „Poprawiony”, as #15 Q14 does for a backdated Transfer.                                                                                                                     |
+| E8  | A correction moves a Transfer's date to another page                                      | The register opens on the page that now holds it, marked „Edytowany”, as #15 Q14 does for a backdated Transfer.                                                                                                                      |
 | E9  | A correction that changes nothing                                                         | Saved: `version` and `updated_at` move and the notice shows. Harmless.                                                                                                                                                               |
 | E10 | A deleted duplicate's bank row is imported again (#16)                                    | It comes back unmarked (#16 Q4). Accepted there.                                                                                                                                                                                     |
 | E11 | A settled Transfer's Members include someone whose start date was later moved by SQL      | The ledger reports an Allocation before the start year but never counts it (#17 section 1); the before/after reflects that. No MVP path changes a start date.                                                                        |
@@ -552,7 +552,7 @@ Each step leaves `npm run check` green; steps that touch queries, actions or gua
 
 2. Extract `transferFieldsShape`; add `correctTransferInputSchema` and `deleteTransferInputSchema` with tests; add the new error codes and messages. **Exit:** `npm run check`.
 3. Add `getTransferForEdit` and `correctTransferAction`, the routes, and `correctedId` in `listTransfers` and the page-params parser. Register both operations; add `correct-transfer.int.test.ts`. **Exit:** `npm run check`, `npm run test:integration` (matrix and enforcement included).
-4. Give `AddTransferFormView` initial values, hidden fields, a submit label and extra links; add `CorrectTransferForm` and the edit page (both states, without links to the deletion page yet) with render tests; add „Popraw” and the corrected notice to the register, updating the Phase 1 tests to the MODIFIED scenarios for „Popraw”. **Exit:** `npm run check`, `npm run build`.
+4. Give `AddTransferFormView` initial values, hidden fields, a submit label and extra links; add `CorrectTransferForm` and the edit page (both states, without links to the deletion page yet) with render tests; add „Edytuj” and the corrected notice to the register, updating the Phase 1 tests to the MODIFIED scenarios for „Edytuj”. **Exit:** `npm run check`, `npm run build`.
 
 **Phase 3: Deletion.**
 

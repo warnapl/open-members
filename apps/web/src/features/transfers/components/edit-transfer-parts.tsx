@@ -9,7 +9,7 @@ import { TransferDetails } from "./transfer-details";
 const linkClass = "font-medium underline underline-offset-4";
 
 export const SETTLED_NOT_CORRECTABLE =
-  "Rozliczonego przelewu nie można poprawić. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.";
+  "Rozliczonego przelewu nie można edytować. Możesz go usunąć, a potem wprowadzić i rozliczyć ponownie.";
 
 /** The links under the correction form, and under the settled view. */
 export function EditTransferLinks({ transferId }: { transferId: string }) {

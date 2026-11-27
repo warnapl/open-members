@@ -11,12 +11,12 @@ describe("transferActionErrorMessage", () => {
     ],
     [
       "transfer.settled",
-      "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można poprawić, można go tylko usunąć.",
+      "Ten przelew został w międzyczasie rozliczony. Rozliczonego przelewu nie można edytować, można go tylko usunąć.",
     ],
     ["transfer.stale", "Przelew zmienił się w międzyczasie. Odśwież stronę i spróbuj ponownie."],
     [
       "transfer.correct_failed",
-      "Nie udało się zapisać poprawki. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.",
+      "Nie udało się zapisać zmian. Sprawdź w rejestrze, czy przelew się zmienił, zanim spróbujesz ponownie.",
     ],
     [
       "transfer.delete_failed",

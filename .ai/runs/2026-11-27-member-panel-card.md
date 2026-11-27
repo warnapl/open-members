@@ -79,3 +79,5 @@ Manual QA M1–M4 passed on f9522c0b (built standalone server, demo seed, screen
 Merge of main (#59, settlement conflicts in the picker label): b816d1fd
 
 Review fix (`om-auto-review-pr`, one nit): edb81d85
+
+CI fix (E2E hydration race in `settle-transfer.spec.ts`): f2416dad

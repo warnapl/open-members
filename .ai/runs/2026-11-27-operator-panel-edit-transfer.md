@@ -61,7 +61,7 @@ From the spec's Out of scope: correcting a settled Transfer or editing its Alloc
 
 ### Phase 1: Characterize
 
-- [ ] 1.1 Pin today's register links and notices
+- [x] 1.1 Pin today's register links and notices — 8a3220da
 
 ### Phase 2: Correction
 

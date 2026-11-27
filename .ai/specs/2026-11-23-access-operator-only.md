@@ -1,5 +1,7 @@
 # Access: only Operators can use the Operator panel, enforced on the server
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear. Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 
 Status: **Approved by the owner on 2026-11-23 (revision 2).** The owner answered Q1–Q6 on the skeleton and Q7–Q8, which came up during design, on 2026-11-23. Revision 2 applies the [pre-implementation review](../analysis/pre-implement-2026-11-23-access-operator-only.md). Implementation also waits for #11 to merge (see the readiness gate in Dependencies).

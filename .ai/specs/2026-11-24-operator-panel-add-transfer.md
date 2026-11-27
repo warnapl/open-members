@@ -1,5 +1,7 @@
 # Operator panel: an Operator adds a Transfer by hand
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-card.md` (2026-11-26) — sections: Scope and exclusions, the "Demo seed Transfers" line, in part (Ola's one demo Transfer). Current state: see the new spec.
 
 Extends: .ai/specs/2026-11-23-access-operator-only.md

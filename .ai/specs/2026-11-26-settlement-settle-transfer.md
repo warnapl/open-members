@@ -1,5 +1,7 @@
 # Settlement: an Operator settles a Transfer
 
+> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-card.md` (2026-11-26) — sections: Data Model › Seed and builders, the sentence on Ola's unpaid 2025; Implementation Plan › Follow-ups, #25 line, in part (Ola's one demo Transfer). Current state: see the new spec.
 
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Downstream and Implementation Plan › Follow-ups, the "#18, #21, #22" line, in part (#18 reads Allocations only, not `dues_rates`, the start date or the ledger). Current state: see the new spec.

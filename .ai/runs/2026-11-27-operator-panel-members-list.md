@@ -66,7 +66,7 @@ From the spec's Out of scope:
 
 ### Phase 1: Core
 
-- [ ] 1.1 Add summarizeDues to the core
+- [x] 1.1 Add summarizeDues to the core — 7a993f6a
 
 ### Phase 2: Data
 
@@ -80,3 +80,5 @@ From the spec's Out of scope:
 ### Phase 4: Archive and QA
 
 - [ ] 4.1 Archive the Delta and run the full checks and manual QA
+
+Branch coverage of `dues-summary.ts`: 100% lines, branches and functions, measured with Node's built-in test coverage through a scratch adapter mapping the `vitest` API onto `node:test` (no new dependency), as the #17 run did.

@@ -48,10 +48,10 @@ Rename the Operator panel from „Panel zarządu” at `/operator` to „Zaplecz
 
 ### Phase 1: „Zaplecze” at /backoffice
 
-- [ ] 1.1 Characterize the frozen tests on unchanged code
-- [ ] 1.2 Move the folder and the route constants
-- [ ] 1.3 Relabel to „Zaplecze”
-- [ ] 1.4 Route-tree check
-- [ ] 1.5 E2E
-- [ ] 1.6 Docs
-- [ ] 1.7 Archive the Delta
+- [x] 1.1 Characterize the frozen tests on unchanged code — no commit (53 tests green on b516f87a)
+- [x] 1.2 Move the folder and the route constants — e192e044
+- [x] 1.3 Relabel to „Zaplecze” — 1ad926d7
+- [x] 1.4 Route-tree check — 22c0f1f3
+- [x] 1.5 E2E — 0c578417
+- [x] 1.6 Docs — d817b789
+- [x] 1.7 Archive the Delta — 06466d46

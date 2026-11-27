@@ -338,16 +338,14 @@ describe("#24: „Dodaj rok” offers the next year that still owes (R05)", () =
   });
 });
 
+const ADD_EWA: SettleFormEvent[] = [{ type: "pick", memberId: EWA }, { type: "addMember" }];
+
 describe("#24: the offer needs a ledger in the Transfer's currency (E10, ADR-0004)", () => {
   it("adds empty rows and announces no offer when the currencies differ", () => {
     const real = settleFormContext(formData());
     const context = { ...real, currency: "EUR" as typeof real.currency };
     const reducer = settleFormReducer(context);
-    const added = [
-      { type: "pick", memberId: EWA },
-      { type: "addMember" },
-    ] satisfies SettleFormEvent[];
-    const state = added.reduce(reducer, INITIAL_SETTLE_FORM_STATE);
+    const state = ADD_EWA.reduce(reducer, INITIAL_SETTLE_FORM_STATE);
 
     expect(rowsOf(state, EWA)).toEqual([["", ""]]);
     expect(state.announcement).toBe(`Dodano: Nowak Ewa (${no(1)}).`);
@@ -362,10 +360,7 @@ describe("#24: the offer needs a ledger in the Transfer's currency (E10, ADR-000
   it("adds an empty row when the Member's ledger is unavailable", () => {
     const real = settleFormContext(formData());
     const reducer = settleFormReducer({ ...real, ledger: () => null });
-    const state = [{ type: "pick", memberId: EWA }, { type: "addMember" }].reduce(
-      reducer,
-      INITIAL_SETTLE_FORM_STATE,
-    );
+    const state = ADD_EWA.reduce(reducer, INITIAL_SETTLE_FORM_STATE);
 
     expect(rowsOf(state, EWA)).toEqual([["", ""]]);
   });

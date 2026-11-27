@@ -74,13 +74,13 @@ One difference, recorded under the spec's rule for differences (it changes no de
 
 ### Phase 1: Dependency and core
 
-- [ ] 1.1 papaparse dependency and ADR-0001 entry
-- [ ] 1.2 Core transferMatchKey
+- [x] 1.1 papaparse dependency and ADR-0001 entry — f95a9799
+- [x] 1.2 Core transferMatchKey — 3633ed29
 
 ### Phase 2: Reading the export
 
-- [ ] 2.1 formInput file fields
-- [ ] 2.2 Bank format, readBankExport, mapExportRow, left-out summary, buildImportPreview
+- [x] 2.1 formInput file fields — d3496d1f
+- [x] 2.2 Bank format, readBankExport, mapExportRow, left-out summary, buildImportPreview — 43b46e2c
 
 ### Phase 3: Actions and query
 

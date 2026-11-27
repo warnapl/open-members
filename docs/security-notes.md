@@ -1,6 +1,6 @@
 # Security notes
 
-What this repository enables for coding agents and CI, and where each secret is stored. Values are never written here, only locations and variable names. The policy itself is in [engineering-standards.md, "Security and privacy"](../.ai/specs/engineering-standards.md#security-and-privacy-eu-gdpr): secrets live only in `.env` (git-ignored) or the deployment environment.
+What this repository enables for coding agents and CI, and where each secret is stored. Values are never written here, only locations and variable names. The policy itself is in [engineering-standards.md, "Security and privacy"](../.ai/specs/engineering-standards.md#security-and-privacy-eu-gdpr): secrets live only in `.env` or `.env.local` (both git-ignored) or the deployment environment.
 
 ## Enabled tools and permissions
 
@@ -8,24 +8,25 @@ What this repository enables for coding agents and CI, and where each secret is 
 
 The repository configures only what is listed here. Each developer's own agent settings (`~/.claude/settings.json`, `~/.codex/config.toml`) decide everything else, including the permission mode, the Codex sandbox and approval policy, and any MCP servers.
 
-| Agent       | Committed config        | What it enables                                                                                                                                                                                      |
-| ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `.claude/settings.json` | One `PreToolUse` hook on `Read` that denies `.env` ([agent-hooks.md](agent-hooks.md)). No `permissions` allow, ask or deny rules, no `defaultMode`, no MCP servers (there is no `.mcp.json`).        |
-| Claude Code | `.claude/skills/`       | 74 vendored skills, copies of `.agents/skills/` pinned in `skills-lock.json`. None declares `allowed-tools`, so no skill pre-approves a tool.                                                        |
-| Codex       | `.codex/hooks.json`     | One `PreToolUse` hook on shell commands (`Bash`) that denies commands naming `.env`. Runs only in a trusted project after the hook is trusted in `/hooks`. There is no project `.codex/config.toml`. |
-| Codex       | `.agents/skills/`       | The same 74 skills.                                                                                                                                                                                  |
+| Agent       | Committed config        | What it enables                                                                                                                                                                                                      |
+| ----------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `.claude/settings.json` | One `PreToolUse` hook on `Read` that denies `.env` and `.env.local` ([agent-hooks.md](agent-hooks.md)). No `permissions` allow, ask or deny rules, no `defaultMode`, no MCP servers (there is no `.mcp.json`).       |
+| Claude Code | `.claude/skills/`       | 74 vendored skills, copies of `.agents/skills/` pinned in `skills-lock.json`. None declares `allowed-tools`, so no skill pre-approves a tool.                                                                        |
+| Codex       | `.codex/hooks.json`     | One `PreToolUse` hook on shell commands (`Bash`) that denies commands naming `.env` or `.env.local`. Runs only in a trusted project after the hook is trusted in `/hooks`. There is no project `.codex/config.toml`. |
+| Codex       | `.agents/skills/`       | The same 74 skills.                                                                                                                                                                                                  |
 
 Built-in tools are not restricted by the repository. With default settings both agents can read and edit files in the checkout and run shell commands, subject to their approval prompts. A Codex `workspace-write` sandbox limits writes, not reads. The hook is the only repository-level control on reading secrets, and [agent-hooks.md](agent-hooks.md#uncovered-read-paths) lists the read paths it does not cover.
 
 ### GitHub Actions
 
-| Workflow                         | `GITHUB_TOKEN` permissions | Notes                                                                                                            |
-| -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`       | `contents: read`           | Triggers on `push` to `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
-| `.github/workflows/pr-title.yml` | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.   |
-| `.github/dependabot.yml`         | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.    |
+| Workflow                                | `GITHUB_TOKEN` permissions | Notes                                                                                                            |
+| --------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`              | `contents: read`           | Triggers on `push` to `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
+| `.github/workflows/pr-title.yml`        | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.   |
+| `.github/workflows/cloudflare-demo.yml` | `contents: read`           | Manual (`workflow_dispatch`) only. Secrets reach only the deploy steps, through the `aitl-demo` environment.     |
+| `.github/dependabot.yml`                | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.    |
 
-No workflow references `secrets.*` or `vars.*`.
+Only `cloudflare-demo.yml` references `secrets.*` or `vars.*`, and only in the steps that run when its deploy input is on (see [Cloudflare demo](#cloudflare-demo)).
 
 ### Local services
 
@@ -36,7 +37,7 @@ No workflow references `secrets.*` or `vars.*`.
 
 ### Local development
 
-**Location:** `.env` at the repository root. `npm run env:init` creates it from `.env.example`. Git ignores `.env` and `.env.*`, except `.env.example`, which holds safe local values only. Docker Compose, the Prisma CLI (`apps/web/prisma.config.ts`) and Next.js (`apps/web/next.config.ts`) all read this one file, and variables already set in the environment take precedence. The agent hooks deny reads of it.
+**Location:** `.env` at the repository root. `npm run env:init` creates it from `.env.example`. Git ignores `.env` and `.env.*`, except `.env.example`, which holds safe local values only. Docker Compose, the Prisma CLI (`apps/web/prisma.config.ts`) and Next.js (`apps/web/next.config.ts`) all read this file, and variables already set in the environment take precedence. The Prisma CLI and Next.js read an optional root `.env.local` first. `neon init` writes the Cloudflare demo's Neon connection strings (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`) there. The agent hooks deny reads of both files.
 
 | Variable                                        | Secret                   | Used by                                            |
 | ----------------------------------------------- | ------------------------ | -------------------------------------------------- |
@@ -69,7 +70,7 @@ The integration job starts its own PostgreSQL through Testcontainers with test-o
 
 ### Deployment
 
-**Location:** the hosting platform's environment variables or secret settings. There is no deployment yet. [hosting-options.md](hosting-options.md) plans a container image that is configured only through environment variables, with deployment files to come in `deploy/`. Nothing deployment-related is stored in the repository.
+**Location:** the hosting platform's environment variables or secret settings. There is no self-hosted deployment yet. [hosting-options.md](hosting-options.md) plans a container image that is configured only through environment variables, with deployment files to come in `deploy/`. The only deployment files in the repository are for the [Cloudflare demo](#cloudflare-demo), and they hold no secrets.
 
 | Variable                                                     | Secret | Notes                                                                               |
 | ------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------- |
@@ -79,6 +80,19 @@ The integration job starts its own PostgreSQL through Testcontainers with test-o
 | `OPEN_MEMBERS_ORG_SLUG`                                      | No     | The one Organization the deployment serves                                          |
 | `OPEN_MEMBERS_TRUST_PROXY`                                   | No     | `1` only behind a reverse proxy that overwrites `X-Forwarded-For`                   |
 | `OPEN_MEMBERS_ALLOW_DEMO_SEED`, `OPEN_MEMBERS_DEMO_PASSWORD` | —      | Never set on a deployment: they create demo accounts with a known password          |
+
+### Cloudflare demo
+
+**Location:** the `aitl-demo` GitHub environment, read only by the deploy steps of `.github/workflows/cloudflare-demo.yml`. The Worker receives `BETTER_AUTH_SECRET` as a Wrangler secret from a temporary file, never on the command line. The packaging and smoke-test steps use plain-text placeholders and a throwaway PostgreSQL service ([guide](cloudflare-demo.md)).
+
+| Name                    | Kind     | Notes                                                            |
+| ----------------------- | -------- | ---------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Secret   | Deploys the Worker                                               |
+| `DATABASE_URL_UNPOOLED` | Secret   | Direct Neon connection for `prisma migrate deploy`               |
+| `BETTER_AUTH_SECRET`    | Secret   | At least 32 characters, checked before deployment                |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account                                               |
+| `HYPERDRIVE_ID`         | Variable | Hyperdrive configuration; the Worker gets the connection from it |
+| `BETTER_AUTH_URL`       | Variable | HTTPS origin of the demo, checked before deployment              |
 
 ## Prompt injection attempt
 

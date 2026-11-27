@@ -79,6 +79,14 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **No Better Auth organization plugin (Q2).** Organizations, member profiles and the per-organisation role (`member` or `operator`) are our own `Organization` and `MemberProfile` tables. They follow the standards: UUID v7 keys and composite `organization_id` foreign keys, which the plugin's schema does not.
 - **No Better Auth HTTP route (Q10).** The `/api/auth/[...all]` catch-all is removed. Our code calls Better Auth only through its server API (`auth.api.*`), from the two Server Actions `signInAction` and `signOutAction`. That closes the account-changing endpoints (user update, email change, account deletion), which the read-only profile forbids. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
 
+**Cloudflare demo amendments (2026-11-27, #61):**
+
+- **A second, demo-only deployment target.** The Klub Gumowej Kaczki demo runs as a Cloudflare Worker, packaged with OpenNext and backed by a Neon PostgreSQL database through Hyperdrive ([guide](../cloudflare-demo.md)). The Docker image stays the self-hosting distribution. The demo holds synthetic data only, because Workers and Hyperdrive do not keep data in the EU.
+- **Configuration amends the single `.env`.** Next.js and the Prisma CLI read the root `.env.local` first, then `.env`, so `neon init` can point local commands at Neon without editing the Compose settings. Variables already in the environment still win. The Prisma CLI prefers `DATABASE_URL_UNPOOLED`, Neon's direct endpoint, unless `DATABASE_URL` is set in the environment. Docker Compose reads only `.env`. The agent hooks protect both files.
+- **A second Prisma client.** The `workerClient` generator (`runtime = "workerd"`) writes `apps/web/src/generated/prisma-worker`, and the Worker build aliases `@/generated/prisma/client` to it. On a Worker, `src/server/db.ts` creates one client per request from the `HYPERDRIVE` binding.
+- **Cache Components and partial prefetching are off in the Worker build only** (`OPEN_MEMBERS_WORKER_BUILD=1`). Workerd hung while resuming those responses on sign-in. The Node build keeps them on.
+- **Development dependencies added:** `@opennextjs/cloudflare` (MIT), `wrangler` (MIT or Apache-2.0) and, at the root, `@neon/config` (Apache-2.0, the configuration file read by the Neon CLI).
+
 ## Consequences
 
 **Positive**
@@ -99,6 +107,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 
 - `typescript-eslint` supports TypeScript 7, `eslint-config-next` supports ESLint 10, or Prisma 8 reaches stable and Better Auth supports it.
 - Cache Components causes friction beyond the budget above.
+- A Workerd or OpenNext release resumes Cache Components responses reliably, so the Worker build can match the Node build again.
 
 ## Assumptions and verification
 

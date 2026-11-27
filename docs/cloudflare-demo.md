@@ -13,6 +13,8 @@ neon deploy
 
 Neon writes the connection variables to the git-ignored root `.env.local`, or to an existing `.env`. The Node server reads the pooled `DATABASE_URL`. The Prisma CLI prefers `DATABASE_URL_UNPOOLED` from the local files for migrations. A `DATABASE_URL` explicitly set in the process environment takes precedence, so tests and CI can select a different database. Supply `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `OPEN_MEMBERS_ORG_SLUG=klub-gumowej-kaczki` for a local app run.
 
+While `.env.local` exists, every local command that reads the root settings uses Neon instead of the Compose database. That includes `npm run dev`, `npm run db:seed` and `npm run db:migrate`. Apply migrations to Neon only with `npm run db:migrate:deploy`. `db:migrate` runs `prisma migrate dev`, which can offer to reset a database that has drifted. To go back to local development, rename or delete `.env.local`. The [agent hooks](agent-hooks.md) block agents from reading it.
+
 Run `npm run db:migrate:deploy` to apply the committed migrations. Prepare demo users with the [local demo seed](development.md#sign-in-to-the-local-demo) and import only synthetic data into the migrated demo database.
 
 ## Package and deploy

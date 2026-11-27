@@ -33,7 +33,7 @@ packages/core/                  @open-members/core: dues and membership rules (A
 apps/web/                       @open-members/web: the Next.js app
   prisma/schema.prisma            database schema
   prisma/migrations/              committed SQL migrations
-  prisma.config.ts                Prisma CLI config (loads the root .env)
+  prisma.config.ts                Prisma CLI config (loads the root .env.local and .env)
   src/app/                        routes only: pages, layouts, route handlers (thin)
   src/features/<area>/            use cases per area: actions.ts, queries.ts, schemas.ts, components/
   src/server/                     server-only infrastructure: env.ts, db.ts, auth.ts, health.ts, guards
@@ -46,7 +46,7 @@ docs/                           architecture, ADRs, hosting options
 
 **Dependency direction:** `src/app` → `src/features` → `src/server` and `@open-members/core`. The core imports nothing from the app. Features never import from `src/app`. Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`. Every `actions.ts` starts with `"use server"`.
 
-**Configuration:** one `.env` at the repository root, created from `.env.example` with `npm run env:init`. Docker Compose, the Prisma CLI (`prisma.config.ts`) and Next.js (`next.config.ts`) all read it. Variables already set in the environment take precedence. Only `src/server/env.ts` reads server secrets, and it validates them with Zod on first use.
+**Configuration:** one `.env` at the repository root, created from `.env.example` with `npm run env:init`. Docker Compose, the Prisma CLI (`prisma.config.ts`) and Next.js (`next.config.ts`) all read it. The Prisma CLI and Next.js read an optional root `.env.local` first, which `neon init` writes for the Cloudflare demo ([ADR-0001](../../docs/adr/0001-tech-stack.md)). Variables already set in the environment take precedence. Only `src/server/env.ts` reads server secrets, and it validates them with Zod on first use. The one exception is the Worker's `HYPERDRIVE` binding, which `src/server/db.ts` reads from the request context.
 
 ## Naming
 
@@ -293,7 +293,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
   - No CDNs, analytics or remote fonts; `next/font` self-hosts fonts at build time.
   - Better Auth telemetry is off.
   - Next.js telemetry is disabled in CI, and contributors run `npx next telemetry disable`.
-- **Secrets** live only in `.env` (git-ignored) or the deployment environment. `.env.example` holds safe local values only.
+- **Secrets** live only in `.env` or `.env.local` (both git-ignored) or the deployment environment. `.env.example` holds safe local values only.
 - **Logs** contain no personal or financial data: IDs, counts and error names only.
   - A handler that catches a database error logs only an event name, the action name, and the error's name and code (`safeErrorLabel` in `src/server/safe-error.ts`), never its message.
 - **Health checks** (`/healthz`, starter page) report only up or down. They never show connection details.

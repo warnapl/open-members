@@ -1,6 +1,6 @@
-# Agent hooks: blocking reads of `.env`
+# Agent hooks: blocking reads of `.env` and `.env.local`
 
-Claude Code and Codex both load a `PreToolUse` hook from this repository. It stops the agent's file-reading tool from opening the local `.env` file. The hook is a guardrail against accidental reads. It is not a security boundary: the [uncovered read paths](#uncovered-read-paths) below still reach `.env`.
+Claude Code and Codex both load a `PreToolUse` hook from this repository. It stops the agent's file-reading tool from opening the local `.env` file and the `.env.local` override, which `neon init` fills with real database credentials for the [Cloudflare demo](cloudflare-demo.md). The hook is a guardrail against accidental reads. It is not a security boundary: the [uncovered read paths](#uncovered-read-paths) below still reach both files.
 
 | What                | Where                                                                                                                      |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Claude Code and Codex both load a `PreToolUse` hook from this repository. It sto
 
 - **Event:** `PreToolUse`.
 - **Config path:** `.claude/settings.json` (project settings, committed). The handler runs `node` directly with the script path in `args`, so no shell is involved on any platform.
-- **Tool scope:** matcher `Read`, the built-in file-reading tool. Claude Code passes `tool_input.file_path` as an absolute path. The hook denies it when it is `<root>/.env`, where `<root>` is the checkout that holds the script, `$CLAUDE_PROJECT_DIR`, or the session's `cwd`. Paths compare case-insensitively on Windows. Other files named `.env` (for example `apps/web/.env`) are not matched.
+- **Tool scope:** matcher `Read`, the built-in file-reading tool. Claude Code passes `tool_input.file_path` as an absolute path. The hook denies it when it is `<root>/.env` or `<root>/.env.local`, where `<root>` is the checkout that holds the script, `$CLAUDE_PROJECT_DIR`, or the session's `cwd`. Paths compare case-insensitively on Windows. Other files named `.env` (for example `apps/web/.env`) are not matched.
 
 **To enable it:**
 
@@ -29,7 +29,7 @@ To turn hooks off for one run: `claude --settings '{"disableAllHooks": true}'`. 
 
 - **Event:** `PreToolUse`.
 - **Config path:** `.codex/hooks.json` (project layer). `command` is used on macOS and Linux. `commandWindows` wraps the same call in PowerShell, because Codex may run hook commands through `cmd.exe`, which cannot expand `$(git rev-parse --show-toplevel)`. Both forms locate the script from the git root, so they work from any subdirectory.
-- **Tool scope:** matcher `^Bash$`. Codex has no dedicated file-reading tool; it reads files through shell commands, and both shell paths (`shell` and unified `exec_command`) are matched as `Bash`. Paths in a command cannot be resolved reliably, so the hook splits `tool_input.command` on whitespace, quotes and shell operators and denies the command when any token's last path segment is `.env`. `.env.example` passes.
+- **Tool scope:** matcher `^Bash$`. Codex has no dedicated file-reading tool; it reads files through shell commands, and both shell paths (`shell` and unified `exec_command`) are matched as `Bash`. Paths in a command cannot be resolved reliably, so the hook splits `tool_input.command` on whitespace, quotes and shell operators and denies the command when any token's last path segment is `.env` or `.env.local`. `.env.example` passes.
 
 **To enable it:**
 

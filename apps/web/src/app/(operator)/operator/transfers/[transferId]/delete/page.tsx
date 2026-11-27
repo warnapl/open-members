@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DeleteTransferForm } from "@/features/transfers/components/delete-transfer-form";
-import {
-  SettledDeletionPreview,
-  UnsettledDeletionNote,
-} from "@/features/transfers/components/delete-transfer-parts";
-import { TransferDetails } from "@/features/transfers/components/transfer-details";
+import { DeleteTransferView } from "@/features/transfers/components/delete-transfer-parts";
 import { getTransferDeletion } from "@/features/transfers/queries";
 import { requireOperator } from "@/server/guards";
 
@@ -32,22 +27,11 @@ async function DeleteTransfer({ params }: Pick<Props, "params">) {
   // `getTransferDeletion` answers a malformed id with null, as for an unknown one.
   const deletion = await getTransferDeletion(ctx, transferId);
   if (!deletion) notFound();
-  const { transfer } = deletion;
 
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Usuń przelew</h1>
-      <TransferDetails transfer={transfer} />
-      {transfer.settled ? (
-        <SettledDeletionPreview deletion={deletion} />
-      ) : (
-        <UnsettledDeletionNote />
-      )}
-      <DeleteTransferForm
-        transferId={transfer.id}
-        version={transfer.version}
-        settled={transfer.settled}
-      />
+      <DeleteTransferView deletion={deletion} />
     </>
   );
 }

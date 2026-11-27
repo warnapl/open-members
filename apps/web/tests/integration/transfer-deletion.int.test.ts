@@ -24,7 +24,8 @@ beforeEach(async () => {
     "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, organizations",
   );
   const org = await buildConfiguredOrganization();
-  orgB = (await buildOrganization()).id;
+  // B's Rate differs from A's, so reading B's Rates in place of A's changes every due.
+  orgB = (await buildOrganization({ duesRate: { amountMinor: 99_000 } })).id;
   // The queries read only the Organization from the context.
   ctx = { organizationId: org.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
 });
@@ -248,17 +249,29 @@ describe("getTransferDeletion", () => {
 
   it("never reads another Organization's Members or Allocations", async () => {
     const { transfer } = await demoScene();
-    // B's own Member and Allocation, which a query ignoring the Organization would read.
-    const ofB = await buildTransfer(orgB, { title: "B-Składka" });
-    const memberOfB = await buildMemberProfile(orgB, { firstName: "B-Beata" });
-    await buildAllocation(orgB, { transferId: ofB.id, memberId: memberOfB.id, duesYear: 2027 });
+    // B's own Member, Allocations and Rate (99 000), which a query ignoring the Organization
+    // would read: B's Rate would break A's schedule or change every amount due.
+    const ofB = await buildTransfer(orgB, { title: "B-Składka", amountMinor: 99_000 });
+    const memberOfB = await buildMemberProfile(orgB, { firstName: "B-Beata", lastName: "B-Obca" });
+    await buildAllocation(orgB, {
+      transferId: ofB.id,
+      memberId: memberOfB.id,
+      amountMinor: 99_000,
+      rateMinor: 99_000,
+    });
 
     const deletion = await getTransferDeletion(ctx, transfer.id);
 
-    expect(JSON.stringify(deletion)).not.toMatch(/B-/);
-    expect(deletion?.members.find((member) => member.label.startsWith("Nowak"))).toMatchObject({
-      paidThroughNow: "2026-12-31",
-    });
+    expect(JSON.stringify(deletion)).not.toMatch(/B-|99000/);
+    expect(deletion?.allocations).toHaveLength(2);
+    expect(deletion?.members).toHaveLength(2);
+    for (const member of deletion?.members ?? []) {
+      expect(member).toMatchObject({
+        paidThroughNow: "2026-12-31",
+        paidThroughAfter: null,
+        years: [{ year: 2026, dueBeforeMinor: 0, dueAfterMinor: 12_000 }],
+      });
+    }
   });
 });
 

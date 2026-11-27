@@ -145,7 +145,9 @@ describe("a valid correction (Delta › An Operator corrects an unsettled Transf
     const target = await redirectTarget(correctTransferAction(correction(transfer)));
 
     expect(target).toBe(`/operator/transfers?corrected=${transfer.id}`);
-    expect(await rowOf(transfer.id)).toMatchObject({ title: "Skladka 2026", version: 2 });
+    const row = await rowOf(transfer.id);
+    expect(row).toMatchObject({ title: "Skladka 2026", version: 2 });
+    expect(row.updatedAt.getTime()).toBeGreaterThan(transfer.updatedAt.getTime());
   });
 
   it("opens the register on the page that now holds a backdated Transfer (E8)", async () => {
@@ -255,6 +257,80 @@ describe("a refused correction", () => {
       ok: false,
       error: "transfer.settled",
     });
+  });
+
+  /**
+   * Runs `write` in a transaction that holds the Transfer's row lock while the correction
+   * starts: the correction's classification read sees the Transfer unsettled at version 1,
+   * its update waits on the lock, and the write commits before the update re-checks. So the
+   * miss is classified after the update (spec, section 4, step 4), not by the first read.
+   */
+  async function correctDuring(
+    transferId: string,
+    posted: Record<string, string>,
+    write: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<unknown>,
+  ) {
+    let locked!: () => void;
+    let release!: () => void;
+    const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const writer = db.$transaction(
+      async (tx) => {
+        await tx.transfer.update({ where: { id: transferId }, data: { version: 2 } });
+        await write(tx);
+        locked();
+        await released;
+      },
+      { timeout: 20_000 },
+    );
+    await lockTaken;
+    const correcting = correctTransferAction(posted);
+    // Wait until the correction's update is blocked on the row lock.
+    for (let attempt = 0; ; attempt++) {
+      const [waiting] = await db.$queryRaw<{ count: bigint }[]>`
+        SELECT count(*) AS count FROM pg_locks WHERE NOT granted`;
+      if ((waiting?.count ?? 0n) > 0n) break;
+      if (attempt > 200) throw new Error("The correction never waited on the row lock.");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    release();
+    await writer;
+    return correcting;
+  }
+
+  it("classifies a Settlement committed while the update waited as transfer.settled", async () => {
+    const transfer = await buildTransfer(ctx.organizationId, ORIGINAL);
+    const member = await buildMemberProfile(ctx.organizationId);
+    const posted = correction(transfer, { title: "Składka 2026" });
+
+    const result = await correctDuring(transfer.id, posted, (tx) =>
+      tx.allocation.create({
+        data: {
+          organizationId: ctx.organizationId,
+          transferId: transfer.id,
+          memberId: member.id,
+          duesYear: 2026,
+          amountMinor: 12_000n,
+          currency: "PLN",
+          rateMinor: 12_000n,
+        },
+      }),
+    );
+
+    expect(result).toEqual({ ok: false, error: "transfer.settled" });
+    expect(await rowOf(transfer.id)).toMatchObject({ title: "Skladka 2026", version: 2 });
+  });
+
+  it("classifies a deletion committed while the update waited as transfer.not_found", async () => {
+    const transfer = await buildTransfer(ctx.organizationId, ORIGINAL);
+    const posted = correction(transfer, { title: "Składka 2026" });
+
+    const result = await correctDuring(transfer.id, posted, (tx) =>
+      tx.transfer.delete({ where: { id: transfer.id } }),
+    );
+
+    expect(result).toEqual({ ok: false, error: "transfer.not_found" });
+    expect(await db.transfer.count({ where: { id: transfer.id } })).toBe(0);
   });
 
   it("refuses a Transfer changed since the form loaded (transfer.stale)", async () => {

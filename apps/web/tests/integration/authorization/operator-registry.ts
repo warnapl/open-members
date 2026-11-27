@@ -326,8 +326,14 @@ export const operatorOperations: OperatorOperation[] = [
               updated_at: expect.any(Date),
             }
           : row;
-      expect(before.transfers?.find((row) => row.id === transferId)?.version).toBe(1);
+      const beforeRow = before.transfers?.find((row) => row.id === transferId);
+      const afterRow = after.transfers?.find((row) => row.id === transferId);
+      expect(beforeRow?.version).toBe(1);
       expect(after).toEqual({ ...before, transfers: (before.transfers ?? []).map(correct) });
+      // `updated_at` really moves (E9), not only stays a date.
+      expect((afterRow?.updated_at as Date).getTime()).toBeGreaterThan(
+        (beforeRow?.updated_at as Date).getTime(),
+      );
     },
     crossOrgTargetInput: (world) => ({
       ...correctInputOfA(world),

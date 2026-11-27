@@ -2,6 +2,8 @@ import type { CalendarDate, CurrencyCode } from "@open-members/core";
 import { formatMoney } from "@/features/money/format";
 import { formatCalendarDate } from "../format";
 import type { AffectedMember, ReopenedYear, TransferDeletion } from "../queries";
+import { DeleteTransferForm } from "./delete-transfer-form";
+import { TransferDetails } from "./transfer-details";
 
 // The deletion page's read-only parts (edit-transfer spec, section 5, Q2 and Q3). Server
 // Components; the page loads the data. Every change is text, so colour is never the only
@@ -107,5 +109,28 @@ export function SettledDeletionPreview({ deletion }: { deletion: TransferDeletio
       </ul>
       <p>{SETTLED_DELETION_NOTE}</p>
     </div>
+  );
+}
+
+/**
+ * The deletion page under its heading: the Transfer's details, the settled preview (Q2) or the
+ * unsettled note (Q3), and the confirm form posting the version the page shows.
+ */
+export function DeleteTransferView({ deletion }: { deletion: TransferDeletion }) {
+  const { transfer } = deletion;
+  return (
+    <>
+      <TransferDetails transfer={transfer} />
+      {transfer.settled ? (
+        <SettledDeletionPreview deletion={deletion} />
+      ) : (
+        <UnsettledDeletionNote />
+      )}
+      <DeleteTransferForm
+        transferId={transfer.id}
+        version={transfer.version}
+        settled={transfer.settled}
+      />
+    </>
   );
 }

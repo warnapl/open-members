@@ -8,14 +8,18 @@ import {
   type Money,
 } from "@open-members/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AffectedMember, TransferDeletion } from "../queries";
 import {
+  DeleteTransferView,
   paidThroughLine,
   reopenedYearLine,
   SettledDeletionPreview,
   UnsettledDeletionNote,
 } from "./delete-transfer-parts";
+
+// The form's action is covered by integration tests; here only the page's markup.
+vi.mock("../actions", () => ({ deleteTransferAction: vi.fn() }));
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
   if (!result.ok) throw new Error(result.error);
@@ -174,5 +178,35 @@ describe("SettledDeletionPreview (Q2, Delta › The demo Transfer)", () => {
     );
     expect(markup).toContain("&lt;b&gt;Ewa&lt;/b&gt;");
     expect(markup).not.toContain("<b>Ewa");
+  });
+});
+
+describe("DeleteTransferView, the deletion page in its two states", () => {
+  it("shows a settled Transfer's details, the preview and the button naming its Allocations", () => {
+    const html = renderToStaticMarkup(<DeleteTransferView deletion={DEMO} />);
+
+    expect(html.indexOf("<dl")).toBeLessThan(html.indexOf("Ten przelew jest rozliczony."));
+    expect(html).toContain("Przewidywana zmiana składek:");
+    expect(html).not.toContain("Usunięty przelew zniknie z rejestru.");
+    expect(html).toMatch(/<input type="hidden" name="version" value="2"\/>/);
+    expect(html).toMatch(/<button[^>]*>Usuń przelew i jego przypisania<\/button>/);
+  });
+
+  it("shows an unsettled Transfer's details, the short note and „Usuń przelew” (Q3)", () => {
+    const unsettled: TransferDeletion = {
+      transfer: { ...DEMO.transfer, settled: false, version: 1 },
+      allocations: [],
+      members: [],
+    };
+    const html = renderToStaticMarkup(<DeleteTransferView deletion={unsettled} />);
+
+    expect(html).toContain("<dl");
+    expect(html).toContain(
+      "Usunięty przelew zniknie z rejestru. Aplikacja nie zachowa po nim śladu.",
+    );
+    expect(html).not.toContain("Przewidywana zmiana składek:");
+    expect(html).not.toContain("<table");
+    expect(html).toMatch(/<input type="hidden" name="version" value="1"\/>/);
+    expect(html).toMatch(/<button[^>]*>Usuń przelew<\/button>/);
   });
 });

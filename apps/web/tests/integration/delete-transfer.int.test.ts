@@ -317,7 +317,12 @@ describe("a failed deletion (R08, E12)", () => {
     const member = await buildMemberProfile(ctx.organizationId);
     const sender = "Zofia Unikalna-Nadawczyni";
     const title = "Tytuł-Znacznik-7731";
-    const transfer = await buildTransfer(ctx.organizationId, { sender, title, version: 2 });
+    const transfer = await buildTransfer(ctx.organizationId, {
+      sender,
+      title,
+      amountMinor: 77_777,
+      version: 2,
+    });
     await buildAllocation(ctx.organizationId, { transferId: transfer.id, memberId: member.id });
     // Raises on the Transfer's delete, after `allocation.deleteMany` ran in the same
     // transaction; its message quotes the row. No seam in production code.
@@ -346,7 +351,7 @@ describe("a failed deletion (R08, E12)", () => {
         ],
       ]);
       const serialized = stableJson([logged.mock.calls, result]);
-      for (const secret of [sender, title, "Failing row"]) {
+      for (const secret of [sender, title, "77777", "777,77", "Failing row"]) {
         expect(serialized).not.toContain(secret);
       }
     } finally {

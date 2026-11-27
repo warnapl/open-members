@@ -19,7 +19,7 @@ import {
 } from "@open-members/core";
 import { parseAmountText, toMinorUnits } from "@/features/money/amount";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "@/features/transfers/format";
+import { formatCalendarDate } from "@/features/dates/format";
 import type { SettleMember, SettleTransfer } from "../queries";
 
 // The settle form's screen state and the numbers it shows (settle-transfer spec, section 5).

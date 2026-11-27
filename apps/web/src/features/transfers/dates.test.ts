@@ -1,7 +1,6 @@
 import { calendarDateFromIso, type CalendarDate } from "@open-members/core";
 import { describe, expect, it } from "vitest";
 import { calendarDateFromDb, calendarDateToDb, todayInWarsaw } from "./dates";
-import { formatCalendarDate } from "./format";
 
 function date(iso: string): CalendarDate {
   const result = calendarDateFromIso(iso);
@@ -58,13 +57,4 @@ describe("calendarDateToDb and calendarDateFromDb (E5)", () => {
       }
     },
   );
-});
-
-describe("formatCalendarDate", () => {
-  it.each([
-    ["2026-11-20", "20.11.2026"],
-    ["1900-01-01", "01.01.1900"],
-  ])("formats %s as %s", (iso, expected) => {
-    expect(formatCalendarDate(date(iso))).toBe(expected);
-  });
 });

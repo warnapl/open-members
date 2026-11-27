@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMoney } from "@/features/money/format";
-import { formatCalendarDate } from "@/features/transfers/format";
+import { formatCalendarDate } from "@/features/dates/format";
 import { TRANSFERS_PATH } from "@/features/transfers/routes";
 import type { SettledAllocation, SettleTransfer } from "../queries";
 

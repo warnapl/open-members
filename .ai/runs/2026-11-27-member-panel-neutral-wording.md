@@ -51,6 +51,6 @@ Members read copy that does not assume their Organization has a board (D39): the
 - [x] 1.2 Polish copy — 695d6e4b
 - [x] 1.3 English prose, fixtures and spec status — ad5e3fab
 - [x] 1.4 The no-board wording check — ba5466ef, 1b9b0bc0
-- [ ] 1.5 E2E
-- [ ] 1.6 Archive the Delta
-- [ ] 1.7 Full validation gate
+- [x] 1.5 E2E — no commit (13 E2E tests green on 1b9b0bc0)
+- [x] 1.6 Archive the Delta — e5711bf7
+- [x] 1.7 Full validation gate — no commit (format, lint, typecheck, 979 unit, build, 568 integration green on e5711bf7)

@@ -1,0 +1,7 @@
+# D46 — The old role column is dropped in the same story
+
+- Date, owner: 2026-11-28, Damian Tarnacki (product owner).
+- Context and the options weighed: #69 (D37) moves the Operator role from `member_profiles.role` to a new `organization_roles` table. BACKWARD_COMPATIBILITY.md §1 asks for expand and contract: add and backfill the new table, switch reads, and drop the old column in a later release. Revision 1 of the #69 spec followed that and kept the column for a release. Reviewing it, the product owner asked: "we could drop the column, couldn't we? we are still in prototyping phase, I am not scared of backwards compatibility", and confirmed that no other branch needs the old column on the shared local database.
+- Decision and why: the #69 implementation drops `member_profiles.role` and its `org_role` type in a second migration in the same pull request, after the first migration has copied every Operator into `organization_roles`. No one outside the project runs the app yet, so no deployment needs the release in between (as with D45). Merged migrations are still never edited, and the destructive step still has its own migration and a rollback note.
+- Consequences, and what would make us revisit it: a rollback to an earlier release must run the rollback SQL first, and it loses the Operator role of accounts without a member profile. The #69 implementation pull request is marked breaking (`!`) and states the waiver. Revisit if anyone outside the project runs a database migrated before #69.
+- Status: active

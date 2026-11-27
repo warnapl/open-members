@@ -1,68 +1,73 @@
 # Access: an Operator who is not a Member uses only „Zaplecze”
 
 Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives
-Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId`, and the wrapper's step 1 refusal "no member profile"
+Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile"
 Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”
 Extends: .ai/specs/2026-11-27-access-landing.md
 
-Status: **Draft, awaiting the owner's approval.** Written by `om-auto-write-spec` in autonomous mode on 2026-11-28; the defaults under Resolved assumptions (Q1–Q6) are open for override until the owner approves.
+Status: **Draft (revision 2), awaiting the owner's approval.** Revision 1 was written by `om-auto-write-spec` in autonomous mode and merged in PR #79 before review. Revision 2 (2026-11-28) applies the owner's answers to Q2–Q5 given in chat the same day: a general role table, Member derived rather than stored, the old role column dropped in this story (D46), and no legacy handling in the demo seed. Q1 and Q6 remain autonomous defaults.
 Story: [#69](https://github.com/warnapl/open-members/issues/69) `access/operator-without-membership` · Task: [#70](https://github.com/warnapl/open-members/issues/70) `role-schema` (built here) · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Depends on: [#68](https://github.com/warnapl/open-members/issues/68) (merged in PR #77)
-Design authority: [product brief](product-brief.md) (D37, D41, D44; N02; A02) · [d37](research/decisions/d37-operator-need-not-be-member.md), [d41](research/decisions/d41-land-on-highest-role-panel.md) and [d44](research/decisions/d44-demo-operator-not-member.md) records · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §1 Database schema
+Design authority: [product brief](product-brief.md) (D37, D41, D44, D46; N02; A02) · [d37](research/decisions/d37-operator-need-not-be-member.md), [d41](research/decisions/d41-land-on-highest-role-panel.md), [d44](research/decisions/d44-demo-operator-not-member.md) and [d46](research/decisions/d46-drop-profile-role-column-now.md) records · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §1 Database schema
 
 ## 📝 TLDR
 
-Today every Operator must be a Member: the role is a column on `member_profiles`, which requires a membership number and a dues start date, so an external accountant who keeps the bank account would need a fake membership. After this story, the Operator role is stored on its own, per account and Organization, in a new `organization_operators` table, and a Member is still exactly an account with a member profile. An Operator without a profile works in „Zaplecze” only: no Member panel, card or dues, no row in the members list or the settle picker, and `/me` sends them to `/backoffice` (D37, D41). An Operator who is also a Member sees no change. In the demo, Ola becomes an Operator only (D44).
+Today every Operator must be a Member: the role is a column on `member_profiles`, which requires a membership number and a dues start date, so an external accountant who keeps the bank account would need a fake membership. After this story, roles that grant access beyond membership are stored per account and Organization in a new `organization_roles` table, which can hold several roles per person. Being a Member is still exactly having a member profile, and the code derives the `member` role from it. An Operator without a profile works in „Zaplecze” only: no Member panel, card or dues, no row in the members list or the settle picker, and `/me` sends them to `/backoffice` (D37, D41). An Operator who is also a Member sees no change. `member_profiles.role` is dropped in the same story (D46). In the demo, Ola becomes an Operator only (D44).
 
-## Resolved assumptions (autonomous defaults)
+## Resolved questions
 
-| #   | Question                                                                                                                                                                                                | Default applied                                                                                                                                                                                                                  | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | The story bundles the role schema (task #70), the guards and navigation, and the demo seed (D44). One spec and PR, or several?                                                                          | **One spec, one PR**, closing #69 and #70.                                                                                                                                                                                       | The table, context and guards only work together: the table without the guards gives no one access, and the guards without the table have nothing to read. #70 says it is built as part of this story. The seed (D44) could follow on its own PR, but without it no seeded account is an Operator without a profile, so no E2E journey covers the new path. It also changes the same E2E journeys that the guards change. If the PR grows too large, plan steps 6–7 can split off without changing the design. |
-| Q2  | Where does the Operator role live once it can exist without a profile: a table of Operator grants, a general role table with a `role` column, or a profile whose number and start date become optional? | **A new `organization_operators` table** of Operator grants, one row per (Organization, account). Membership stays "has a member profile"; the role is derived: a grant makes an Operator, a profile without one makes a Member. | Additive only, so it is the expand step of BACKWARD_COMPATIBILITY.md §1 with nothing destructive. It has no invalid states: a general role table could hold `member` for an account with no profile. Optional profile columns would make every Member query filter out non-Members, so a missed filter leaks an accountant into the members list or dues.                                                                                                                                                      |
-| Q3  | What happens to `member_profiles.role`?                                                                                                                                                                 | **Kept, no longer read.** The migration copies Operator roles into the new table; the column is dropped by a later contract migration, filed as a follow-up issue when this PR merges.                                           | Expand and contract (§1): add, backfill, switch reads now; drop in a later release, in its own migration with a rollback note. Before rolling back the app, reconcile the legacy values against the live grants so revoked access stays revoked.                                                                                                                                                                                                                                                               |
-| Q4  | An existing local demo database already holds Ola's profile `#0003` and her settled demo Transfer. Should the seed delete them, refuse, or leave them?                                                  | **Leave them.** The seed verifies Ola's account and Operator grant, never deletes her old profile or Transfer, and prints one note that the database predates D44. A new demo database has no profile for Ola.                   | The seed's contract is that existing rows are never changed (sign-in spec, Demo seed contract). Deleting Allocations from a database someone uses is not reversible; a note costs nothing. Recreating the demo database shows D44.                                                                                                                                                                                                                                                                             |
-| Q5  | Which error does a Member action answer to an Operator without a profile who calls it directly?                                                                                                         | **`auth.forbidden`**, logged like any refusal.                                                                                                                                                                                   | The caller is signed in and holds a role in this Organization but not the one the action needs, which is what `auth.forbidden` means for a Member calling an Operator action. `auth.unauthenticated` stays for no session or no role at all.                                                                                                                                                                                                                                                                   |
-| Q6  | `/no-membership` sends anyone with a role to `/me`. Should it send an Operator without a profile straight to `/backoffice`?                                                                             | **No change.** Such an Operator who types `/no-membership` goes to `/me` and from there to `/backoffice`.                                                                                                                        | Smallest scope; no flow links to `/no-membership` for someone with a role, and the two hops end on the right page. The access-landing spec left this for #69 to revisit; using `landingPath` there is a one-line follow-up if wanted.                                                                                                                                                                                                                                                                          |
+| #   | Question                                                                                                                               | Answer                                                                                                                                                                                                                                                                                                                                                                                                                    | Source                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Q1  | The story bundles the role schema (task #70), the guards and navigation, and the demo seed (D44). One spec and PR, or several?         | **One spec, one PR**, closing #69 and #70. The table, context and guards only work together. Without D44 no seeded account is an Operator without a profile, so no E2E journey covers the new path, and it changes the same journeys the guards change. If the PR grows too large, plan steps 7–8 can split off without changing the design.                                                                              | Autonomous default       |
+| Q2  | Where does the Operator role live, and does it leave room for new roles, several roles per person and permissions?                     | **`organization_roles (organization_id, user_id, role)`**, unique per (Organization, account, role), so one account can hold several roles. Its enum `organization_role` holds only `operator` today; a new role is one enum value plus code. **`member` is not stored:** it is derived from the member profile (see Proposed Solution 2). Permissions stay in code until an Organization can define its own roles (N02). | Owner, 2026-11-28        |
+| Q3  | What happens to `member_profiles.role`?                                                                                                | **Dropped in this story**, by a second migration in the same PR, after the first one has copied every Operator into `organization_roles`. The old `org_role` type goes with it. This skips BACKWARD_COMPATIBILITY.md §1's "drop it in a later release" because no one outside the project runs the app yet (D46).                                                                                                         | Owner, 2026-11-28 (D46)  |
+| Q4  | An existing local demo database still holds Ola's profile `#0003` and her settled demo Transfer. What does the seed do?                | **No legacy handling.** The seed creates Ola without a profile and no longer seeds her Transfer. On a database seeded before this story it stops with `SeedConflictError("legacy")`, and the developer recreates the demo database.                                                                                                                                                                                       | Owner, 2026-11-28        |
+| Q5  | Which error does a Member action answer to an Operator without a profile who calls it directly? Does `auth.forbidden` reveal too much? | **`auth.forbidden`.** The action is already discoverable (Server Action ids ship in page bundles, and Next.js answers an unknown id differently), the caller is a signed-in Operator who knows their own roles, and the refusal runs before parsing, so no input shape, data or write leaks. It matches a Member calling an Operator action.                                                                              | Owner, 2026-11-28 (kept) |
+| Q6  | `/no-membership` sends anyone with a role to `/me`. Should it send an Operator without a profile straight to `/backoffice`?            | **No change.** Such an Operator who types `/no-membership` goes to `/me` and from there to `/backoffice`. No flow links there for someone with a role; using `landingPath` there is a one-line follow-up if wanted.                                                                                                                                                                                                       | Autonomous default       |
 
 ## 📝 Problem Statement
 
 Some Organizations have their bank account kept, or their dues recorded, by someone who is not a Member, such as an external accountant (D37; A02 is the product owner's report, not an observed case). Today the product cannot give that person access without inventing a membership for them: a membership number, a dues start date, a card that shows unpaid dues, and a row in every Operator's members list and settle picker.
 
-**What happens today** (code at `22e46d92`):
+**What happens today** (code at `63203096`):
 
 - The role is `MemberProfile.role` (`apps/web/prisma/schema.prisma`), and `membership_number` and `dues_start_date` are `NOT NULL`.
-- `loadOrgContext` builds the `OrgContext` from the profile only (`src/server/guards.ts:27`); without a profile the account is treated as having no access (`/no-membership`, `auth.unauthenticated`). `OrgContext.memberId` is a required `string` (`src/server/org-context.ts:17`).
+- `loadOrgContext` builds the `OrgContext` from the profile only (`src/server/guards.ts:27`); without a profile the account is treated as having no access (`/no-membership`, `auth.unauthenticated`). `OrgContext` has one `role` and a required `memberId: string` (`src/server/org-context.ts:17`).
 - `requireOperator()` calls `requireMember()` first (`guards.ts:133`), and the action wrapper says "An Operator is also a Member, so only `operator` needs a check" (`src/server/action-wrappers.ts:76`).
 - The panel navigation, `PanelNav` in `src/features/auth/components/panel-shell.tsx:30`, calls `requireMember()`. It always shows „Mój panel”, „Historia wpłat” and „Moje dane” from `panelNavItems(role)` (`src/features/auth/panel-nav.ts`). The `(member)` and `(operator)` layouts share it.
+- `panelHome(role)` (`src/server/panel-home.ts`) maps one role to the landing.
 - The members list (`src/features/members/queries.ts`) and the settle picker (`src/features/settlement/queries.ts:156`) list every `member_profiles` row of the Organization, Operators included.
-- The demo seed gives Ola (`skarbnik@…`) profile `#0003` with role `operator` and one settled Transfer, so her card shows 31.12.2025 (`prisma/demo-seed.ts:49`, `DEMO_SETTLEMENT`). The E2E journeys `member-sees-card`, `member-sees-history` and `member-signs-in` rely on her being a Member.
+- The demo seed gives Ola (`skarbnik@…`) profile `#0003` with role `operator` and one settled Transfer, so her card shows 31.12.2025 (`prisma/demo-seed.ts`, `DEMO_PEOPLE` and `DEMO_SETTLEMENT`). The E2E journeys `member-sees-card`, `member-sees-history` and `member-signs-in` rely on her being a Member.
 - `AGENTS.md` and `.ai/specs/engineering-standards.md` ("Roles are per organisation") both state that an Operator is also a Member.
 
 ## 📝 Proposed Solution
 
-1. **Store the grant, not a second membership.** A new table `organization_operators` holds one row per Operator per Organization: `(organization_id, user_id)`. A Member is still exactly an account linked to a member profile. The migration backfills a grant for every profile with `role = 'operator'` and an account. `member_profiles.role` stays for one release and is no longer read (Q3).
-2. **Derive the context from both.** `loadOrgContext(userId)` reads the profile and the grant for the configured Organization. It returns `null` when there are neither, otherwise `role: grant ? "operator" : "member"` and `memberId: profile?.id ?? null`.
-3. **Make "has a profile" a type.** `OrgContext.memberId` becomes `string | null`, and a new `MemberContext` (`OrgContext & { memberId: string }`) is what Member code receives. `requireMember()`, `memberAction` handlers and the Member queries (`getOwnCard`, `getOwnDetails`, `getOwnPayments`) take a `MemberContext`, so the compiler rejects passing an Operator's context without a profile to Member code.
-4. **Guards.**
-   - New `requireOrgContext()`: a session (else `/sign-in`) with a role in the configured Organization (else `/no-membership`). It returns the `OrgContext`. Only the shared panel chrome and the two guards below call it. Pages keep calling their group's guard, which `PANEL_GROUPS` in `src/server/enforcement.ts:370` already pins (`(member)` → `requireMember`, `(operator)` → `requireOperator`), so a page that called `requireOrgContext()` instead fails the existing check. `enforcement.ts` does not change.
-   - `requireOperator()` builds on `requireOrgContext()`, not `requireMember()`; a Member still goes to `/me`.
-   - `requireMember()` builds on `requireOrgContext()` and sends a context without `memberId` to `/backoffice` (D41). Every `/me` page already calls it, so `/me`, `/me/payments` and `/me/details` all redirect.
+1. **Store access roles, not a second membership.** A new table `organization_roles` holds one row per role an account holds in an Organization: `(organization_id, user_id, role)`. Its enum `organization_role` has one value, `operator`. The first migration copies every profile with `role = 'operator'` and an account into it. The second migration drops `member_profiles.role` and the `org_role` type (Q3, D46).
+2. **Member is derived.** A member profile linked to the account is what makes a Member, as today; it is never also stored as a role row. Storing it twice would let the two disagree: a `member` row without a profile has no card to show, and a linked profile without the row would hide a real Member's own card. Taking panel access from a Member still means unlinking the profile's account (`user_id = null`).
+3. **One list of roles in code.** `OrgRole` stays `"member" | "operator"` in TypeScript. `loadOrgContext(userId)` reads the profile and the role rows for the configured Organization and returns `null` when there are neither. Otherwise it returns `roles`: `member` when a profile exists, followed by every stored role, in the fixed order `member`, `operator`. It also returns `memberId: profile?.id ?? null`. A helper `hasRole(ctx, role)` is how code asks. Landing, navigation, guards and wrappers all read the same list, so a derived role and a stored role look the same to them.
+4. **Make "has a profile" a type.** `OrgContext.memberId` becomes `string | null`, and a new `MemberContext` (`OrgContext & { memberId: string }`) is what Member code receives. `requireMember()`, `memberAction` handlers and the Member queries (`getOwnCard`, `getOwnDetails`, `getOwnPayments`) take a `MemberContext`, so the compiler rejects passing an Operator's context without a profile to Member code.
+5. **Guards.**
+   - New `requireOrgContext()`: a session (else `/sign-in`) with at least one role in the configured Organization (else `/no-membership`). It returns the `OrgContext`. Only the shared panel chrome and the two guards below call it. Pages keep calling their group's guard, which `PANEL_GROUPS` in `src/server/enforcement.ts` already pins (`(member)` → `requireMember`, `(operator)` → `requireOperator`), so a page that called `requireOrgContext()` instead fails the existing check. `enforcement.ts` does not change.
+   - `requireOperator()` builds on `requireOrgContext()`, not `requireMember()`; an account without `operator` still goes to `/me`.
+   - `requireMember()` builds on `requireOrgContext()` and sends a context without `member` to `/backoffice` (D41). Every `/me` page already calls it, so `/me`, `/me/payments` and `/me/details` all redirect.
    - `resolveOrgContext()`'s refusal reason `no_profile` becomes `no_role`; the wrappers log and answer it as before.
-   - `landingPath()` and `panelHome()` do not change: a grant gives `role: "operator"`, which lands on `/backoffice`.
-5. **Wrappers.** `memberAction` refuses a context without `memberId` with `auth.forbidden` (Q5), after the session check and before parsing, like the Operator check. The comment "An Operator is also a Member" goes.
-6. **Navigation.** `PanelNav` (`src/features/auth/components/panel-shell.tsx`) calls `requireOrgContext()`. Calling `requireMember()` there would send an Operator without a profile from `/backoffice` to `/backoffice` again, a redirect loop. `panelNavItems({ role, isMember })` returns the three Member links only when `isMember`, and „Zaplecze” only for an Operator. An Operator without a profile sees „Zaplecze” and „Wyloguj”.
-7. **No change in the Operator queries.** The members list and the settle picker read `member_profiles`, so an Operator without a profile is never listed or offered. Tests pin that.
-8. **Demo seed (D44).** Ola becomes an account with a credential and an Operator grant, without a profile. `DEMO_SETTLEMENT`, `seedDemoSettlement` and `SeedResult.settlementSkipped` go. On an existing demo database, Ola's old profile and Transfer stay untouched and the seed prints `seed.legacy_operator_profile` once (Q4). A new conflict key `role` covers an existing Ola account without a grant. Ewa and Kuba do not change.
-9. **Docs.** `AGENTS.md` (Ownership and roles) and the engineering standards ("Roles are per organisation", the `OrgContext` line, the wrapper's step 1, "Member queries also filter by `ctx.memberId`") say that an Operator need not be a Member, that Member code takes a `MemberContext`, and that the role comes from `organization_operators`. `apps/web/AGENTS.md` names `requireOrgContext()` for the shared panel chrome.
+   - `landingPath()` keeps its signature; `panelHome(roles)` takes the list and returns `/backoffice` when it holds `operator`, otherwise `/me`.
+6. **Wrappers.** Each wrapper checks its required role with `hasRole`. `memberAction` refuses a context without `member` with `auth.forbidden` (Q5), after the session check and before parsing, exactly like `operatorAction` refuses one without `operator`. The comment "An Operator is also a Member" goes.
+7. **Navigation.** `PanelNav` calls `requireOrgContext()`. Calling `requireMember()` there would send an Operator without a profile from `/backoffice` to `/backoffice` again, a redirect loop. `panelNavItems(roles)` returns the three Member links when `roles` holds `member`, and „Zaplecze” when it holds `operator`. An Operator without a profile sees „Zaplecze” and „Wyloguj”.
+8. **No change in the Operator queries.** The members list and the settle picker read `member_profiles`, so an Operator without a profile is never listed or offered. Tests pin that.
+9. **Demo seed (D44, Q4).** Ola becomes an account with a credential and an `operator` role row, without a profile. `DEMO_SETTLEMENT`, `seedDemoSettlement` and `SeedResult.settlementSkipped` go. Ewa and Kuba do not change, except that their profiles no longer carry a role. Existing rows are still never changed. A database where Ola's account has a profile, or where her demo Transfer exists, answers `SeedConflictError("legacy")`, and the runner prints that the demo database predates D44 and must be recreated. An existing Ola account without the `operator` row answers the new conflict key `role`.
+10. **Docs.** `AGENTS.md` (Ownership and roles) and the engineering standards ("Roles are per organisation", the `OrgContext` line, the wrapper's step 1, "Member queries also filter by `ctx.memberId`") need to say four things. An Operator need not be a Member. Being a Member is having a profile. Stored roles live in `organization_roles`. Member code takes a `MemberContext`. `apps/web/AGENTS.md` names `requireOrgContext()` for the shared panel chrome.
+
+**Permissions later.** When a role needs less than everything an Operator can do, the first step is a static map in code from role to permissions (for example `operator → ["transfers.settle", "members.read"]`), checked by the wrappers through `hasRole`'s successor. A permissions table is needed only when an Organization can define its own roles. That is account management, which N02 keeps out of the MVP. Nothing in this design blocks either step.
 
 **Alternatives considered.**
 
-- _A general `organization_roles` table with a `role` column_ (Q2). It is more general, but today the only role besides membership is Operator, and a `member` row without a profile would be a state every reader has to handle. A later role can still become a column on `organization_operators` or a new table.
+- _A table of Operator grants only (`organization_operators`), revision 1._ Simpler today, but a second role would need a second table or a migration to a role column (Q2).
+- _Store `member` as a role row too._ It is uniform, but it records membership twice. Every reader would have to handle the two disagreeing, and a database constraint across both tables would need a trigger. Rejected in favour of deriving it (Proposed Solution 2).
 - _Optional `membership_number` and `dues_start_date` plus an `is_member` flag._ No new table, but every Member query, the dues core's input and both pickers would need a new filter, and the composite keys of `allocations` could point at a non-Member. Rejected for blast radius.
-- _Better Auth's organization plugin._ Ruled out by ADR-0001; the roles are our own tables.
-- _Keep reading `member_profiles.role` as well (either source makes an Operator)._ Safer for SQL written against the old column, but it leaves two places to revoke the role. No deployment outside the project exists yet (D45), so one source is read from now on, and the upgrade note says where the role lives.
+- _Better Auth's organization plugin_ (it has roles and an access-control helper). Ruled out by ADR-0001; the roles are our own tables.
+- _Keep `member_profiles.role` for a release (expand, contract later)._ That is BACKWARD_COMPATIBILITY.md's default path. The owner waived it, because no deployment outside the project exists (D46, like D45).
 
-**Research.** Membership and club tools that separate staff from members (CiviCRM's contacts versus CMS users with permissions, Odoo's members versus internal users, WildApricot's administrators who need not be members) keep "is a member" as a record about the person and "may administer" as an access grant on the account. Worth copying: the grant is separate and revocable without touching the membership. Worth skipping for the MVP: per-permission roles (N02).
+**Research.** Membership and club tools that separate staff from members keep "is a member" as a record about the person and "may administer" as an access grant on the account. Examples are CiviCRM's contacts versus CMS users with permissions, Odoo's members versus internal users, and WildApricot's administrators, who need not be members. Access-control libraries such as CASL, and Better Auth's `createAccessControl`, start with roles mapped to permission statements in code, and only later move that map into data. Worth copying: grants are separate, combinable and revocable without touching the membership. Worth skipping for the MVP: per-Organization custom roles (N02).
 
 ## 📝 Delta
 
@@ -197,84 +202,109 @@ Frozen by: `apps/web/tests/integration/list-members.int.test.ts`
 
 `apps/web` only; `packages/core` is untouched (dues need a profile and get one).
 
-| Part                                            | Change                                                                                                                                                                                                                           |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prisma/schema.prisma`, new migration           | `OrganizationOperator` (`organization_operators`), its backfill; a comment on `MemberProfile.role` that it is no longer read.                                                                                                    |
-| `src/server/org-context.ts`                     | `OrgContext.memberId: string \| null`, new `MemberContext`; `findMemberProfile` selects `id` only; new `findOperatorGrant(organizationId, userId)`.                                                                              |
-| `src/server/guards.ts`                          | `loadOrgContext` reads both; new `requireOrgContext()`; `requireMember()` → `/backoffice` without `memberId`; `requireOperator()` on `requireOrgContext()`; `no_profile` → `no_role`.                                            |
-| `src/server/action-wrappers.ts`                 | `memberAction` refuses a context without `memberId` (`auth.forbidden`) and hands its handler a `MemberContext`.                                                                                                                  |
-| `src/features/auth/panel-nav.ts`, `panel-shell` | `panelNavItems({ role, isMember })`; `PanelNav` calls `requireOrgContext()`.                                                                                                                                                     |
-| Member queries                                  | `member-card`, `member-details`, `member-payments` take `MemberContext`; their filters do not change.                                                                                                                            |
-| `prisma/demo-seed.ts`, `prisma/seed.ts`         | Ola as an Operator grant without a profile; the demo Settlement removed; the legacy note.                                                                                                                                        |
-| Tests                                           | Builders (`buildOperator`), the authorization world, guard, wrapper, landing, sign-in, members-list, settle-form, seed and migration tests; E2E `member-signs-in`, `member-sees-card`, `member-sees-history`, `settle-transfer`. |
-| Docs                                            | `AGENTS.md`, `apps/web/AGENTS.md`, `.ai/specs/engineering-standards.md`, any README or `docs/` line that describes Ola's card.                                                                                                   |
+| Part                                                           | Change                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma/schema.prisma`, two migrations                         | `OrganizationRole` (`organization_roles`) and enum `organization_role` with their backfill; then `MemberProfile.role` and enum `org_role` removed.                                                                                                                     |
+| `src/server/org-context.ts`                                    | `OrgContext` with `roles: readonly OrgRole[]` and `memberId: string \| null`; new `MemberContext` and `hasRole`; `findMemberProfile` selects `id` only; new `findStoredRoles(organizationId, userId)`.                                                                 |
+| `src/server/guards.ts`, `src/server/panel-home.ts`             | `loadOrgContext` derives `roles`; new `requireOrgContext()`; `requireMember()` → `/backoffice` without `member`; `requireOperator()` on `requireOrgContext()`; `no_profile` → `no_role`; `panelHome(roles)`.                                                           |
+| `src/server/action-wrappers.ts`                                | Both wrappers check `hasRole`; `memberAction` refuses without `member` (`auth.forbidden`) and hands its handler a `MemberContext`.                                                                                                                                     |
+| `src/features/auth/panel-nav.ts`, `components/panel-shell.tsx` | `panelNavItems(roles)`; `PanelNav` calls `requireOrgContext()`.                                                                                                                                                                                                        |
+| Member queries                                                 | `member-card`, `member-details`, `member-payments` take `MemberContext`; their filters do not change.                                                                                                                                                                  |
+| `prisma/demo-seed.ts`, `prisma/seed.ts`                        | Ola as an `operator` role row without a profile; profiles written without a role; the demo Settlement removed; the `legacy` and `role` conflicts.                                                                                                                      |
+| Tests                                                          | Builders (`buildOperator`, `buildMember` without a profile role), the authorization world, guard, wrapper, landing, sign-in, members-list, settle-form, seed and migration tests; E2E `member-signs-in`, `member-sees-card`, `member-sees-history`, `settle-transfer`. |
+| Docs                                                           | `AGENTS.md`, `apps/web/AGENTS.md`, `.ai/specs/engineering-standards.md`, any README or `docs/` line that describes Ola's card.                                                                                                                                         |
 
 ```mermaid
 flowchart LR
   session["session (Better Auth)"] --> loc["loadOrgContext(userId)"]:::changed
-  loc --> mp[("member_profiles (existing)")]
-  loc --> oo[("organization_operators (new)")]:::new
-  loc --> ctx["OrgContext: role, memberId | null"]:::changed
+  loc --> mp[("member_profiles (existing): derives member")]
+  loc --> orr[("organization_roles (new): stored roles")]:::new
+  loc --> ctx["OrgContext: roles, memberId | null"]:::changed
   ctx --> roc["requireOrgContext() (new)"]:::new
   roc --> rop["requireOperator()"]:::changed
   roc --> rm["requireMember() → MemberContext"]:::changed
   roc --> nav["PanelNav"]:::changed
-  ctx --> lp["landingPath() (unchanged)"]
+  ctx --> lp["landingPath() → panelHome(roles)"]:::changed
   classDef new fill:#e6f4ea,stroke:#2e7d32
   classDef changed fill:#fff4e5,stroke:#e65100
 ```
 
-One function reads both tables; everything else asks the context whether the caller is an Operator and whether they have a profile.
+One function reads both tables and produces one list of roles. Everything else asks that list, so a new stored role is one enum value plus the code that checks it.
 
-**Later work.** A contract migration that drops `member_profiles.role` and the `org_role` type, once this has shipped in a release (Q3). Filed as a follow-up issue when this PR merges. #25 (D42) reseeds the demo Members and must keep Ola without a profile.
+**Later work.** #25 (D42) reseeds the demo Members and must keep Ola without a profile. A role-to-permission map comes with the first role that needs less than an Operator.
 
 ## 📝 Data Model
 
 ```prisma
-model OrganizationOperator {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  // Better Auth text id. The grant ends with the account.
-  userId         String       @map("user_id")
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+enum OrganizationRoleName {
+  operator
+
+  @@map("organization_role")
+}
+
+model OrganizationRole {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  // Better Auth text id. The role ends with the account.
+  userId         String               @map("user_id")
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrganizationRoleName
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@unique([organizationId, id])
-  // One grant per account per Organization; also the lookup's index.
-  @@unique([organizationId, userId])
-  @@map("organization_operators")
+  // One row per role; an account may hold several roles.
+  @@unique([organizationId, userId, role])
+  @@map("organization_roles")
 }
 ```
 
-- `Organization.operators` and `User.operatorGrants` are the back relations.
-- **Migration** `add_organization_operators` (created with `npm run db:migrate -w @open-members/web -- --name add_organization_operators`), with the table creation, constraints and backfill in one explicit transaction. Add the following backfill before `COMMIT`:
+- `Organization.roles` and `User.organizationRoles` are the back relations. The `@@unique([organizationId, userId, role])` index also serves the lookup by `(organization_id, user_id)`.
+- **There is no `member` value.** Membership is the profile (Proposed Solution 2). The TypeScript `OrgRole` (`"member" | "operator"`) is the union of the derived role and the stored ones, and a unit test pins that every stored enum value is in it.
+- **Migration 1, `add_organization_roles`.** Create it with `npm run db:migrate -w @open-members/web -- --name add_organization_roles`, then append the backfill by hand:
 
   ```sql
-  INSERT INTO organization_operators (id, organization_id, user_id)
-  SELECT uuidv7(), organization_id, user_id
+  INSERT INTO organization_roles (id, organization_id, user_id, role)
+  SELECT uuidv7(), organization_id, user_id, 'operator'
   FROM member_profiles
   WHERE role = 'operator' AND user_id IS NOT NULL;
   ```
 
-  `uuidv7()` is built into PostgreSQL 18. A profile with `role = 'operator'` and no account gets no grant: no one can sign in as it.
+  `uuidv7()` is built into PostgreSQL 18 (Prisma's `uuid(7)` default is generated by the client, so raw SQL needs it). A profile with `role = 'operator'` and no account gets no row: no one can sign in as it.
 
-- **Delete rules.** Deleting an account removes its grants (`Cascade`; a grant holds no domain data). This is deliberately unlike `MemberProfile.user` (`Restrict`, `schema.prisma:123`), which protects a Member's Allocations; deleting an account therefore silently revokes its Operator access, which is the intended outcome. Deleting an Organization with grants is blocked (`Restrict`, like profiles).
-- **`(organization_id, id)` unique.** No table references it yet; it is there because the engineering standards require it of every Organization-owned table (Data and migrations, Organisation scoping), so a later composite foreign key can target it.
-- **Stored access data.** Each grant links an account ID to an Organization ID and records when it was created. Nothing new is logged.
-- **App rollback** (for the PR body and `migrations.int.test.ts`): stop traffic and pause grant and profile-role changes. Before starting the previous version, reconcile `member_profiles.role` in one transaction across all Organizations. Set `operator` only on profiles with a matching grant for the same Organization and linked account. Set all other profiles to `member`. Keep the grant table and migration record. Operators with profiles retain exactly their current access, including revocations and newly issued grants. Operators without profiles lose panel access while the previous version runs. Keep role provisioning paused until the new version resumes.
+- **Migration 2, `drop_member_profile_role`** (destructive, so in its own migration, D46): `ALTER TABLE member_profiles DROP COLUMN role; DROP TYPE org_role;`.
+- **Delete rules.** Deleting an account removes its roles (`Cascade`; a role holds no domain data). This is deliberately unlike `MemberProfile.user` (`Restrict`), which protects a Member's Allocations; deleting an account therefore revokes its Operator access, which is the intended outcome. Deleting an Organization with roles is blocked (`Restrict`, like profiles).
+- **`(organization_id, id)` unique.** No table references it yet. It is there because the engineering standards require it of every Organization-owned table (Data and migrations, Organisation scoping), so a later composite foreign key can target it.
+- **Personal data.** None: two ids, a role name and a timestamp. Nothing new is logged.
+- **Rollback** (for the PR body, and kept in step with `migrations.int.test.ts`):
 
-  A destructive down migration is only for disposable test databases. In the older migration rollback fixture, drop `organization_operators` and remove its migration record before undoing the membership schema.
+  ```sql
+  -- Undo migration 2: restore the column from the stored roles.
+  CREATE TYPE org_role AS ENUM ('member', 'operator');
+  ALTER TABLE member_profiles ADD COLUMN role org_role NOT NULL DEFAULT 'member';
+  UPDATE member_profiles p SET role = 'operator'
+  FROM organization_roles r
+  WHERE r.organization_id = p.organization_id AND r.user_id = p.user_id AND r.role = 'operator';
+  DELETE FROM _prisma_migrations WHERE migration_name = '<timestamp>_drop_member_profile_role';
+  -- Undo migration 1.
+  DROP TABLE organization_roles;
+  DROP TYPE organization_role;
+  DELETE FROM _prisma_migrations WHERE migration_name = '<timestamp>_add_organization_roles';
+  ```
 
-- **Upgrade note.** From this release the Operator role is a row in `organization_operators`; `member_profiles.role` is ignored and will be dropped. SQL that provisions Operators inserts a grant.
+  It loses the Operator role of every account without a profile; every Operator with a profile gets `role = 'operator'` back. The test applies it and then reapplies both migrations.
+
+- **Local databases.** Applying the migrations to the shared dev database is fine (no other branch needs the old column, owner 2026-11-28). A demo database seeded before this story must be recreated to seed again (Q4).
 
 ## 📝 API Contracts
 
 No route, form or action is added. Internal contracts that change:
 
-- `OrgContext` — `{ organizationId: string; userId: string; role: OrgRole; memberId: string | null }`. `MemberContext` — the same with `memberId: string`. `role` is `"operator"` exactly when a grant exists; `memberId` is non-null exactly when a profile exists; at least one holds for any context.
+- `OrgContext` — `{ organizationId: string; userId: string; roles: readonly OrgRole[]; memberId: string | null }`. `MemberContext` — the same with `memberId: string`. `roles` holds `member` exactly when `memberId` is non-null, followed by the stored roles; it is never empty.
+- `hasRole(ctx: OrgContext, role: OrgRole): boolean`.
+- `panelHome(roles: readonly OrgRole[]): "/me" | "/backoffice"`; `panelNavItems(roles: readonly OrgRole[])`.
 - `OrgContextResult` — `{ ok: false, reason: "no_role", userId }` replaces `"no_profile"`.
-- `memberAction(name, schema, handler: (ctx: MemberContext, input) => …)`. Refusal order: no session or no role → `auth.unauthenticated`; no profile → `auth.forbidden`; then the existing call-shape and parse steps.
+- `memberAction(name, schema, handler: (ctx: MemberContext, input) => …)`. Refusal order: no session or no role → `auth.unauthenticated`; missing the wrapper's role → `auth.forbidden`; then the existing call-shape and parse steps.
 
 ## 📝 UI/UX
 
@@ -282,39 +312,39 @@ No new screen. The only visible change is the navigation of an Operator without 
 
 ## 📝 Edge Cases & Failure Scenarios
 
-| #   | Case                                                                              | What the user sees                                                                                                                                                    |
-| --- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1  | An Operator without a profile types `/me/payments`                                | Redirected to `/backoffice` before any query runs.                                                                                                                    |
-| E2  | The same Operator opens `/no-membership`                                          | Sent to `/me`, then to `/backoffice` (Q6).                                                                                                                            |
-| E3  | Their grant is deleted while they are signed in                                   | The next page sends them to `/no-membership`; an open form answers `auth.unauthenticated`, which the existing form error explains. The role is read on every request. |
-| E4  | An Operator who is also a Member loses the grant                                  | They become a Member: `/backoffice` sends them to `/me`, an open Operator form answers `auth.forbidden`.                                                              |
-| E5  | A profile is added by SQL for an Operator without one                             | They become an Operator who is also a Member: their row appears in the members list and the picker, and the Member links appear.                                      |
-| E6  | SQL sets `member_profiles.role = 'operator'` after this release, without a grant  | The account stays a Member; the column is no longer read. The upgrade note says where the role lives.                                                                 |
-| E7  | A grant exists only in another Organization                                       | The account has no role in the configured one: `/no-membership`, `auth.unauthenticated`.                                                                              |
-| E8  | The settle action receives a hand-made `memberId` that is a user id or a grant id | Unchanged: `save-settlement` loads profiles by `(organizationId, id)`, so it answers as for a missing Member. A grant has no profile id to send.                      |
-| E9  | The database is unreachable while the context loads                               | Unchanged: pages fail as today, `/` and `/sign-in` fail safe (access-landing spec), actions throw. Only the error name is logged.                                     |
-| E10 | The app is rolled back to the previous release after the migration                | After reconciliation, active Operators with profiles keep working and revoked Operators remain Members. Operators without profiles land on `/no-membership`.          |
-| E11 | `npm run db:seed` on a demo database seeded before this story                     | Succeeds, keeps Ola's old profile and Transfer, prints `seed.legacy_operator_profile` (Q4).                                                                           |
+| #   | Case                                                                                 | What the user sees                                                                                                                                                    |
+| --- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | An Operator without a profile types `/me/payments`                                   | Redirected to `/backoffice` before any query runs.                                                                                                                    |
+| E2  | The same Operator opens `/no-membership`                                             | Sent to `/me`, then to `/backoffice` (Q6).                                                                                                                            |
+| E3  | Their `operator` row is deleted while they are signed in                             | The next page sends them to `/no-membership`; an open form answers `auth.unauthenticated`, which the existing form error explains. Roles are read on every request.   |
+| E4  | An Operator who is also a Member loses the `operator` row                            | They become a Member: `/backoffice` sends them to `/me`, an open Operator form answers `auth.forbidden`.                                                              |
+| E5  | A profile is added by SQL for an Operator without one                                | They become an Operator who is also a Member: their row appears in the members list and the picker, and the Member links appear.                                      |
+| E6  | A second `operator` row is inserted for the same account and Organization            | Rejected by the unique `(organization_id, user_id, role)`.                                                                                                            |
+| E7  | An `operator` row exists only in another Organization                                | The account has no role in the configured one: `/no-membership`, `auth.unauthenticated`.                                                                              |
+| E8  | The settle action receives a hand-made `memberId` that is a user id or a role row id | Unchanged: `save-settlement` loads profiles by `(organizationId, id)`, so it answers as for a missing Member. A role row has no profile id to send.                   |
+| E9  | The database is unreachable while the context loads                                  | Unchanged: pages fail as today, `/` and `/sign-in` fail safe (access-landing spec), actions throw. Only the error name is logged.                                     |
+| E10 | The app is rolled back to the previous release                                       | The previous release needs `member_profiles.role`: run the rollback SQL first. Operators with a profile then work as before; Operators without one lose their access. |
+| E11 | `npm run db:seed` on a demo database seeded before this story                        | Stops with the `legacy` conflict and the message to recreate the demo database (Q4). Nothing is written.                                                              |
 
 ## 📝 Risks & Impact Review
 
-- **Protected schema, additive.** One new table and a backfill; no column is dropped, renamed or narrowed. The contract step is a later migration (Q3). Not breaking under §1.
-- **Authorization change, risk-high.** `requireOperator()` no longer implies a profile, and `memberAction` gains a refusal. The authorization matrix runs every Operator registry entry for both kinds of Operator, and the negative suite adds an Operator without a profile calling a Member action and a grant only in Organization B.
-- **A type split catches the rest.** Any Operator code that reads `ctx.memberId` as a string fails to compile once it is `string | null`. Today no Operator feature reads it (`git grep ctx.memberId` finds only the three Member queries).
-- **Demo and E2E change.** No seeded account is both Operator and Member any more (D44's stated consequence), and no seeded card shows a paid-through date until a journey settles one. The E2E journeys that used Ola as a Member move to Ewa and Kuba.
-- **Two sources for one release.** Until the contract migration, `member_profiles.role` can disagree with the grants. Only the grants are read. Manual grants and revocations can make the values diverge (E3, E4, E6), so app rollback must reconcile the legacy values first.
-- **Rollback.** Reconcile the legacy roles before restarting the previous version. The new table is retained for the return to the new version.
+- **Protected schema, waived path.** Migration 1 adds a table; migration 2 drops a column and a type in its own migration with a rollback note. Skipping the release between them is D46's waiver of BACKWARD_COMPATIBILITY.md §1, justified by there being no deployment outside the project. The PR is marked breaking (`!`) and states the waiver, as #66's did for D45.
+- **Authorization change, risk-high.** `requireOperator()` no longer implies a profile, and `memberAction` gains a refusal. The authorization matrix runs every Operator registry entry for both kinds of Operator. The negative suite adds two cases: an Operator without a profile calling a Member action, and an `operator` row only in Organization B.
+- **A type split catches the rest.** Any Operator code that reads `ctx.memberId` as a string, or `ctx.role`, fails to compile once the fields change. Today no Operator feature reads `ctx.memberId` (`git grep ctx.memberId` finds only the three Member queries).
+- **Demo and E2E change.** No seeded account is both Operator and Member any more (D44's stated consequence), and no seeded card shows a paid-through date until a journey settles one. The E2E journeys that used Ola as a Member move to Ewa and Kuba. Local demo databases must be recreated.
+- **Rollback.** Revert the PR and run the rollback SQL above. Roles of Operators without a profile are lost; nothing else is.
 
 ## 📝 Decisions in play
 
-| Id                           | How this spec uses it                                                                                                     | Owner                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| D37                          | Built: the Operator role without a profile, with no Member panel, card, number or dues, and no row in the list or picker. | Damian Tarnacki (product owner) |
-| D41                          | Built for D37's Operator: `/me` sends them to `/backoffice`, and their navigation shows only „Zaplecze”.                  | Damian Tarnacki                 |
-| D44                          | Built: Ola is an Operator only in a new demo database; her demo Transfer is no longer seeded.                             | Damian Tarnacki                 |
-| N02                          | Kept: grants come only from the seed or SQL; no screen manages them.                                                      | Damian Tarnacki                 |
-| A02                          | Unchanged; this spec builds on the product owner's report.                                                                | Damian Tarnacki                 |
-| BACKWARD_COMPATIBILITY.md §1 | Expand now (table, backfill, reads switched); contract later in its own migration.                                        | Maintainer                      |
+| Id                           | How this spec uses it                                                                                                      | Owner                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| D37                          | Built: the Operator role without a profile, with no Member panel, card, number or dues, and no row in the list or picker.  | Damian Tarnacki (product owner) |
+| D41                          | Built for D37's Operator: `/me` sends them to `/backoffice`, and their navigation shows only „Zaplecze”.                   | Damian Tarnacki                 |
+| D44                          | Built: Ola is an Operator only; her demo Transfer is no longer seeded.                                                     | Damian Tarnacki                 |
+| D46                          | Built: `member_profiles.role` is dropped in this story, not a release later.                                               | Damian Tarnacki                 |
+| N02                          | Kept: roles come only from the seed or SQL; no screen manages them, and permissions stay in code.                          | Damian Tarnacki                 |
+| A02                          | Unchanged; this spec builds on the product owner's report.                                                                 | Damian Tarnacki                 |
+| BACKWARD_COMPATIBILITY.md §1 | Merged migrations untouched; the destructive step in its own migration with a rollback note; the release gap waived (D46). | Maintainer                      |
 
 ## 📋 Phasing
 
@@ -325,13 +355,49 @@ One phase. The table, the context and the guards only work together, and the see
 Phase 1: an Operator without a member profile.
 
 1. **Characterize.** On the unchanged code, run `tests/integration/no-membership.int.test.ts`, `guards.int.test.ts`, `action-wrappers.int.test.ts`, `list-members.int.test.ts`, `member-card.int.test.ts`, `src/features/auth/panel-nav.test.ts` and `e2e/member-sees-card.spec.ts`, and confirm they pass. They already pin today's behavior for each MODIFIED requirement, so nothing is committed in this step, as in the access-landing spec.
-2. **Schema and backfill.** Add `OrganizationOperator` and the migration with its backfill. In `migrations.int.test.ts`: run the migration on a database with legacy fixtures. An Operator profile with an account gets one grant, one without an account and a Member profile get none; the unique `(organization_id, user_id)` rejects a second grant; deleting an account removes its grant; deleting an Organization with a grant is blocked. Test that app rollback reconciliation preserves active and newly issued grants for Members, keeps revoked Members at Member access, and leaves grant-only Operators without old-app access. Exercise same-account profiles and grants in different Organizations. Update the older migration rollback fixture and add the table to every `TRUNCATE` list in the tests. Add `buildOperator(organizationId)` (account and grant, no profile), and have `buildMember(…, { role: "operator" })` also create the grant. Test: `npm run check` and `npm run test:integration` pass.
-3. **Context and guards.** `OrgContext`/`MemberContext`, `findOperatorGrant`, `loadOrgContext`, `requireOrgContext()`, `requireMember()`, `requireOperator()`, `no_role`. Retype the three Member queries. Tests in `org-context.int.test.ts`, `resolve-org-context.int.test.ts` and `guards.int.test.ts`: Member, Operator with a profile, Operator without one, neither, grant only in B; `requireMember()` sends the Operator without a profile to `/backoffice`, `requireOperator()` accepts them; `landingPath()` gives `/backoffice` (`landing.int.test.ts`, `sign-in.int.test.ts`); `/no-membership` sends them to `/me` (Q6). Test: `npm run check` and `npm run test:integration` pass.
-4. **Wrappers.** `memberAction` refuses a context without `memberId`. No production `memberAction` exists yet (`memberActionAllowList` is empty), so the refusal is pinned with a test-only `memberAction` defined in `action-wrappers.int.test.ts`, and the authorization matrix gains Member rows only when a real Member action exists. In `action-wrappers.int.test.ts`, that action called by an Operator without a profile answers `auth.forbidden`, logs `{ event: "auth.forbidden", action, userId }` and never runs the handler; an Operator action runs for them. Authorization world: add `a.operatorWithoutProfile` and `operatorOfBGrantOnly` (a grant in B, nothing in A); the matrix runs every registry entry as both A Operators; the negative suite asserts B's grant-only account gets `auth.unauthenticated` in A with an unchanged snapshot (which now includes `organization_operators`). Test: `npm run test:integration` passes.
-5. **Navigation and Operator lists.** `panelNavItems({ role, isMember })` with unit tests for the three kinds of account; `PanelNav` calls `requireOrgContext()`. An integration or E2E check renders `/backoffice` for `a.operatorWithoutProfile` without a redirect (the loop guard). `list-members.int.test.ts` and `settle-form.int.test.ts`: an Operator without a profile has no row and is not offered. Test: `npm run check` and `npm run test:integration` pass.
-6. **Demo seed.** Ola as an account with a grant and no profile; remove `DEMO_SETTLEMENT` and `seedDemoSettlement`; the `role` conflict key; the legacy note. `seed.int.test.ts`: an empty database gets Ewa and Kuba with profiles and Ola with a grant only and no Transfer; a second run verifies all three; a database with the old Ola profile and Transfer keeps both and reports the note; an existing Ola account without a grant answers the `role` conflict. Delete the "Ola's demo Settlement" tests. Test: `npm run test:integration` passes.
-7. **E2E.** `member-signs-in.spec.ts`: Ola lands on `/backoffice`, sees only „Zaplecze” and „Wyloguj”, and `/me`, `/me/payments` and `/me/details` send her to `/backoffice`. `member-sees-card.spec.ts`: drop Ola's card journey; Ewa's card stays. `member-sees-history.spec.ts`: Ola settles an older Transfer of 20 zł for Ewa and then a shared Transfer of 180 zł, with 60 zł for Ewa and 120 zł for Kuba, all for 2026. Ewa sees her two amounts newest first and still has no paid-through date with 80 zł paid toward the 120 zł dues. Kuba sees only his own 120 zł and his card shows 31.12.2026. Keep the URL ownership test: Ewa sees her own rows when Kuba's ID is in the query and gets a 404 when it is in the path. `settle-transfer.spec.ts`: the picker does not offer Ola. Test: `npm run build` and `npm run test:e2e` pass.
-8. **Docs.** `AGENTS.md`, `apps/web/AGENTS.md` and the engineering standards (Proposed Solution step 9); fix any README or `docs/` line that says Ola has a card or that an Operator is a Member (`git grep -n "Operator is also a Member\|31.12.2025"`). Test: `npm run format:check` passes.
-9. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, with `Source: .ai/specs/2026-11-28-access-operator-without-membership.md` on each touched requirement.
+2. **Migration 1: roles table and backfill.** Add `OrganizationRole` and `add_organization_roles` with its backfill. In `migrations.int.test.ts`, cover:
+   - an Operator profile with an account gets one `operator` row; one without an account, and a Member profile, get none;
+   - the unique `(organization_id, user_id, role)` rejects a duplicate;
+   - deleting an account removes its rows;
+   - deleting an Organization with rows is blocked.
 
-The PR title is `feat(web): let an Operator work without a member profile`, with `Closes #69` and `Closes #70`, and the rollback SQL and upgrade note from the Data Model in its body. After it merges, file the follow-up to drop `member_profiles.role` (Q3).
+   Add the table to every `TRUNCATE` list in the tests (the lists name each table, and `users` is now referenced by it). Add `buildOperator(organizationId)` (account and `operator` row, no profile), and have `buildMember(…, { role: "operator" })` also create the row. Test: `npm run check` and `npm run test:integration` pass.
+
+3. **Context and guards.** Add `roles`, `hasRole`, `MemberContext`, `findStoredRoles`, `loadOrgContext`, `requireOrgContext()`, `requireMember()`, `requireOperator()`, `panelHome(roles)` and `no_role`, and retype the three Member queries.
+   - In `org-context.int.test.ts`, `resolve-org-context.int.test.ts` and `guards.int.test.ts`, cover five accounts: a Member; an Operator with a profile (`["member", "operator"]`); an Operator without one (`["operator"]`); neither; and an `operator` row only in B.
+   - `requireMember()` sends the Operator without a profile to `/backoffice`, and `requireOperator()` accepts them.
+   - `landingPath()` gives `/backoffice` (`landing.int.test.ts`, `sign-in.int.test.ts`).
+   - `/no-membership` sends them to `/me` (Q6).
+
+   Test: `npm run check` and `npm run test:integration` pass.
+
+4. **Migration 2: drop the old column.** Remove `MemberProfile.role` and enum `OrgRole` from the schema and add `drop_member_profile_role`. Remove every remaining read or write of the profile's role: the seed, the builders, `seed.int.test.ts` and `world.int.test.ts`. In `migrations.int.test.ts`, the rollback SQL followed by reapplying both migrations leaves the same `organization_roles` rows, and the restored column matches them. Test: `npm run check`, `npm run test:integration` and `git grep -n "profile.role\|role: \"member\"" -- apps/web/src apps/web/prisma` find nothing left.
+5. **Wrappers.** Both wrappers check `hasRole`; `memberAction` refuses a context without `member`. No production `memberAction` exists yet (`memberActionAllowList` is empty). So the refusal is pinned with a test-only `memberAction` defined in `action-wrappers.int.test.ts`, and the authorization matrix gains Member rows only when a real Member action exists.
+   - In `action-wrappers.int.test.ts`: that action, called by an Operator without a profile, answers `auth.forbidden`, logs `{ event: "auth.forbidden", action, userId }` and never runs the handler. An Operator action runs for them.
+   - Authorization world: add `a.operatorWithoutProfile` and `operatorOfBRoleOnly` (an `operator` row in B, nothing in A).
+   - The matrix runs every registry entry as both A Operators.
+   - The negative suite asserts that B's role-only account gets `auth.unauthenticated` in A, with an unchanged snapshot that now includes `organization_roles`.
+
+   Test: `npm run test:integration` passes.
+
+6. **Navigation and Operator lists.** Implement `panelNavItems(roles)`, with unit tests for the three kinds of account, and have `PanelNav` call `requireOrgContext()`. An integration or E2E check renders `/backoffice` for `a.operatorWithoutProfile` without a redirect (the loop guard). In `list-members.int.test.ts` and `settle-form.int.test.ts`, an Operator without a profile has no row and is not offered. Test: `npm run check` and `npm run test:integration` pass.
+7. **Demo seed.** Ola becomes an account with an `operator` row and no profile. Remove `DEMO_SETTLEMENT` and `seedDemoSettlement`, and add the `legacy` and `role` conflict keys with the runner's recreate message. In `seed.int.test.ts`:
+   - an empty database gets Ewa and Kuba with profiles, and Ola with an `operator` row only and no Transfer;
+   - a second run verifies all three;
+   - a database where Ola's account has a profile, or where her old demo Transfer exists, answers `legacy` and writes nothing;
+   - an existing Ola account without the row answers `role`.
+
+   Delete the "Ola's demo Settlement" tests. Test: `npm run test:integration` passes.
+
+8. **E2E.**
+   - `member-signs-in.spec.ts`: Ola lands on `/backoffice` and sees only „Zaplecze” and „Wyloguj”; `/me`, `/me/payments` and `/me/details` send her to `/backoffice`.
+   - `member-sees-card.spec.ts`: drop Ola's card journey; Ewa's card stays.
+   - `member-sees-history.spec.ts`: Ola settles the Transfer for Kuba's and Ewa's 2026 instead of her own 2027, and each sees their own history. Assert that Kuba's card then shows 31.12.2026, so a paid-through date is still checked end to end.
+   - `settle-transfer.spec.ts`: the picker does not offer Ola.
+
+   Test: `npm run build` and `npm run test:e2e` pass.
+
+9. **Docs.** Update `AGENTS.md`, `apps/web/AGENTS.md` and the engineering standards (Proposed Solution step 10). Fix any README or `docs/` line that says Ola has a card or that an Operator is a Member (`git grep -n "Operator is also a Member\|31.12.2025"`). Test: `npm run format:check` passes.
+10. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, with `Source: .ai/specs/2026-11-28-access-operator-without-membership.md` on each touched requirement.
+
+The PR title is `feat(web)!: let an Operator work without a member profile`, marked breaking for the dropped column (D46). Its body names #69 and #70 with closing keywords, so merging the implementation closes both, and carries the rollback SQL and the D46 waiver.

@@ -70,4 +70,6 @@ From the spec's Out of scope:
 
 ### Phase 3: Archive and QA
 
-- [ ] 3.1 Archive the Delta and run the full checks and manual QA
+- [x] 3.1 Archive the Delta and run the full checks and manual QA — f9522c0b
+
+Manual QA M1–M4 passed on f9522c0b (built standalone server, demo seed, screenshots on the PR).

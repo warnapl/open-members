@@ -62,6 +62,8 @@ From the spec's Out of scope:
 
 ## Progress
 
+PR: #64
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Core

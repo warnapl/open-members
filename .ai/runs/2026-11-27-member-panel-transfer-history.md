@@ -70,3 +70,5 @@ PR: #63
 - [x] 2.2 Archive the Delta and run the full checks and manual QA — b852434e
 
 Manual QA M1–M4 passed on b852434e (built standalone server, throwaway PostgreSQL with the demo seed via the E2E harness, screenshots on the PR).
+
+Review fix (`om-auto-review-pr`, one nit): f7b3a7d3

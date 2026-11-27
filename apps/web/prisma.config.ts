@@ -2,10 +2,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "prisma/config";
 
-// One .env at the repository root serves Docker Compose, the Prisma CLI and Next.js.
-// Variables already set in the environment (CI, containers) take precedence.
-const rootEnv = path.join(import.meta.dirname, "../../.env");
-if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+// Explicit variables win, then the root Neon override, then the local Compose defaults.
+const explicitDatabaseUrl = process.env["DATABASE_URL"];
+for (const name of [".env.local", ".env"]) {
+  const envFile = path.join(import.meta.dirname, "../..", name);
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -13,6 +15,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: explicitDatabaseUrl ?? process.env["DATABASE_URL_UNPOOLED"] ?? process.env["DATABASE_URL"],
   },
 });

@@ -2,7 +2,6 @@ import "server-only";
 import { z } from "zod";
 
 const serverEnvSchema = z.object({
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
   BETTER_AUTH_URL: z.url(),
   // The one Organization this deployment serves (MVP). Never falls back to "any organization".
@@ -20,11 +19,20 @@ const serverEnvSchema = z.object({
   ),
 });
 
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+const nodeEnvSchema = serverEnvSchema.extend({
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema> & { DATABASE_URL?: string };
+
+export function isCloudflareRuntime(source: Record<string, string | undefined>): boolean {
+  return source.OPEN_MEMBERS_RUNTIME === "cloudflare";
+}
 
 /** Parses server configuration, listing every problem by variable name (never by value). */
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  const result = serverEnvSchema.safeParse(source);
+  const schema = isCloudflareRuntime(source) ? serverEnvSchema : nodeEnvSchema;
+  const result = schema.safeParse(source);
   if (!result.success) {
     const problems = result.error.issues.map(
       (issue) => `${issue.path.join(".")}: ${issue.message}`,

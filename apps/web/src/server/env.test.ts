@@ -16,6 +16,14 @@ describe("parseServerEnv", () => {
     expect(env.OPEN_MEMBERS_TRUST_PROXY).toBe(false);
   });
 
+  it("requires a database URL on Node and accepts a Hyperdrive-backed Worker", () => {
+    const source = { ...valid, DATABASE_URL: undefined };
+    expect(() => parseServerEnv(source)).toThrow(/DATABASE_URL/);
+    expect(parseServerEnv({ ...source, OPEN_MEMBERS_RUNTIME: "cloudflare" })).toMatchObject({
+      OPEN_MEMBERS_ORG_SLUG: valid.OPEN_MEMBERS_ORG_SLUG,
+    });
+  });
+
   it('trusts the proxy only when OPEN_MEMBERS_TRUST_PROXY is "1"', () => {
     expect(
       parseServerEnv({ ...valid, OPEN_MEMBERS_TRUST_PROXY: "1" }).OPEN_MEMBERS_TRUST_PROXY,

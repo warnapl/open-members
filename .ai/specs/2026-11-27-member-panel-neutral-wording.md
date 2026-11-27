@@ -3,7 +3,7 @@
 Supersedes: .ai/specs/2026-11-26-member-panel-transfer-history.md — sections: the wording of the note above the list and of the empty state (P4), wherever they are quoted
 Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the wording of the `/no-membership` notice
 
-Status: **Draft, awaiting owner approval.** Written unattended by `om-auto-write-spec`; the open questions were resolved with autonomous defaults (below). The owner confirms or corrects them and approves the spec before implementation starts (brief decision 10, engineering standard 7).
+Status: **Approved, 2026-11-27.** The owner approved the spec as written on 2026-11-27, with the autonomous defaults Q1–Q6 below. Written unattended by `om-auto-write-spec`.
 Story: [#67](https://github.com/warnapl/open-members/issues/67) `member-panel/neutral-wording` · Epic [#6](https://github.com/warnapl/open-members/issues/6) · Depends on [#66](https://github.com/warnapl/open-members/issues/66) (spec on PR #72, not yet built)
 Design authority: [product brief](product-brief.md) (D39; D36, D37, D38; N01–N04) · [d39 record](research/decisions/d39-copy-names-no-board.md)
 

@@ -226,7 +226,7 @@ describe("listMembers shows the years from the ledger (R06, D33, Q2)", () => {
 
     const operator = await buildMember(ctxA.organizationId, {
       role: "operator",
-      lastName: "Zarząd",
+      lastName: "Wiśniewska",
     });
     await signInAs(operator.user.email, operator.password);
     const transfer = await buildTransfer(ctxA.organizationId, {

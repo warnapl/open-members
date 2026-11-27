@@ -31,9 +31,9 @@ There are two levels of "EU":
 ## What the app must provide for easy hosting
 
 - A multi-architecture image (amd64 and arm64) on GHCR. It runs as non-root, is configured only through environment variables, and exposes `/healthz`.
-- Migrations on start when a flag is set, and a first-run screen that creates the first board account.
+- Migrations on start when a flag is set, and a first-run screen that creates the first Operator account.
 - Works within 512 MB of memory. No services beyond PostgreSQL.
-- No mandatory email server: the board can generate password-reset links.
+- No mandatory email server: an Operator can generate password-reset links.
 - A built-in backup command and a documented restore drill.
 - Deployment files: `compose.yaml`, a Coolify-compatible compose file, and later Railway, Elestio and PikaPods listings.
 - A GDPR section in the self-hosting docs: choosing an EU host, signing a data processing agreement ("umowa powierzenia"), and a record of processing activities ("rejestr czynności przetwarzania").

@@ -150,7 +150,7 @@ This repository sets `automerge.mode` to `prepare-to-merge`: the buddy prepares 
 
 ## QA
 
-The QA gate is **off** (`qaGate: false`). `needs-qa` is advisory: it asks for a browser walk-through with `om-prepare-test-env` and `om-auto-qa-pr`, but it does not block a merge, and `qa-approved` is not required. `skip-qa` marks docs-only, dependency-only, CI-only and test-only changes. `qa-failed`, `do-not-merge` and `blocked` still stop a merge. Turn the gate on in `.ai/agentic.config.json` and re-run `om-setup-agent-pipeline` once real users depend on the member and board panels.
+The QA gate is **off** (`qaGate: false`). `needs-qa` is advisory: it asks for a browser walk-through with `om-prepare-test-env` and `om-auto-qa-pr`, but it does not block a merge, and `qa-approved` is not required. `skip-qa` marks docs-only, dependency-only, CI-only and test-only changes. `qa-failed`, `do-not-merge` and `blocked` still stop a merge. Turn the gate on in `.ai/agentic.config.json` and re-run `om-setup-agent-pipeline` once real users depend on the Member and Operator panels.
 
 ## The claim protocol
 

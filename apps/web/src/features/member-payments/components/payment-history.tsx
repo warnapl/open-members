@@ -5,7 +5,7 @@ import type { OwnPayment } from "../queries";
 const cell = "px-2 py-2 align-top sm:px-3";
 
 /**
- * „Historia wpłat” (transfer history spec, Component): the Transfers the board settled for the
+ * „Historia wpłat” (transfer history spec, Component): the Transfers an Operator settled for the
  * Member, with only the Member's own part of each. Presentational: the page loads the data,
  * which holds no Sender or title (Q2). No year status or amount still due (Q3), so nothing
  * here takes a status colour. Every amount is formatted in its own row's currency (ADR-0004).

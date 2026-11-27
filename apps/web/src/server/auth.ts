@@ -13,7 +13,7 @@ export const auth = betterAuth({
   database: prismaAdapter(db, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
-    // Accounts are created by the board or the demo seed, never by public sign-up.
+    // Accounts are created by an Operator or the demo seed, never by public sign-up.
     disableSignUp: true,
   },
   // No data leaves the deployment (engineering standards: security and privacy).

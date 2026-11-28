@@ -14,7 +14,42 @@ Open Members is in early development. The first release is designed to be self-h
 
 ## 📸 Screenshots
 
-_Screenshots of the member and treasurer panels will go here._
+The screenshots come from the fictional [Klub Gumowej Kaczki demo](docs/demo.md). The app's interface is in Polish.
+
+### Member panel
+
+A Member sees their card with the paid-through date („Mój panel”), and their own share of each settled Transfer („Historia wpłat”).
+
+<p align="center">
+  <img src="docs/images/readme/member-card.png" alt="Member card showing member number #0002, the name Kuba Wiśniewski and dues paid through 31.12.2026" width="49%">
+  <img src="docs/images/readme/payment-history.png" alt="Payment history showing one 120,00 zł payment from 24.11.2026 allocated to the 2026 dues" width="49%">
+</p>
+
+### Treasurer panel („Zaplecze”)
+
+The member dues overview shows which years each Member has paid and how much remains on a partially paid year.
+
+<p align="center">
+  <img src="docs/images/readme/members-dues.png" alt="Members list with each Member's paid dues years, and partially paid 2026 dues with the amount still missing" width="80%">
+</p>
+
+The CSV import reads a bank export, leaves out operations it cannot import, and lets the treasurer pick the Transfers to add.
+
+<p align="center">
+  <img src="docs/images/readme/csv-import-preview.png" alt="CSV import preview listing seven bank operations to choose from, with three operations left out" width="80%">
+</p>
+
+Settling splits one Transfer across Members and dues years. Here, a 240 zł Transfer pays 120 zł of 2026 dues for each of two Members, and the form offers those rows without typing.
+
+<p align="center">
+  <img src="docs/images/readme/settle-transfer.png" alt="Settle form allocating a 240,00 zł Transfer as 120,00 zł of 2026 dues for each of two Members" width="80%">
+</p>
+
+Before a settled Transfer is deleted, the treasurer sees which Allocations go and how each Member's paid-through date changes.
+
+<p align="center">
+  <img src="docs/images/readme/delete-transfer-preview.png" alt="Delete preview listing the Transfer's two Allocations and each Member's paid-through date changing from 31.12.2026 to none" width="80%">
+</p>
 
 <a id="run-it-locally"></a>
 

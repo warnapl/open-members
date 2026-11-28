@@ -25,7 +25,7 @@ Self-hosters run `npm run db:migrate:deploy` against databases that hold real da
 
 **Where:** `.env.example`, `apps/web/src/server/env.ts`
 
-Current variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OPEN_MEMBERS_ORG_SLUG` (required), `OPEN_MEMBERS_TRUST_PROXY` (optional), and the `POSTGRES_*` variables used by Docker Compose. `OPEN_MEMBERS_ALLOW_DEMO_SEED` and `OPEN_MEMBERS_DEMO_PASSWORD` are read only by the demo seed and are never set on a deployment.
+Current variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OPEN_MEMBERS_ORG_SLUG` (required), `OPEN_MEMBERS_TRUST_PROXY` (optional), and the `POSTGRES_*` variables used by Docker Compose. `OPEN_MEMBERS_ALLOW_DEMO_SEED` and `OPEN_MEMBERS_DEMO_PASSWORD` are read only by the demo seed and are never set on a deployment that holds real data; the Cloudflare demo holds synthetic data only (ADR-0001).
 
 - **Breaking:** renaming or removing a variable, making an optional one required, or changing its format or meaning.
 - **Required path:** read the old name as a fallback for at least one release, and log a deprecation warning that names the variable but never its value. Update `.env.example`, and add an upgrade note for self-hosters.

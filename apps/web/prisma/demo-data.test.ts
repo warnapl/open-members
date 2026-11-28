@@ -6,13 +6,13 @@ import {
   currencyFromCode,
   duesLedger,
   memberId,
+  moneyFromMinorUnits,
   organizationId,
   rateSchedule,
   summarizeDues,
   type Allocation,
   type CalendarDate,
   type CurrencyCode,
-  type Money,
   type RateSchedule,
 } from "@open-members/core";
 import { describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ const RATES: RateSchedule = unwrap(
   rateSchedule([
     {
       validFrom: unwrap(calendarDateFromIso(DEMO_DUES_RATE.validFrom)),
-      rate: Number(DEMO_DUES_RATE.amountMinor) as Money,
+      rate: unwrap(moneyFromMinorUnits(Number(DEMO_DUES_RATE.amountMinor))),
       currency: PLN,
     },
   ]),

@@ -1,6 +1,7 @@
 # Member panel: a Member sees their own details, read only
 
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-11-28-demo-self-host.md` (2026-11-28) — sections: Data Model, the demo seed's synthetic `.example` emails (D47). Current state: see the new spec.
 
 Extends: .ai/specs/2026-11-23-access-sign-in.md
 

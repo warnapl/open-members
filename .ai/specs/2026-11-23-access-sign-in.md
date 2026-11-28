@@ -4,6 +4,7 @@
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear. Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/2026-11-27-access-landing.md` (2026-11-27) — sections: the landing on `/me` after sign-in (Q6, `signInAction`, `redirectIfSignedIn()`), E10, and the role matrix rows `GET /sign-in` and `/`. Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-11-28-demo-self-host.md` (2026-11-28) — sections: Demo seed contract, item 2 (the demo data and the `.example` domain; D47). Current state: see the new spec.
 
 Status: **Approved by the owner on 2026-11-23 (revision 2).** Owner answers to Q1–Q12 were given on 2026-11-23. Revision 2 applies an external review of revision 1.
 Story: [#11](https://github.com/warnapl/open-members/issues/11) `access/sign-in` · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Includes task [#12](https://github.com/warnapl/open-members/issues/12) `access/sign-in/org-membership-schema`

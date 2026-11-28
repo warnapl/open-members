@@ -191,6 +191,12 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
             duesStartDate: dbDate(person.duesStartDate),
           },
         });
+        // Roles are read from organization_roles (operator-without-membership spec).
+        if (person.role === "operator") {
+          await tx.organizationRole.create({
+            data: { organizationId: organization.id, userId, role: "operator" },
+          });
+        }
         result.created += 1;
         continue;
       }

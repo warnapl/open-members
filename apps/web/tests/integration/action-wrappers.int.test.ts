@@ -38,6 +38,7 @@ type RenameInput = z.output<typeof renameSchema>;
 
 const handler = vi.fn(
   async (ctx: OrgContext, input: RenameInput): Promise<ActionResult<{ memberId: string }>> => {
+    if (ctx.memberId === null) throw new Error("This handler needs a member profile.");
     await db.memberProfile.update({
       where: { organizationId_id: { organizationId: ctx.organizationId, id: ctx.memberId } },
       data: { firstName: input.firstName },
@@ -193,8 +194,8 @@ describe("an Operator's call", () => {
       {
         organizationId: orgId,
         userId: operator.user.id,
+        roles: ["member", "operator"],
         memberId: operator.profile.id,
-        role: "operator",
       },
       validInput,
     );
@@ -268,7 +269,7 @@ describe("changes between two calls (E1, E2)", () => {
   it("refuses an Operator demoted after the first call", async () => {
     const operator = await signedIn("operator");
     await expect(renameOwnProfileAction(validInput)).resolves.toMatchObject({ ok: true });
-    await db.memberProfile.update({ where: { id: operator.profile.id }, data: { role: "member" } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
     handler.mockClear();
     parse.mockClear();
     const before = await profileNames();
@@ -299,10 +300,11 @@ describe("changes between two calls (E1, E2)", () => {
     expect(await profileNames()).toEqual(before);
   });
 
-  it("refuses a caller whose profile was unlinked after the first call", async () => {
+  it("refuses a caller whose profile was unlinked and role removed after the first call", async () => {
     const operator = await signedIn("operator");
     await expect(renameOwnProfileAction(validInput)).resolves.toMatchObject({ ok: true });
     await db.memberProfile.update({ where: { id: operator.profile.id }, data: { userId: null } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
     handler.mockClear();
     parse.mockClear();
     const before = await profileNames();

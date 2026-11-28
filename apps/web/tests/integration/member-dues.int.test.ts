@@ -30,7 +30,12 @@ beforeEach(async () => {
     .id;
   await buildDuesRate(orgB, { validFrom: "2026-01-01", amountMinor: 20_000 });
   // The loader reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

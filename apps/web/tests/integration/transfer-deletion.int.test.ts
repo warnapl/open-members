@@ -27,7 +27,12 @@ beforeEach(async () => {
   // B's Rate differs from A's, so reading B's Rates in place of A's changes every due.
   orgB = (await buildOrganization({ duesRate: { amountMinor: 99_000 } })).id;
   // The queries read only the Organization from the context.
-  ctx = { organizationId: org.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctx = {
+    organizationId: org.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

@@ -1,4 +1,5 @@
-// Guard rows of the sign-in spec's role and ownership matrix, plus E5a, E5b and E10.
+// Guard rows of the sign-in spec's role and ownership matrix, plus E5a, E5b and E10, and the
+// five kinds of account of the operator-without-membership spec (Implementation Plan step 3).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
@@ -7,12 +8,14 @@ import {
   redirectIfSignedIn,
   requireMember,
   requireOperator,
+  requireOrgContext,
   requireSession,
 } from "@/server/guards";
 import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -41,13 +44,27 @@ async function signedInMember(role: "member" | "operator" = "member") {
   return member;
 }
 
+/** An Operator who is not a Member (D37): the `operator` row here, no profile. */
+async function signedInOperatorWithoutProfile() {
+  const operator = await buildOperator(configuredOrgId);
+  await signInAs(operator.user.email, operator.password);
+  return operator;
+}
+
+/** An account whose only role is the `operator` row of another Organization (E7). */
+async function signedInOperatorOfOtherOrganizationOnly() {
+  const outsider = await buildOperator(otherOrgId);
+  await signInAs(outsider.user.email, outsider.password);
+  return outsider;
+}
+
 async function currentSessionIds(userId: string): Promise<string[]> {
   const sessions = await db.session.findMany({ where: { userId }, select: { id: true } });
   return sessions.map((session) => session.id);
 }
 
 describe("without a valid session", () => {
-  const guards = { requireSession, requireMember, requireOperator };
+  const guards = { requireSession, requireOrgContext, requireMember, requireOperator };
 
   it.each(Object.entries(guards))("%s sends an anonymous visitor to /sign-in", async (_, guard) => {
     await expect(redirectTarget(guard())).resolves.toBe("/sign-in");
@@ -86,6 +103,62 @@ describe("requireSession", () => {
   });
 });
 
+describe("requireOrgContext (operator-without-membership spec, five kinds of account)", () => {
+  it("returns a Member's roles: member only", async () => {
+    const member = await signedInMember();
+
+    await expect(requireOrgContext()).resolves.toEqual({
+      organizationId: configuredOrgId,
+      userId: member.user.id,
+      roles: ["member"],
+      memberId: member.profile.id,
+    });
+  });
+
+  it("returns an Operator with a profile as member and operator, in that order", async () => {
+    const operator = await signedInMember("operator");
+
+    await expect(requireOrgContext()).resolves.toEqual({
+      organizationId: configuredOrgId,
+      userId: operator.user.id,
+      roles: ["member", "operator"],
+      memberId: operator.profile.id,
+    });
+  });
+
+  it("returns an Operator without a profile as operator only, with no memberId (D37)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+
+    await expect(requireOrgContext()).resolves.toEqual({
+      organizationId: configuredOrgId,
+      userId: operator.user.id,
+      roles: ["operator"],
+      memberId: null,
+    });
+  });
+
+  it("sends an account with neither a profile nor a role to /no-membership", async () => {
+    const { user, password } = await buildUserWithPassword();
+    await signInAs(user.email, password);
+
+    await expect(redirectTarget(requireOrgContext())).resolves.toBe("/no-membership");
+  });
+
+  it("sends an account whose only role is in another Organization to /no-membership (E7)", async () => {
+    await signedInOperatorOfOtherOrganizationOnly();
+
+    await expect(redirectTarget(requireOrgContext())).resolves.toBe("/no-membership");
+  });
+
+  it("sends an Operator whose role row was deleted to /no-membership and keeps the session (E3)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+    await db.organizationRole.delete({ where: { id: operator.role.id } });
+
+    await expect(redirectTarget(requireOrgContext())).resolves.toBe("/no-membership");
+    expect(await currentSessionIds(operator.user.id)).toHaveLength(1);
+  });
+});
+
 describe("requireMember", () => {
   it("returns the Member's OrgContext in the configured Organization (AC1)", async () => {
     const member = await signedInMember();
@@ -93,9 +166,30 @@ describe("requireMember", () => {
     await expect(requireMember()).resolves.toEqual({
       organizationId: configuredOrgId,
       userId: member.user.id,
+      roles: ["member"],
       memberId: member.profile.id,
-      role: "member",
     });
+  });
+
+  it("returns an Operator who is also a Member their own MemberContext", async () => {
+    const operator = await signedInMember("operator");
+
+    await expect(requireMember()).resolves.toMatchObject({
+      memberId: operator.profile.id,
+      roles: ["member", "operator"],
+    });
+  });
+
+  it("sends an Operator without a profile to /backoffice (D41, E1)", async () => {
+    await signedInOperatorWithoutProfile();
+
+    await expect(redirectTarget(requireMember())).resolves.toBe("/backoffice");
+  });
+
+  it("sends an account whose only role is in another Organization to /no-membership (E7)", async () => {
+    await signedInOperatorOfOtherOrganizationOnly();
+
+    await expect(redirectTarget(requireMember())).resolves.toBe("/no-membership");
   });
 
   it("sends an account without a profile to /no-membership (Q4)", async () => {
@@ -136,8 +230,25 @@ describe("requireOperator", () => {
     await expect(requireOperator()).resolves.toMatchObject({
       organizationId: configuredOrgId,
       memberId: operator.profile.id,
-      role: "operator",
+      roles: ["member", "operator"],
     });
+  });
+
+  it("accepts an Operator without a profile (D37)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+
+    await expect(requireOperator()).resolves.toEqual({
+      organizationId: configuredOrgId,
+      userId: operator.user.id,
+      roles: ["operator"],
+      memberId: null,
+    });
+  });
+
+  it("sends an account whose only role is in another Organization to /no-membership (E7)", async () => {
+    await signedInOperatorOfOtherOrganizationOnly();
+
+    await expect(redirectTarget(requireOperator())).resolves.toBe("/no-membership");
   });
 
   it("sends a Member to /me", async () => {
@@ -152,7 +263,7 @@ describe("requireOperator", () => {
     await signInAs(person.user.email, person.password);
 
     await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
-    await expect(requireMember()).resolves.toMatchObject({ role: "member" });
+    await expect(requireMember()).resolves.toMatchObject({ roles: ["member"] });
   });
 
   it("sends an account without a profile to /no-membership", async () => {
@@ -164,12 +275,12 @@ describe("requireOperator", () => {
 
   it("applies a downgrade on the next request and keeps the session (E5a)", async () => {
     const operator = await signedInMember("operator");
-    await expect(requireOperator()).resolves.toMatchObject({ role: "operator" });
+    await expect(requireOperator()).resolves.toMatchObject({ roles: ["member", "operator"] });
 
-    await db.memberProfile.update({ where: { id: operator.profile.id }, data: { role: "member" } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
 
     await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
-    await expect(requireMember()).resolves.toMatchObject({ role: "member" });
+    await expect(requireMember()).resolves.toMatchObject({ roles: ["member"] });
     expect(await currentSessionIds(operator.user.id)).toHaveLength(1);
   });
 });
@@ -185,6 +296,18 @@ describe("landingPath (access-landing spec, D41)", () => {
     const operator = await buildMember(configuredOrgId, { role: "operator" });
 
     await expect(landingPath(operator.user.id)).resolves.toBe("/backoffice");
+  });
+
+  it("lands an Operator without a profile on /backoffice (D37, D41)", async () => {
+    const operator = await buildOperator(configuredOrgId);
+
+    await expect(landingPath(operator.user.id)).resolves.toBe("/backoffice");
+  });
+
+  it("lands an account whose only role is in another Organization on /no-membership (E7)", async () => {
+    const outsider = await buildOperator(otherOrgId);
+
+    await expect(landingPath(outsider.user.id)).resolves.toBe("/no-membership");
   });
 
   it("lands an account without a profile on /no-membership", async () => {
@@ -220,6 +343,12 @@ describe("redirectIfSignedIn", () => {
 
   it("sends an Operator's session to /backoffice (E10; access-landing spec, D41)", async () => {
     await signedInMember("operator");
+
+    await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/backoffice");
+  });
+
+  it("sends the session of an Operator without a profile to /backoffice", async () => {
+    await signedInOperatorWithoutProfile();
 
     await expect(redirectTarget(redirectIfSignedIn())).resolves.toBe("/backoffice");
   });

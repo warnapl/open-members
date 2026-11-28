@@ -10,7 +10,7 @@ import { initialSignInState } from "@/features/auth/schemas";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { redirectIfSignedIn, requireMember, requireOperator } from "@/server/guards";
-import { buildConfiguredOrganization, buildMember } from "./builders/organizations";
+import { buildConfiguredOrganization, buildMember, buildOperator } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
 import { redirectTarget, testRequest } from "./support/next-request";
 
@@ -58,7 +58,16 @@ describe("signInAction", () => {
     await expect(redirectTarget(signIn(operator.user.email, operator.password))).resolves.toBe(
       "/backoffice",
     );
-    await expect(requireOperator()).resolves.toMatchObject({ role: "operator" });
+    await expect(requireOperator()).resolves.toMatchObject({ roles: ["member", "operator"] });
+  });
+
+  it("signs an Operator without a profile in to /backoffice (operator-without-membership spec)", async () => {
+    const operator = await buildOperator(orgId);
+
+    await expect(redirectTarget(signIn(operator.user.email, operator.password))).resolves.toBe(
+      "/backoffice",
+    );
+    await expect(requireOperator()).resolves.toMatchObject({ roles: ["operator"], memberId: null });
   });
 
   it("signs an account without a profile in straight to /no-membership (Q4; access-landing spec, E5)", async () => {

@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { resolveOrgContext } from "./guards";
-import type { OrgContext, OrgRole } from "./org-context";
+import { hasRole, type OrgContext, type OrgRole } from "./org-context";
 
 /**
  * The only way to build a Server Action besides the two hand-written auth actions
@@ -65,7 +65,7 @@ function wrapAction<Schema extends z.ZodType, T>(
     const resolved = await resolveOrgContext();
     if (!resolved.ok) {
       logRefusal(
-        resolved.reason === "no_profile"
+        resolved.reason === "no_role"
           ? { event: "auth.unauthenticated", action: name, userId: resolved.userId }
           : { event: "auth.unauthenticated", action: name },
       );
@@ -74,7 +74,7 @@ function wrapAction<Schema extends z.ZodType, T>(
     const { ctx } = resolved;
 
     // 2. The role. An Operator is also a Member, so only `operator` needs a check.
-    if (requiredRole === "operator" && ctx.role !== "operator") {
+    if (requiredRole === "operator" && !hasRole(ctx, "operator")) {
       logRefusal({ event: "auth.forbidden", action: name, userId: ctx.userId });
       return { ok: false, error: "auth.forbidden" };
     }

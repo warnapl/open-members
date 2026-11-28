@@ -10,7 +10,7 @@ import { settleTransferAction } from "@/features/settlement/actions";
 import { deleteTransferAction } from "@/features/transfers/actions";
 import { db } from "@/server/db";
 import { requireMember } from "@/server/guards";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 import { buildAllocation } from "./builders/allocations";
 import {
   buildConfiguredOrganization,
@@ -42,7 +42,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-async function signedInContext(member: Member): Promise<OrgContext> {
+async function signedInContext(member: Member): Promise<MemberContext> {
   await signInAs(member.user.email, member.password);
   return requireMember();
 }
@@ -321,7 +321,7 @@ describe("getOwnPayments never returns another Member's data (#18 AC4)", () => {
         organizationId: orgA,
         memberId: outsider.profile.id,
         userId: outsider.user.id,
-        role: "member",
+        roles: ["member"],
       }),
     ).resolves.toBeNull();
   });
@@ -337,7 +337,7 @@ describe("getOwnPayments never returns another Member's data (#18 AC4)", () => {
         organizationId: orgA,
         memberId: kuba.profile.id,
         userId: ewa.user.id,
-        role: "member",
+        roles: ["member"],
       }),
     ).resolves.toBeNull();
   });

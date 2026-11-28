@@ -8,7 +8,7 @@ import { getOwnCard } from "@/features/member-card/queries";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { db } from "@/server/db";
 import { requireMember } from "@/server/guards";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 import { buildAllocation } from "./builders/allocations";
 import {
   buildConfiguredOrganization,
@@ -40,7 +40,7 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
-async function signedInContext(member: Member): Promise<OrgContext> {
+async function signedInContext(member: Member): Promise<MemberContext> {
   await signInAs(member.user.email, member.password);
   return requireMember();
 }
@@ -196,7 +196,7 @@ describe("getOwnCard never counts another Member's data", () => {
         organizationId: orgA,
         memberId: outsider.profile.id,
         userId: outsider.user.id,
-        role: "member",
+        roles: ["member"],
       }),
     ).resolves.toBeNull();
   });
@@ -210,7 +210,7 @@ describe("getOwnCard never counts another Member's data", () => {
         organizationId: orgA,
         memberId: kuba.profile.id,
         userId: ewa.user.id,
-        role: "member",
+        roles: ["member"],
       }),
     ).resolves.toBeNull();
   });

@@ -26,7 +26,12 @@ beforeEach(async () => {
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization({ duesRate: { validFrom: "2020-01-01", amountMinor: 999 } })).id;
   // getSettleForm reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

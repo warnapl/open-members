@@ -3,7 +3,7 @@ import { duesLedger, type CalendarDate } from "@open-members/core";
 import { DuesDataError, loadMemberDues } from "@/features/dues/queries";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 
 /** What the card on the Member panel home shows (member card spec, PR 2). No email (D08). */
 export interface OwnCard {
@@ -27,7 +27,7 @@ export interface OwnCard {
  * Returns null when the profile was unlinked, deleted or relinked between the guard and this
  * query; the page then calls `notFound()` (E1).
  */
-export async function getOwnCard(ctx: OrgContext): Promise<OwnCard | null> {
+export async function getOwnCard(ctx: MemberContext): Promise<OwnCard | null> {
   return db.$transaction(
     async (tx): Promise<OwnCard | null> => {
       const profile = await tx.memberProfile.findFirst({

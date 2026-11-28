@@ -9,6 +9,7 @@ import { requireNoMembership } from "@/server/guards";
 import {
   buildConfiguredOrganization,
   buildMember,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -41,6 +42,13 @@ describe("/no-membership", () => {
     await expect(redirectTarget(requireNoMembership())).resolves.toBe("/me");
   });
 
+  it("sends an Operator without a profile to /me, which sends them on to /backoffice (Q6, E2)", async () => {
+    const operator = await buildOperator(orgId);
+    await signInAs(operator.user.email, operator.password);
+
+    await expect(redirectTarget(requireNoMembership())).resolves.toBe("/me");
+  });
+
   it("shows an account without a profile the notice and sign-out only", async () => {
     const { user, password } = await buildUserWithPassword({ name: "Bez Profilu" });
     await signInAs(user.email, password);
@@ -66,5 +74,12 @@ describe("/no-membership", () => {
     const html = renderToStaticMarkup(NoMembershipNotice());
 
     expect(html).toContain("Brak członkostwa");
+  });
+
+  it("shows the notice to an account whose only role is in another Organization (E7)", async () => {
+    const outsider = await buildOperator((await buildOrganization()).id);
+    await signInAs(outsider.user.email, outsider.password);
+
+    await expect(requireNoMembership()).resolves.toEqual({ userId: outsider.user.id });
   });
 });

@@ -7,6 +7,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -51,14 +52,36 @@ describe("resolveOrgContext", () => {
     await expect(resolveOrgContext()).resolves.toEqual({ ok: false, reason: "no_session" });
   });
 
-  it("returns no_profile with the account id when the account has no profile here", async () => {
+  it("returns no_role with the account id when the account has no role here", async () => {
     const outsider = await buildMember((await buildOrganization()).id, { role: "operator" });
     await signInAs(outsider.user.email, outsider.password);
 
     await expect(resolveOrgContext()).resolves.toEqual({
       ok: false,
-      reason: "no_profile",
+      reason: "no_role",
       userId: outsider.user.id,
+    });
+  });
+
+  it("returns no_role for an account whose only role is in another Organization (E7)", async () => {
+    const outsider = await buildOperator((await buildOrganization()).id);
+    await signInAs(outsider.user.email, outsider.password);
+
+    await expect(resolveOrgContext()).resolves.toEqual({
+      ok: false,
+      reason: "no_role",
+      userId: outsider.user.id,
+    });
+  });
+
+  it("returns an Operator without a profile with roles operator and no memberId (D37)", async () => {
+    const orgId = (await db.organization.findFirstOrThrow({ where: { slug: "klub-testowy" } })).id;
+    const operator = await buildOperator(orgId);
+    await signInAs(operator.user.email, operator.password);
+
+    await expect(resolveOrgContext()).resolves.toEqual({
+      ok: true,
+      ctx: { organizationId: orgId, userId: operator.user.id, roles: ["operator"], memberId: null },
     });
   });
 
@@ -70,7 +93,12 @@ describe("resolveOrgContext", () => {
 
     await expect(resolveOrgContext()).resolves.toEqual({
       ok: true,
-      ctx: { organizationId: orgId, userId: person.user.id, memberId: profile.id, role: "member" },
+      ctx: {
+        organizationId: orgId,
+        userId: person.user.id,
+        roles: ["member"],
+        memberId: profile.id,
+      },
     });
   });
 });

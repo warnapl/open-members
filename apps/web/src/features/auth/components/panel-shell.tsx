@@ -32,7 +32,7 @@ async function PanelNav() {
   return (
     <nav aria-label="Panel" className="flex items-center gap-4">
       <ul className="flex items-center gap-4 text-sm">
-        {panelNavItems(context.role).map((item) => (
+        {panelNavItems(context.roles).map((item) => (
           <li key={item.href}>
             <Link href={item.href} className="font-medium underline-offset-4 hover:underline">
               {item.label}

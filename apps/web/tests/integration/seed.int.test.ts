@@ -10,7 +10,7 @@ import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
 import { db } from "@/server/db";
 import { serverEnv } from "@/server/env";
-import { findMemberProfile } from "@/server/org-context";
+import { findStoredRoles } from "@/server/org-context";
 import {
   DEMO_DUES_RATE,
   DEMO_ORGANIZATION,
@@ -458,9 +458,9 @@ describe("seeded accounts", () => {
       );
 
       const user = await db.user.findUniqueOrThrow({ where: { email: person.email } });
-      await expect(findMemberProfile(organization.id, user.id)).resolves.toMatchObject({
-        role: person.role,
-      });
+      await expect(findStoredRoles(organization.id, user.id)).resolves.toEqual(
+        person.role === "operator" ? ["operator"] : [],
+      );
     }
   });
 });

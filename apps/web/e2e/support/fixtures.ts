@@ -5,14 +5,15 @@ import { e2eEnv } from "./env";
 
 /** The demo seed's people (prisma/demo-seed.ts). */
 export const DEMO = {
-  ewa: "ewa@klub-gumowej-kaczki.example",
-  kuba: "kuba@klub-gumowej-kaczki.example",
-  ola: "skarbnik@klub-gumowej-kaczki.example",
+  ewa: "ewa@kaczuszki.club",
+  kuba: "kuba@kaczuszki.club",
+  ola: "skarbnik@kaczuszki.club",
 } as const;
 
 /**
  * Where each demo person lands after signing in: the panel of their highest role (access
- * landing spec, D41). Ola is the seed's Operator; Ewa and Kuba are Members only.
+ * landing spec, D41). Ola is the seed's Operator and not a Member (D44); Ewa and Kuba are
+ * Members only.
  */
 export const LANDING: Record<string, "/me" | "/backoffice"> = {
   [DEMO.ewa]: "/me",

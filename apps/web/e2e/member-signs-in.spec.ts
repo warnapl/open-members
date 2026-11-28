@@ -1,7 +1,8 @@
 // Smoke journey: a Member signs in (sign-in spec, Q8; member card spec, PR 1); the Operator
 // panel is „Zaplecze” at /backoffice, and /operator is gone (backoffice spec, D38, D45);
 // `/` only redirects, and each person lands on the panel of their highest role (access
-// landing spec, D40, D41).
+// landing spec, D40, D41); Ola, an Operator who is not a Member, uses only „Zaplecze”
+// (operator-without-membership spec, D37, D44).
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eEnv } from "./support/env";
@@ -78,7 +79,7 @@ test("a Member lands on /me, and / and /sign-in keep them there", async ({ page,
   }
 });
 
-test("an Operator lands on „Zaplecze” and opens their own panel from the navigation", async ({
+test("an Operator who is not a Member lands on „Zaplecze” and sees only „Zaplecze” and „Wyloguj”", async ({
   page,
   signIn,
 }) => {
@@ -88,13 +89,30 @@ test("an Operator lands on „Zaplecze” and opens their own panel from the nav
   await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Członkowie" })).toBeVisible();
 
-  await panelNav(page).getByRole("link", { name: "Mój panel" }).click();
-  await expect(page).toHaveURL(atPath("/me"));
-  await expect(page.getByRole("heading", { level: 1, name: "Mój panel" })).toBeVisible();
+  const nav = panelNav(page);
+  await expect(nav.getByRole("link")).toHaveText(["Zaplecze"]);
+  await expect(nav.getByRole("button", { name: "Wyloguj" })).toBeVisible();
+  for (const name of ["Mój panel", "Historia wpłat", "Moje dane"]) {
+    await expect(page.getByRole("link", { name })).toHaveCount(0);
+  }
 
   for (const path of ["/", "/sign-in"]) {
     await page.goto(path);
     await expect(page).toHaveURL(atPath("/backoffice"));
+  }
+});
+
+test("an Operator who is not a Member is sent from every Member page to „Zaplecze”", async ({
+  page,
+  signIn,
+}) => {
+  await signIn(DEMO.ola);
+
+  for (const path of ["/me", "/me/payments", "/me/details"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(atPath("/backoffice"));
+    await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Karta członkowska" })).toHaveCount(0);
   }
 });
 

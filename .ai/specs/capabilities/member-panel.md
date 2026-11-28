@@ -68,7 +68,7 @@ Source: .ai/specs/2026-11-23-member-panel-details.md
 
 ## Requirement: Member panel navigation
 
-The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, on every Member-panel page, and „Zaplecze” after them only to Operators.
+The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, to every signed-in Member on every panel page, and „Zaplecze” after them only to Operators. An Operator without a member profile SHALL see only „Zaplecze”.
 
 ### Scenario: Member navigates to Details
 
@@ -82,10 +82,15 @@ The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane�
 
 ### Scenario: Operator sees „Zaplecze”
 
-- WHEN an Operator opens any Member-panel page
+- WHEN an Operator opens any panel page
 - THEN the navigation ends with „Zaplecze”, which opens `/backoffice`; a Member who is not an Operator sees no such link
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+### Scenario: Operator without a member profile
+
+- WHEN an Operator without a member profile opens `/backoffice`
+- THEN the navigation links only „Zaplecze”
+
+Source: .ai/specs/2026-11-26-member-panel-transfer-history.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md, .ai/specs/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: Home shows the Member's own card
 
@@ -96,12 +101,12 @@ The system SHALL show on `/me` a card with the signed-in Member's membership num
 - WHEN Ewa, a signed-in Member with membership number 1, opens `/me`
 - THEN the card shows „#0001”, „Ewa Nowak” and „Składka opłacona do”, and no other Member's data
 
-### Scenario: Operator opens the home page
+### Scenario: Operator who is also a Member opens the home page
 
-- WHEN Ola, a signed-in Operator, opens `/me`
-- THEN the card shows Ola's own number, name and paid-through date
+- WHEN a signed-in Operator with a member profile opens `/me`
+- THEN the card shows their own number, name and paid-through date
 
-Source: .ai/specs/2026-11-26-member-panel-card.md
+Source: .ai/specs/2026-11-26-member-panel-card.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: The membership number has at least four digits
 

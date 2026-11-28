@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MEMBERS_PATH } from "@/features/members/routes";
 import { TRANSFERS_PATH } from "@/features/transfers/routes";
 import { requireOperator } from "@/server/guards";
+import { hasRole } from "@/server/org-context";
 
 export const metadata: Metadata = { title: "Zaplecze · Open Members" };
 
@@ -17,7 +18,7 @@ export default function OperatorHomePage() {
 }
 
 async function OperatorHome() {
-  await requireOperator();
+  const ctx = await requireOperator();
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Zaplecze</h1>
@@ -31,11 +32,14 @@ async function OperatorHome() {
           Przelewy
         </Link>
       </p>
-      <p>
-        <Link href="/me" className="font-medium underline underline-offset-4">
-          Mój panel
-        </Link>
-      </p>
+      {/* Only an Operator who is also a Member has a Member panel (D37). */}
+      {hasRole(ctx, "member") && (
+        <p>
+          <Link href="/me" className="font-medium underline underline-offset-4">
+            Mój panel
+          </Link>
+        </p>
+      )}
     </>
   );
 }

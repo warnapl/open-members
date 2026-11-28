@@ -14,7 +14,7 @@ import {
   fixtureUnscopedRenameAction,
 } from "./fixtures";
 import { operatorOperations, type ActionOperation, type QueryOperation } from "./operator-registry";
-import { expectRefused, expectScopedRead, expectScopedWrite } from "./probes";
+import { expectRefused, expectScopedRead, expectScopedWrite, snapshotDatabase } from "./probes";
 import { buildWorld, type World } from "./world";
 
 const renameEntry = operatorOperations.find(
@@ -119,6 +119,19 @@ describe("expectScopedWrite", () => {
     const misdirect = { ...createTransferEntry, action: fixtureMisdirectTransferAction };
 
     await expectProbeToFail(expectScopedWrite(misdirect, world, "valid A input"));
+  });
+});
+
+describe("an Operator of B by role only, in A (operator-without-membership spec, E7)", () => {
+  it("is answered auth.unauthenticated and changes nothing, organization_roles included", async () => {
+    testRequest.reset();
+    await signInAs(world.operatorOfBRoleOnly.user.email, world.operatorOfBRoleOnly.password);
+
+    expect(Object.keys(await snapshotDatabase())).toContain("organization_roles");
+    await expectRefused(() => fixtureRenameProfileAction(renameEntry.validInput(world)), {
+      ok: false,
+      error: "auth.unauthenticated",
+    });
   });
 });
 

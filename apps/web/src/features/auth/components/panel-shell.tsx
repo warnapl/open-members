@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireMember } from "@/server/guards";
+import { requireOrgContext } from "@/server/guards";
 import { panelNavItems } from "../panel-nav";
 import { SignOutButton } from "./sign-out-button";
 
@@ -27,12 +27,17 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-async function PanelNav() {
-  const context = await requireMember();
+/**
+ * The panel navigation, by the caller's roles. It calls `requireOrgContext()`, not
+ * `requireMember()`: an Operator without a member profile on `/backoffice` would otherwise
+ * be redirected to `/backoffice` again, a loop (operator-without-membership spec, step 7).
+ */
+export async function PanelNav() {
+  const context = await requireOrgContext();
   return (
     <nav aria-label="Panel" className="flex items-center gap-4">
       <ul className="flex items-center gap-4 text-sm">
-        {panelNavItems(context.role).map((item) => (
+        {panelNavItems(context.roles).map((item) => (
           <li key={item.href}>
             <Link href={item.href} className="font-medium underline-offset-4 hover:underline">
               {item.label}

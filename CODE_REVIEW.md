@@ -23,7 +23,8 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**.
 - Lookups use `(ctx.organizationId, id)`. No action schema declares `organizationId` or another Organization selector.
 - A page answers a record from another organisation with `notFound()`. An action answers it with `{ ok: false, error: "<area>.not_found" }`, the same result as for a missing id, and never calls `notFound()`. Neither answer is a 403 or an error that reveals the record exists.
-- Pages redirect: an anonymous visitor goes to `/sign-in`, an account without a profile to `/no-membership`, and a member opening an Operator page to `/me`. Actions never redirect a refusal. They return `{ ok: false, error: "auth.unauthenticated" }` without a session or profile, and `{ ok: false, error: "auth.forbidden" }` to a member calling an Operator action.
+- An anonymous visitor goes to `/sign-in`, and an account with neither a member profile nor a stored role goes to `/no-membership`. A Member without the Operator role goes to `/me` when opening an Operator page. An Operator without a member profile goes to `/backoffice` when opening a Member page. Actions never redirect a refusal. They return `{ ok: false, error: "auth.unauthenticated" }` without a session or any role, and `{ ok: false, error: "auth.forbidden" }` when the caller lacks the action's required role.
+- Code asks about a role with `hasRole(ctx, role)`. Member code takes a `MemberContext`; Operator code never assumes `ctx.memberId` is set, because an Operator need not be a Member (D37).
 - Every new Operator action **and** query is registered in `apps/web/tests/integration/authorization/operator-registry.ts`. The matrix test catches a missing action. A missing query passes silently, so check it here.
 - Member panel routes (`/me/...`) never take an entity ID in the URL.
 - Hiding a button in the UI or redirecting in `proxy.ts` is not authorization. Look for the server-side check.
@@ -72,7 +73,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 ### Tests
 
 - Every dues rule has table-driven unit tests next to it (`<subject>.test.ts`).
-- Operator pages and actions have authorization-matrix coverage. A member is refused and an anonymous user is sent to sign-in for pages, or gets `auth.unauthenticated` for actions. Every Operator action and query is in the registry, so the matrix also proves that the Operator of one Organization never reads or changes another's data.
+- Operator pages and actions have authorization-matrix coverage. A Member without the Operator role is refused. An anonymous user is sent to sign-in for pages or gets `auth.unauthenticated` for actions. Every Operator action and query is in the registry, so the matrix also proves that the Operator of one Organization never reads or changes another's data.
 - `src/server/enforcement.test.ts` stays green. Never weaken the checks to make a new file pass. Fix the file, or extend the allow-lists with a reason.
 - Test names describe behaviour, and test data is synthetic.
 

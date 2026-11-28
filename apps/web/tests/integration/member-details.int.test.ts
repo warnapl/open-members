@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getOwnDetails } from "@/features/member-details/queries";
 import { db } from "@/server/db";
 import { requireMember } from "@/server/guards";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 import {
   buildConfiguredOrganization,
   buildMember,
@@ -55,7 +55,7 @@ function detailsOf(member: Member) {
   };
 }
 
-async function signedInContext(member: Member): Promise<OrgContext> {
+async function signedInContext(member: Member): Promise<MemberContext> {
   await signInAs(member.user.email, member.password);
   return requireMember();
 }
@@ -87,22 +87,22 @@ describe("getOwnDetails never returns another Member's data (AC3)", () => {
   });
 
   it("returns null for another Organization's profile under this Organization's id", async () => {
-    const ctx: OrgContext = {
+    const ctx: MemberContext = {
       organizationId: orgA,
       memberId: outsider.profile.id,
       userId: outsider.user.id,
-      role: "member",
+      roles: ["member"],
     };
 
     await expect(getOwnDetails(ctx)).resolves.toBeNull();
   });
 
   it("returns null when the context's account does not own its profile", async () => {
-    const ctx: OrgContext = {
+    const ctx: MemberContext = {
       organizationId: orgA,
       memberId: kuba.profile.id,
       userId: ewa.user.id,
-      role: "member",
+      roles: ["member"],
     };
 
     await expect(getOwnDetails(ctx)).resolves.toBeNull();

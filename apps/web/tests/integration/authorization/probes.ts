@@ -65,6 +65,7 @@ function organizationBIds(world: World): string[] {
     world.b.operator.user.id,
     world.b.member.user.id,
     world.operatorOfBWithoutA.user.id,
+    world.operatorOfBRoleOnly.user.id,
     ...world.b.transfers.map((transfer) => transfer.id),
   ];
 }

@@ -8,6 +8,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -73,6 +74,20 @@ describe("GET / for a signed-in account", () => {
     await expect(redirectTarget(GET())).resolves.toBe("/backoffice");
   });
 
+  it("redirects an Operator without a profile to /backoffice (operator-without-membership spec)", async () => {
+    const operator = await buildOperator(configuredOrgId);
+    await signInAs(operator.user.email, operator.password);
+
+    await expect(redirectTarget(GET())).resolves.toBe("/backoffice");
+  });
+
+  it("redirects an account whose only role is in another Organization to /no-membership (E7)", async () => {
+    const outsider = await buildOperator(otherOrgId);
+    await signInAs(outsider.user.email, outsider.password);
+
+    await expect(redirectTarget(GET())).resolves.toBe("/no-membership");
+  });
+
   it("redirects an account without a profile to /no-membership", async () => {
     const { user, password } = await buildUserWithPassword();
     await signInAs(user.email, password);
@@ -89,7 +104,7 @@ describe("GET / for a signed-in account", () => {
 
   it("redirects an Operator of another Organization who is only a Member here to /me (E4)", async () => {
     const person = await buildMember(otherOrgId, { role: "operator" });
-    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(redirectTarget(GET())).resolves.toBe("/me");
@@ -99,7 +114,7 @@ describe("GET / for a signed-in account", () => {
     const operator = await signedInMember("operator");
     await expect(redirectTarget(GET())).resolves.toBe("/backoffice");
 
-    await db.memberProfile.update({ where: { id: operator.profile.id }, data: { role: "member" } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
 
     await expect(redirectTarget(GET())).resolves.toBe("/me");
   });

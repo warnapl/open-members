@@ -3,7 +3,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
-import { findMemberProfile, getConfiguredOrganization, type OrgContext } from "./org-context";
+import {
+  findMemberProfile,
+  findStoredRoles,
+  getConfiguredOrganization,
+  hasRole,
+  isMemberContext,
+  orgRoles,
+  type MemberContext,
+  type OrgContext,
+} from "./org-context";
 import { panelHome } from "./panel-home";
 
 /**
@@ -24,11 +33,20 @@ const readSession = cache(async (requestHeaders: Headers): Promise<SessionIdenti
   return session ? { userId: session.user.id } : null;
 });
 
+/**
+ * The account's roles in the configured Organization (operator-without-membership spec,
+ * Proposed Solution 3): `member` from its member profile, then its stored roles. Null when
+ * it has neither, which is an account without membership.
+ */
 const loadOrgContext = cache(async (userId: string): Promise<OrgContext | null> => {
   const organization = await getConfiguredOrganization();
-  const profile = await findMemberProfile(organization.id, userId);
-  if (!profile) return null;
-  return { organizationId: organization.id, userId, memberId: profile.id, role: profile.role };
+  const [profile, stored] = await Promise.all([
+    findMemberProfile(organization.id, userId),
+    findStoredRoles(organization.id, userId),
+  ]);
+  const roles = orgRoles(profile !== null, stored);
+  if (roles.length === 0) return null;
+  return { organizationId: organization.id, userId, roles, memberId: profile?.id ?? null };
 });
 
 /** Where a signed-in account lands. */
@@ -36,13 +54,13 @@ export type LandingPath = "/no-membership" | "/me" | "/backoffice";
 
 /**
  * The landing for a signed-in account (access-landing spec, D41): `/no-membership` without a
- * profile in the configured Organization, otherwise the panel of its highest role. Callers
+ * role in the configured Organization, otherwise the panel of its highest role. Callers
  * pass the session's own user id (or the one Better Auth just signed in), never input from
  * the request. A missing Organization or an unreachable database throws.
  */
 export async function landingPath(userId: string): Promise<LandingPath> {
   const ctx = await loadOrgContext(userId);
-  return ctx ? panelHome(ctx.role) : "/no-membership";
+  return ctx ? panelHome(ctx.roles) : "/no-membership";
 }
 
 /** The request's signed-in account, or null. Never redirects. */
@@ -59,26 +77,26 @@ export async function requireSession(): Promise<SessionIdentity> {
 
 /**
  * The caller's context without redirecting, for the action wrappers (operator-only spec,
- * section 1). `userId` on `no_profile` is internal: it names the account in the refusal
+ * section 1). `userId` on `no_role` is internal: it names the account in the refusal
  * log and never reaches an action's result. A missing configured Organization or an
  * unreachable database throws; those are not refusals.
  */
 export type OrgContextResult =
   | { ok: true; ctx: OrgContext }
   | { ok: false; reason: "no_session" }
-  | { ok: false; reason: "no_profile"; userId: string };
+  | { ok: false; reason: "no_role"; userId: string };
 
 export async function resolveOrgContext(): Promise<OrgContextResult> {
   const identity = await currentSession();
   if (!identity) return { ok: false, reason: "no_session" };
   const ctx = await loadOrgContext(identity.userId);
-  if (!ctx) return { ok: false, reason: "no_profile", userId: identity.userId };
+  if (!ctx) return { ok: false, reason: "no_role", userId: identity.userId };
   return { ok: true, ctx };
 }
 
 /**
  * For `/sign-in`: an existing session goes to its landing (`landingPath`) instead of seeing
- * the form again. If the session or the profile cannot be checked (database down), the form
+ * the form again. If the session or the roles cannot be checked (database down), the form
  * is shown: that fails safe, and submitting it answers `auth.unavailable` (sign-in spec,
  * E11; access-landing spec, E2b).
  */
@@ -98,7 +116,7 @@ export async function redirectIfSignedIn(): Promise<void> {
 
 /**
  * For `/` (access-landing spec, D40): no content of its own, only a redirect. Without a
- * session → `/sign-in`; otherwise the account's `landingPath`. If the session or the profile
+ * session → `/sign-in`; otherwise the account's `landingPath`. If the session or the roles
  * cannot be checked (database down), the visitor goes to `/sign-in`, which shows the form
  * and fails safe; only the error name is logged.
  */
@@ -119,26 +137,41 @@ export async function redirectToLanding(): Promise<never> {
 }
 
 /**
- * Requires a session with a member profile in the configured Organization. Without a
- * session → `/sign-in`; without a profile → `/no-membership`. The profile is looked up by
- * the session's account only, so no request parameter can select another member.
+ * Requires a session with at least one role in the configured Organization: without a
+ * session → `/sign-in`; without a role → `/no-membership`. The roles are looked up by the
+ * session's account only, so no request parameter can select another account. Only the
+ * shared panel chrome and the two guards below call it; pages call their group's guard.
  */
-export async function requireMember(): Promise<OrgContext> {
+export async function requireOrgContext(): Promise<OrgContext> {
   const result = await resolveOrgContext();
   if (!result.ok) redirect(result.reason === "no_session" ? "/sign-in" : "/no-membership");
   return result.ctx;
 }
 
-/** Requires the Operator role in the configured Organization; a Member goes to `/me`. */
-export async function requireOperator(): Promise<OrgContext> {
-  const context = await requireMember();
-  if (context.role !== "operator") redirect("/me");
+/**
+ * Requires a Member: a session with a member profile in the configured Organization. An
+ * Operator who is not a Member goes to `/backoffice` (D41), before any Member query runs.
+ */
+export async function requireMember(): Promise<MemberContext> {
+  const context = await requireOrgContext();
+  if (!isMemberContext(context)) redirect("/backoffice");
   return context;
 }
 
 /**
- * For `/no-membership` (session-only): requires a session whose account has no profile in
- * the configured Organization. A member is sent to `/me`.
+ * Requires the Operator role in the configured Organization, with or without a member
+ * profile (D37). A Member who is not an Operator goes to `/me`.
+ */
+export async function requireOperator(): Promise<OrgContext> {
+  const context = await requireOrgContext();
+  if (!hasRole(context, "operator")) redirect("/me");
+  return context;
+}
+
+/**
+ * For `/no-membership` (session-only): requires a session whose account has no role in the
+ * configured Organization. Anyone with a role is sent to `/me`, which sends an Operator
+ * without a profile on to `/backoffice` (operator-without-membership spec, Q6).
  */
 export async function requireNoMembership(): Promise<SessionIdentity> {
   const identity = await requireSession();

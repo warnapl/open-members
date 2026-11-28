@@ -13,6 +13,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
@@ -25,14 +26,19 @@ let orgB: string;
 beforeEach(async () => {
   testRequest.reset();
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   // 120 zł from 2026-01-01 in both Organizations (the builders' default Rate); the earliest
   // step also prices the years before it.
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization()).id;
   // listMembers reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {
@@ -132,6 +138,17 @@ describe("listMembers lists every Member", () => {
 
     expect(rows.map((row) => row.lastName)).toEqual(["Anioł", "Bez-Konta", "Członek"]);
     expect(total).toBe(3);
+  });
+
+  it("gives an Operator without a member profile no row (operator-without-membership spec, D37)", async () => {
+    await buildOperator(ctxA.organizationId, { name: "Ola Bez-Profilu" });
+    await buildMember(ctxA.organizationId, { role: "member", lastName: "Członek" });
+
+    const { rows, total } = await listMembers(ctxA, { page: 1 });
+
+    expect(rows.map((row) => row.lastName)).toEqual(["Członek"]);
+    expect(total).toBe(1);
+    expect(JSON.stringify(rows)).not.toContain("Bez-Profilu");
   });
 
   it("gives each row exactly the DTO fields: no id, email, role or start date", async () => {

@@ -23,16 +23,17 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id             String          @id
-  name           String
-  email          String          @unique
-  emailVerified  Boolean         @default(false) @map("email_verified")
-  image          String?
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  sessions       Session[]
-  accounts       Account[]
-  memberProfiles MemberProfile[]
+  id                String             @id
+  name              String
+  email             String             @unique
+  emailVerified     Boolean            @default(false) @map("email_verified")
+  image             String?
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions          Session[]
+  accounts          Account[]
+  memberProfiles    MemberProfile[]
+  organizationRoles OrganizationRole[]
 
   @@map("users")
 }
@@ -86,27 +87,23 @@ model Verification {
 
 // ---------------------------------------------------------------------------
 // Organizations and membership (sign-in story #11, task #12). An account (User) is
-// separate from membership: a MemberProfile belongs to exactly one Organization and holds
-// the role there. Our own tables, not the Better Auth organization plugin (ADR-0001).
+// separate from membership: a MemberProfile belongs to exactly one Organization, and having
+// one there is what makes the account a Member. Other roles live in organization_roles.
+// Our own tables, not the Better Auth organization plugin (ADR-0001).
 // CHECK constraints are hand-written in the add_organization_membership migration.
 // ---------------------------------------------------------------------------
 
-enum OrgRole {
-  member
-  operator
-
-  @@map("org_role")
-}
-
 model Organization {
-  id        String          @id @default(uuid(7)) @db.Uuid
-  slug      String          @unique
+  id        String             @id @default(uuid(7)) @db.Uuid
+  slug      String             @unique
   name      String
   // ISO 4217 code that new Transfers take (ADR-0004). Each money row keeps its own copy.
-  currency  String          @default("PLN") @db.Char(3)
-  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  currency  String             @default("PLN") @db.Char(3)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   members   MemberProfile[]
+  // Stored access roles such as Operator (operator-without-membership spec, D37).
+  roles     OrganizationRole[]
   transfers Transfer[]
   // The Rates by year (settle-transfer spec, Q2). No Rate column on the Organization.
   duesRates DuesRate[]
@@ -121,7 +118,6 @@ model MemberProfile {
   // Better Auth text id. Null means a member without an account; no session can use it.
   userId           String?      @map("user_id")
   user             User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  role             OrgRole      @default(member)
   // Positive, no upper bound (spec Q12). Shown padded to at least four digits.
   membershipNumber Int          @map("membership_number")
   firstName        String       @map("first_name")
@@ -139,6 +135,35 @@ model MemberProfile {
   // One profile per account per Organization.
   @@unique([organizationId, userId])
   @@map("member_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Stored access roles (operator-without-membership story #69, task #70). One row per role
+// an account holds in an Organization; an account may hold several. Being a Member is not
+// stored here: it is having a MemberProfile, and the code derives the `member` role from it.
+// ---------------------------------------------------------------------------
+
+enum OrganizationRoleName {
+  operator
+
+  @@map("organization_role")
+}
+
+model OrganizationRole {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  // Better Auth text id. The role ends with the account.
+  userId         String               @map("user_id")
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrganizationRoleName
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Engineering standards: every Organization-owned table has a unique (organization_id, id).
+  @@unique([organizationId, id])
+  // One row per role; an account may hold several. Also serves the lookup by account.
+  @@unique([organizationId, userId, role])
+  @@map("organization_roles")
 }
 
 // ---------------------------------------------------------------------------

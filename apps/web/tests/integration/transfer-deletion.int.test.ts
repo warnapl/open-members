@@ -21,13 +21,18 @@ let orgB: string;
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, organizations",
   );
   const org = await buildConfiguredOrganization();
   // B's Rate differs from A's, so reading B's Rates in place of A's changes every due.
   orgB = (await buildOrganization({ duesRate: { amountMinor: 99_000 } })).id;
   // The queries read only the Organization from the context.
-  ctx = { organizationId: org.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctx = {
+    organizationId: org.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

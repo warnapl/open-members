@@ -9,7 +9,7 @@ import {
 } from "@open-members/core";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 
 /** One dues year of a Transfer, as far as this Member's Allocation covers it. */
 export interface OwnPaymentYear {
@@ -90,7 +90,7 @@ function registerOrder(a: Group, b: Group): number {
  * Returns null when the profile was unlinked, deleted or relinked between the guard and this
  * query; the page then calls `notFound()` (E1).
  */
-export async function getOwnPayments(ctx: OrgContext): Promise<OwnPayment[] | null> {
+export async function getOwnPayments(ctx: MemberContext): Promise<OwnPayment[] | null> {
   return db.$transaction(
     async (tx): Promise<OwnPayment[] | null> => {
       const profile = await tx.memberProfile.findFirst({

@@ -20,12 +20,17 @@ let orgB: string;
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, organizations",
   );
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization()).id;
   // listTransfers reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

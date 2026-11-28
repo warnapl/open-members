@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext } from "@/server/org-context";
 
 /** What the Member panel's Details page shows. The email is the login email (`User.email`). */
 export interface OwnDetails {
@@ -17,7 +17,7 @@ export interface OwnDetails {
  * Returns null when the profile was unlinked, deleted or relinked to another account between
  * the guard and this query; the page then calls `notFound()`.
  */
-export async function getOwnDetails(ctx: OrgContext): Promise<OwnDetails | null> {
+export async function getOwnDetails(ctx: MemberContext): Promise<OwnDetails | null> {
   const row = await db.memberProfile.findFirst({
     where: { organizationId: ctx.organizationId, id: ctx.memberId, userId: ctx.userId },
     select: { firstName: true, lastName: true, user: { select: { email: true } } },

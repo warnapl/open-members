@@ -21,7 +21,7 @@ let orgB: string;
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, organizations",
   );
   // A: 120 zł from 2026-01-01 (the builders' default). B: 99 zł from 2020 and 200 zł from
   // 2026, so a schedule that read B's rows would give another Rate for 2026 or 2020.
@@ -30,7 +30,12 @@ beforeEach(async () => {
     .id;
   await buildDuesRate(orgB, { validFrom: "2026-01-01", amountMinor: 20_000 });
   // The loader reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {

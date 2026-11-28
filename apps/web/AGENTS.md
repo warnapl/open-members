@@ -14,7 +14,8 @@ Paths below are relative to `apps/web`. The root [AGENTS.md](../../AGENTS.md) st
 
 ## Server code and authorization
 
-- Pages call a guard from `src/server/guards.ts`: `requireMember()` in `(member)`, `requireOperator()` in `(operator)`. Call it inside the `<Suspense>` boundary, because Cache Components is on.
+- Pages call a guard from `src/server/guards.ts`: `requireMember()` in `(member)`, `requireOperator()` in `(operator)`. Call it inside the `<Suspense>` boundary, because Cache Components is on. Only the shared panel chrome (`PanelNav`) calls `requireOrgContext()`: an Operator need not be a Member, so `requireMember()` there would loop on `/backoffice`.
+- Ask about a role with `hasRole(ctx, "operator")`, never by reading `memberId`. `requireMember()` and `memberAction` handlers get a `MemberContext`; `requireOperator()` and `operatorAction` handlers an `OrgContext` whose `memberId` may be null.
 - Build every Server Action as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`, or with `memberAction`, both from `src/server/action-wrappers.ts`. The name literal equals the export name. `signInAction` and `signOutAction` are the only hand-written actions.
 - `src/server/enforcement.test.ts` checks this statically. A new `memberAction` also goes on `memberActionAllowList` in `src/server/enforcement.ts`.
 - Register every Operator action and query in `tests/integration/authorization/operator-registry.ts` in the same PR.

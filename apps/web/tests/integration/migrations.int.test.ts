@@ -1,7 +1,9 @@
 // The add_organization_membership migration (task #12): its constraints, and a rollback
 // with the down SQL documented in the PR, followed by a clean re-apply. The
 // add_transfers_and_currency migration (#15): its CHECK constraints and column default. The
-// add_allocations_and_dues migration (#23): its CHECKs, composite keys and backfills.
+// add_allocations_and_dues migration (#23): its CHECKs, composite keys and backfills. The
+// add_organization_roles migration (#70): its keys, delete rules and Operator backfill, and
+// the drop_member_profile_role migration with its rollback (D46).
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -11,13 +13,42 @@ import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { buildAllocation } from "./builders/allocations";
 import { buildDuesRate } from "./builders/dues-rates";
-import { buildMemberProfile, buildOrganization } from "./builders/organizations";
+import {
+  buildMember,
+  buildMemberProfile,
+  buildOperator,
+  buildOrganization,
+  buildOrganizationRole,
+} from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
 import { buildUser, buildUserWithPassword } from "./builders/users";
 
 const MIGRATION = "20261124075549_add_organization_membership";
 const TRANSFERS_MIGRATION = "20261125212717_add_transfers_and_currency";
 const DUES_MIGRATION = "20261126193900_add_allocations_and_dues";
+const ROLES_MIGRATION = "20261128000123_add_organization_roles";
+const DROP_ROLE_MIGRATION = "20261128001342_drop_member_profile_role";
+
+// Kept in step with the rollback section of the PR that adds the roles migrations
+// (operator-without-membership spec, Data Model, Rollback). Undoing the drop restores the
+// column from the stored roles; undoing the table loses every Operator without a profile.
+const DROP_ROLE_DOWN_SQL = `
+  CREATE TYPE org_role AS ENUM ('member', 'operator');
+  ALTER TABLE member_profiles ADD COLUMN role org_role NOT NULL DEFAULT 'member';
+  UPDATE member_profiles p SET role = 'operator'
+  FROM organization_roles r
+  WHERE r.organization_id = p.organization_id AND r.user_id = p.user_id AND r.role = 'operator';
+  DELETE FROM _prisma_migrations WHERE migration_name = '${DROP_ROLE_MIGRATION}';
+`;
+const ADD_ROLES_DOWN_SQL = `
+  DROP TABLE organization_roles;
+  DROP TYPE organization_role;
+  DELETE FROM _prisma_migrations WHERE migration_name = '${ROLES_MIGRATION}';
+`;
+const ROLES_DOWN_SQL = `
+  ${DROP_ROLE_DOWN_SQL}
+  ${ADD_ROLES_DOWN_SQL}
+`;
 
 // Kept in step with the rollback section of the PR that adds the dues migration. It loses
 // every Settlement, so it is for a database with no real data only (settle-transfer spec,
@@ -33,6 +64,7 @@ const DUES_DOWN_SQL = `
 // transfers migration depends on `organizations`, so it is undone first. (Its own rollback
 // keeps the table: add-transfer spec, Data Model.)
 const DOWN_SQL = `
+  ${ROLES_DOWN_SQL}
   ${DUES_DOWN_SQL}
   DROP TABLE transfers;
   ALTER TABLE organizations DROP COLUMN currency;
@@ -111,6 +143,36 @@ describe("member profile constraints", () => {
     await buildMemberProfile(org.id, { userId: user.id });
 
     await expect(db.user.delete({ where: { id: user.id } })).rejects.toThrow();
+    await expect(db.organization.delete({ where: { id: org.id } })).rejects.toThrow();
+  });
+});
+
+describe("organization role constraints (operator-without-membership spec, Data Model)", () => {
+  it("rejects a second row of the same role for one account in one Organization (E6)", async () => {
+    const org = await buildOrganization();
+    const user = await buildUser();
+    await buildOrganizationRole(org.id, user.id);
+
+    await expect(buildOrganizationRole(org.id, user.id)).rejects.toThrow();
+    await expect(
+      buildOrganizationRole((await buildOrganization()).id, user.id),
+    ).resolves.toBeDefined();
+  });
+
+  it("removes an account's roles with the account", async () => {
+    const org = await buildOrganization();
+    const user = await buildUser();
+    await buildOrganizationRole(org.id, user.id);
+
+    await db.user.delete({ where: { id: user.id } });
+
+    expect(await db.organizationRole.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("blocks deleting an Organization that still has roles", async () => {
+    const org = await buildOrganization({ duesRate: null });
+    await buildOrganizationRole(org.id, (await buildUser()).id);
+
     await expect(db.organization.delete({ where: { id: org.id } })).rejects.toThrow();
   });
 });
@@ -390,6 +452,85 @@ describe("rollback", () => {
         { membership_number: 1, start: "2025-07-01" },
         { membership_number: 2, start: "2025-06-30" },
       ]);
+    } finally {
+      await client.end();
+    }
+  });
+
+  it("copies every Operator profile with an account into organization_roles", async () => {
+    const org = await buildOrganization();
+    const operator = await buildUser();
+    const member = await buildUser();
+    await db.$disconnect();
+
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    try {
+      await client.query(ROLES_DOWN_SQL);
+      await client.query(
+        `INSERT INTO member_profiles
+           (id, organization_id, user_id, role, membership_number, first_name, last_name, dues_start_date, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, 'operator', 901, 'Ola', 'Kowalska', '2026-01-01', now()),
+                (gen_random_uuid(), $1, $3, 'member', 902, 'Ewa', 'Nowak', '2026-01-01', now()),
+                (gen_random_uuid(), $1, NULL, 'operator', 903, 'Bez', 'Konta', '2026-01-01', now())`,
+        [org.id, operator.id, member.id],
+      );
+
+      await promisify(execFile)(process.execPath, [prismaCli, "migrate", "deploy"], {
+        cwd: webRoot,
+        env: { ...process.env },
+      });
+
+      const roles = await client.query(
+        `SELECT user_id, role::text, uuid_extract_version(id) AS version
+         FROM organization_roles WHERE organization_id = $1`,
+        [org.id],
+      );
+      expect(roles.rows).toEqual([{ user_id: operator.id, role: "operator", version: 7 }]);
+    } finally {
+      await client.end();
+    }
+  });
+
+  it("restores member_profiles.role from the stored roles, then applies both migrations again", async () => {
+    const org = await buildOrganization();
+    const operator = await buildMember(org.id, { role: "operator", membershipNumber: 911 });
+    const member = await buildMember(org.id, { membershipNumber: 912 });
+    const roleOnly = await buildOperator(org.id);
+    await db.$disconnect();
+
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    try {
+      await client.query(DROP_ROLE_DOWN_SQL);
+      const restored = await client.query(
+        `SELECT membership_number, role::text FROM member_profiles
+         WHERE organization_id = $1 ORDER BY membership_number`,
+        [org.id],
+      );
+      expect(restored.rows).toEqual([
+        { membership_number: 911, role: "operator" },
+        { membership_number: 912, role: "member" },
+      ]);
+
+      await client.query(ADD_ROLES_DOWN_SQL);
+      await promisify(execFile)(process.execPath, [prismaCli, "migrate", "deploy"], {
+        cwd: webRoot,
+        env: { ...process.env },
+      });
+
+      // Every Operator with a profile keeps the role; the one without loses it (E10).
+      const roles = await client.query(
+        "SELECT user_id, role::text FROM organization_roles WHERE organization_id = $1",
+        [org.id],
+      );
+      expect(roles.rows).toEqual([{ user_id: operator.user.id, role: "operator" }]);
+      expect(roles.rows).not.toContainEqual(expect.objectContaining({ user_id: roleOnly.user.id }));
+      expect(roles.rows).not.toContainEqual(expect.objectContaining({ user_id: member.user.id }));
+      const column = await client.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_name = 'member_profiles' AND column_name = 'role'",
+      );
+      expect(column.rows).toEqual([]);
     } finally {
       await client.end();
     }

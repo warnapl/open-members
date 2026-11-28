@@ -1,16 +1,18 @@
 // memberAction and operatorAction (operator-only spec, section 2): the order of checks,
-// both call shapes, the validation result, E1, E2, E8 and the Q6 refusal log.
+// both call shapes, the validation result, E1, E2, E8 and the Q6 refusal log; and the
+// Operator without a member profile (operator-without-membership spec, Q5, D37).
 import { redirect } from "next/navigation";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { operatorAction, type ActionResult } from "@/server/action-wrappers";
+import { memberAction, operatorAction, type ActionResult } from "@/server/action-wrappers";
 import { db } from "@/server/db";
-import type { OrgContext } from "@/server/org-context";
+import type { MemberContext, OrgContext } from "@/server/org-context";
 import { fixtureMemberEchoAction, formFields } from "./authorization/fixtures";
 import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -38,6 +40,7 @@ type RenameInput = z.output<typeof renameSchema>;
 
 const handler = vi.fn(
   async (ctx: OrgContext, input: RenameInput): Promise<ActionResult<{ memberId: string }>> => {
+    if (ctx.memberId === null) throw new Error("This handler needs a member profile.");
     await db.memberProfile.update({
       where: { organizationId_id: { organizationId: ctx.organizationId, id: ctx.memberId } },
       data: { firstName: input.firstName },
@@ -46,6 +49,18 @@ const handler = vi.fn(
   },
 );
 const renameOwnProfileAction = operatorAction("renameOwnProfileAction", renameSchema, handler);
+
+// Test-only: no production memberAction exists yet (memberActionAllowList is empty).
+const memberHandler = vi.fn(
+  async (ctx: MemberContext, input: RenameInput): Promise<ActionResult<{ memberId: string }>> => {
+    await db.memberProfile.update({
+      where: { organizationId_id: { organizationId: ctx.organizationId, id: ctx.memberId } },
+      data: { firstName: input.firstName },
+    });
+    return { ok: true, data: { memberId: ctx.memberId } };
+  },
+);
+const renameMyProfileAction = memberAction("renameMyProfileAction", renameSchema, memberHandler);
 
 const validInput = { firstName: "Nowe", confirmFirstName: "Nowe" };
 const SECRET_INPUT = "Tajne-Imie-123";
@@ -63,6 +78,7 @@ beforeEach(() => {
   testRequest.reset();
   vi.restoreAllMocks();
   handler.mockClear();
+  memberHandler.mockClear();
   parse = vi.spyOn(renameSchema, "safeParse");
   warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -137,7 +153,7 @@ describe("refused callers (Q3, AC2)", () => {
 
   it("answers an Operator elsewhere who is a Member here auth.forbidden", async () => {
     const person = await buildMember((await buildOrganization()).id, { role: "operator" });
-    await buildMemberProfile(orgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(orgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(renameOwnProfileAction(validInput)).resolves.toEqual({
@@ -193,8 +209,8 @@ describe("an Operator's call", () => {
       {
         organizationId: orgId,
         userId: operator.user.id,
+        roles: ["member", "operator"],
         memberId: operator.profile.id,
-        role: "operator",
       },
       validInput,
     );
@@ -268,7 +284,7 @@ describe("changes between two calls (E1, E2)", () => {
   it("refuses an Operator demoted after the first call", async () => {
     const operator = await signedIn("operator");
     await expect(renameOwnProfileAction(validInput)).resolves.toMatchObject({ ok: true });
-    await db.memberProfile.update({ where: { id: operator.profile.id }, data: { role: "member" } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
     handler.mockClear();
     parse.mockClear();
     const before = await profileNames();
@@ -299,10 +315,11 @@ describe("changes between two calls (E1, E2)", () => {
     expect(await profileNames()).toEqual(before);
   });
 
-  it("refuses a caller whose profile was unlinked after the first call", async () => {
+  it("refuses a caller whose profile was unlinked and role removed after the first call", async () => {
     const operator = await signedIn("operator");
     await expect(renameOwnProfileAction(validInput)).resolves.toMatchObject({ ok: true });
     await db.memberProfile.update({ where: { id: operator.profile.id }, data: { userId: null } });
+    await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
     handler.mockClear();
     parse.mockClear();
     const before = await profileNames();
@@ -322,7 +339,85 @@ describe("changes between two calls (E1, E2)", () => {
   });
 });
 
+describe("an Operator without a member profile (operator-without-membership spec)", () => {
+  async function signedInOperatorWithoutProfile() {
+    const operator = await buildOperator(orgId);
+    await signInAs(operator.user.email, operator.password);
+    return operator;
+  }
+
+  it("is refused by a Member action with auth.forbidden before parsing, and nothing changes (Q5)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+    const before = await profileNames();
+
+    await expect(renameMyProfileAction(validInput)).resolves.toEqual({
+      ok: false,
+      error: "auth.forbidden",
+    });
+
+    expect(parse).not.toHaveBeenCalled();
+    expect(memberHandler).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith({
+      event: "auth.forbidden",
+      action: "renameMyProfileAction",
+      userId: operator.user.id,
+    });
+    expect(await profileNames()).toEqual(before);
+  });
+
+  it("runs an Operator action with a context that has no member profile (D37)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+    const echo = operatorAction("echoContextAction", z.object({}), async (ctx) => ({
+      ok: true,
+      data: ctx,
+    }));
+
+    await expect(echo({})).resolves.toEqual({
+      ok: true,
+      data: {
+        organizationId: orgId,
+        userId: operator.user.id,
+        roles: ["operator"],
+        memberId: null,
+      },
+    });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("is answered auth.unauthenticated by both wrappers once the role row is deleted (E3)", async () => {
+    const operator = await signedInOperatorWithoutProfile();
+    await db.organizationRole.delete({ where: { id: operator.role.id } });
+
+    for (const action of [renameMyProfileAction, renameOwnProfileAction]) {
+      await expect(action(validInput)).resolves.toEqual({
+        ok: false,
+        error: "auth.unauthenticated",
+      });
+    }
+    expect(handler).not.toHaveBeenCalled();
+    expect(memberHandler).not.toHaveBeenCalled();
+  });
+});
+
 describe("memberAction", () => {
+  it("runs for an Operator who is also a Member with their own MemberContext", async () => {
+    const operator = await signedIn("operator");
+
+    await expect(renameMyProfileAction(validInput)).resolves.toEqual({
+      ok: true,
+      data: { memberId: operator.profile.id },
+    });
+    expect(memberHandler).toHaveBeenCalledExactlyOnceWith(
+      {
+        organizationId: orgId,
+        userId: operator.user.id,
+        roles: ["member", "operator"],
+        memberId: operator.profile.id,
+      },
+      validInput,
+    );
+  });
+
   it.each(["member", "operator"] as const)("runs for a %s with their own context", async (role) => {
     const person = await signedIn(role);
 

@@ -12,6 +12,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
@@ -21,12 +22,17 @@ let orgB: string;
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization({ duesRate: { validFrom: "2020-01-01", amountMinor: 999 } })).id;
   // getSettleForm reads only the Organization from the context.
-  ctxA = { organizationId: orgA.id, userId: "test-user", memberId: randomUUID(), role: "operator" };
+  ctxA = {
+    organizationId: orgA.id,
+    userId: "test-user",
+    memberId: randomUUID(),
+    roles: ["member", "operator"],
+  };
 });
 
 afterAll(async () => {
@@ -71,6 +77,9 @@ describe("getSettleForm", () => {
       membershipNumber: 7,
     });
     await buildMemberProfile(orgB, { firstName: "B-Obca", lastName: "Aaa", membershipNumber: 1 });
+    // An Operator without a member profile is not a Member, so the picker never offers them
+    // (operator-without-membership spec, D37).
+    const roleOnly = await buildOperator(ctxA.organizationId, { name: "Ola Bez-Profilu" });
 
     const form = await getSettleForm(ctxA, transfer.id);
 
@@ -125,6 +134,8 @@ describe("getSettleForm", () => {
     });
     // Names, numbers, start dates and sums only: no email, account or other Organization.
     expect(JSON.stringify(form)).not.toMatch(/example\.test|B-Obca|"userId"|"email"/);
+    expect(JSON.stringify(form)).not.toContain(roleOnly.user.id);
+    expect(JSON.stringify(form)).not.toContain("Bez-Profilu");
   });
 
   it("sums each Member's Allocations per year over every Transfer, with the stored Rate", async () => {

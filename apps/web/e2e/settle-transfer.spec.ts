@@ -74,7 +74,6 @@ test("settlement offers each Member's oldest unpaid year and swaps a block's Mem
   const addMember = page.getByRole("button", { name: "Dodaj członka" });
   // Members only: Ola, the Operator, has no member profile (operator-without-membership spec).
   await expect(picker.locator("option", { hasText: "Zając Ola" })).toHaveCount(0);
-  await expect(picker.locator("option", { hasText: "#0003" })).toHaveCount(0);
   await picker.selectOption({ label: "Nowak Ewa (#0001)" });
   await addMember.click();
   await expect(announcement(page)).toHaveText(

@@ -4,7 +4,7 @@ An Operator sees every Member of their Organization with the dues years each has
 
 ## Requirement: An Operator sees every Member with their paid dues years
 
-The system SHALL list every Member of the Operator's Organization, one row each, with the membership number as `#0000`, the last and first name, and the fully paid dues years as text, sorted by last name, first name and membership number.
+The system SHALL list every Member of the Operator's Organization, one row each, with the membership number as `#0000`, the last and first name, and the fully paid dues years as text, sorted by last name, first name and membership number. A Member is a member profile; an Operator without one is not listed.
 
 ### Scenario: Paid years as a range
 
@@ -23,15 +23,15 @@ The system SHALL list every Member of the Operator's Organization, one row each,
 
 ### Scenario: Members without an account, and Operators
 
-- WHEN a Member profile has no account, or has the Operator role
-- THEN it is listed like any other Member
+- WHEN a member profile has no account, or belongs to an Operator
+- THEN it is listed like any other Member, and an Operator without a member profile has no row
 
 ### Scenario: Sort order
 
 - WHEN the Organization has Nowak Ewa (#0002), Nowak Adam (#0005), Nowak Adam (#0003) and Kowal Jan (#0001)
 - THEN the rows read Kowal Jan, Nowak Adam (#0003), Nowak Adam (#0005), Nowak Ewa
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md
+Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: A partly paid year is shown apart with what is still due
 

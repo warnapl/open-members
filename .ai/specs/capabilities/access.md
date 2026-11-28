@@ -91,14 +91,14 @@ Source: .ai/specs/2026-11-23-access-sign-in.md
 
 ## Requirement: Account without membership
 
-The system SHALL show no panel data to an account that has no member profile in the configured Organization, and SHALL tell it to contact its organization without naming a board.
+The system SHALL show no panel data to an account that has neither a member profile nor the Operator role in the configured Organization, and SHALL tell it to contact its organization without naming a board.
 
 ### Scenario: Account without a profile
 
-- WHEN such an account signs in or opens `/me`
+- WHEN an account with neither a member profile nor the Operator role in the configured Organization signs in or opens `/me`
 - THEN it lands on `/no-membership`, which shows „Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.” and offers only sign-out
 
-Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
+Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: Sign-out
 
@@ -129,14 +129,19 @@ Source: .ai/specs/2026-11-23-access-operator-only.md
 
 ## Requirement: Actions require a membership session
 
-The system SHALL refuse every Member or Operator action from a caller without a valid session, or without a member profile in the configured Organization, with `auth.unauthenticated`, and SHALL change no data.
+The system SHALL refuse every Member or Operator action from a caller without a valid session, or with neither a member profile nor the Operator role in the configured Organization, with `auth.unauthenticated`, and SHALL change no data.
 
 ### Scenario: Anonymous or expired session
 
 - WHEN an action is called with no session cookie, an expired session or an ended session
 - THEN the result is `{ ok: false, error: "auth.unauthenticated" }` and no row changes
 
-Source: .ai/specs/2026-11-23-access-operator-only.md
+### Scenario: No role in the Organization
+
+- WHEN an account with neither a member profile nor the Operator role in the configured Organization calls any action
+- THEN the result is `auth.unauthenticated` and no row changes
+
+Source: .ai/specs/2026-11-23-access-operator-only.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: Operator operations stay in the Operator's Organization
 
@@ -286,3 +291,44 @@ The system SHALL send a signed-in account that opens `/sign-in` to the same land
 - THEN the form is shown, and submitting it answers `auth.unavailable`
 
 Source: .ai/specs/2026-11-27-access-landing.md
+
+## Requirement: An Operator who is not a Member uses only „Zaplecze”
+
+The system SHALL let an account that holds the Operator role in the configured Organization without a member profile there use every Operator page and action, and SHALL give it no Member panel, card, membership number or dues.
+
+### Scenario: Signs in
+
+- WHEN an Operator without a member profile signs in, or opens `/` or `/sign-in` while signed in
+- THEN they land on `/backoffice` and can use every Operator page and action
+
+### Scenario: Navigation
+
+- WHEN that Operator opens any Operator page
+- THEN the navigation shows „Zaplecze” and „Wyloguj”, without „Mój panel”, „Historia wpłat” or „Moje dane”
+
+### Scenario: Opens the Member panel
+
+- WHEN that Operator opens `/me`, `/me/payments` or `/me/details`
+- THEN they are redirected to `/backoffice`, and the response contains no Member's data
+
+### Scenario: Not a Member anywhere in the panel
+
+- WHEN any Operator opens the members list or settles a Transfer
+- THEN an Operator without a member profile has no row in the list and is not offered in the Member picker
+
+### Scenario: Operator who is also a Member
+
+- WHEN an Operator with a member profile signs in
+- THEN they land on `/backoffice`, the navigation offers „Mój panel”, „Historia wpłat”, „Moje dane” and „Zaplecze”, and their card, dues and members-list row are unchanged
+
+### Scenario: Calls a Member action directly
+
+- WHEN an Operator without a member profile calls a Member action with valid input, without using the UI
+- THEN the result is `{ ok: false, error: "auth.forbidden" }` and no row changes
+
+### Scenario: Operator of another Organization only
+
+- WHEN an account holds the Operator role only in another Organization and has no profile in the configured one
+- THEN it is treated as an account without membership: `/no-membership` on sign-in, `auth.unauthenticated` from every action
+
+Source: .ai/specs/2026-11-28-access-operator-without-membership.md

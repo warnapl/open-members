@@ -1,7 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import { resolveOrgContext } from "./guards";
-import { hasRole, type OrgContext, type OrgRole } from "./org-context";
+import {
+  hasRole,
+  isMemberContext,
+  type MemberContext,
+  type OrgContext,
+  type OrgRole,
+} from "./org-context";
 
 /**
  * The only way to build a Server Action besides the two hand-written auth actions
@@ -33,8 +39,15 @@ export type ActionValidationError = {
 export type ActionResult<T> =
   { ok: true; data: T } | { ok: false; error: ActionErrorCode } | ActionValidationError;
 
-/** Receives the caller's context and the parsed input. Never the raw input. */
-export type ActionHandler<Input, T> = (ctx: OrgContext, input: Input) => Promise<ActionResult<T>>;
+/**
+ * Receives the caller's context and the parsed input. Never the raw input. A `memberAction`
+ * handler receives a `MemberContext`, an `operatorAction` handler an `OrgContext`, which
+ * has no member profile when the Operator is not a Member (D37).
+ */
+export type ActionHandler<Input, T, Context extends OrgContext = OrgContext> = (
+  ctx: Context,
+  input: Input,
+) => Promise<ActionResult<T>>;
 
 /**
  * Accepts `(input)` from a plain `<form action>` or a direct call, and
@@ -54,11 +67,12 @@ function logRefusal(entry: RefusalLogEntry): void {
   console.warn(entry);
 }
 
-function wrapAction<Schema extends z.ZodType, T>(
+function wrapAction<Context extends OrgContext, Schema extends z.ZodType, T>(
   requiredRole: OrgRole,
+  narrow: (ctx: OrgContext) => Context | null,
   name: string,
   schema: Schema,
-  handler: ActionHandler<z.output<Schema>, T>,
+  handler: ActionHandler<z.output<Schema>, T, Context>,
 ): WrappedAction<T> {
   return async (...args: unknown[]): Promise<ActionResult<T>> => {
     // 1. The caller, loaded fresh on every call (E1, E2). No redirect (Q3).
@@ -71,11 +85,12 @@ function wrapAction<Schema extends z.ZodType, T>(
       );
       return { ok: false, error: "auth.unauthenticated" };
     }
-    const { ctx } = resolved;
-
-    // 2. The role. An Operator is also a Member, so only `operator` needs a check.
-    if (requiredRole === "operator" && !hasRole(ctx, "operator")) {
-      logRefusal({ event: "auth.forbidden", action: name, userId: ctx.userId });
+    // 2. The wrapper's role, before the input is looked at. An Operator need not be a
+    // Member (D37), so a Member action refuses an Operator without a profile, and an
+    // Operator action a Member who is not an Operator (operator-without-membership, Q5).
+    const ctx = hasRole(resolved.ctx, requiredRole) ? narrow(resolved.ctx) : null;
+    if (!ctx) {
+      logRefusal({ event: "auth.forbidden", action: name, userId: resolved.ctx.userId });
       return { ok: false, error: "auth.forbidden" };
     }
 
@@ -100,20 +115,30 @@ function wrapAction<Schema extends z.ZodType, T>(
   };
 }
 
-/** For a Member or an Operator of the configured Organization. Needs an allow-list entry. */
+/**
+ * For a Member of the configured Organization, with or without the Operator role. An
+ * Operator without a member profile gets `auth.forbidden`. Needs an allow-list entry.
+ */
 export function memberAction<Schema extends z.ZodType, T>(
   name: string,
   schema: Schema,
-  handler: ActionHandler<z.output<Schema>, T>,
+  handler: ActionHandler<z.output<Schema>, T, MemberContext>,
 ): WrappedAction<T> {
-  return wrapAction("member", name, schema, handler);
+  return wrapAction("member", asMemberContext, name, schema, handler);
 }
 
-/** For an Operator of the configured Organization. A Member gets `auth.forbidden`. */
+/**
+ * For an Operator of the configured Organization, with or without a member profile. A
+ * Member who is not an Operator gets `auth.forbidden`.
+ */
 export function operatorAction<Schema extends z.ZodType, T>(
   name: string,
   schema: Schema,
   handler: ActionHandler<z.output<Schema>, T>,
 ): WrappedAction<T> {
-  return wrapAction("operator", name, schema, handler);
+  return wrapAction("operator", (ctx) => ctx, name, schema, handler);
+}
+
+function asMemberContext(ctx: OrgContext): MemberContext | null {
+  return isMemberContext(ctx) ? ctx : null;
 }

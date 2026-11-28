@@ -39,6 +39,8 @@ interface Caller {
   operatorPageRedirect: "/sign-in" | "/no-membership" | "/me" | null;
   /** The caller's member id in A, which a `memberAction` sees, or null when it refuses. */
   memberIdInA(world: World): string | null;
+  /** The `memberAction` refusal when `memberIdInA` is null; `auth.unauthenticated` if unset. */
+  memberActionRefusal?: "auth.forbidden";
 }
 
 const signIn = (account: { user: { email: string }; password: string }) =>
@@ -90,6 +92,13 @@ const callers: Caller[] = [
     memberIdInA: () => null,
   },
   {
+    name: "an Operator of B by role only, with nothing in A (E7)",
+    signIn: (world) => signIn(world.operatorOfBRoleOnly),
+    operatorActionRefusal: "auth.unauthenticated",
+    operatorPageRedirect: "/no-membership",
+    memberIdInA: () => null,
+  },
+  {
     name: "a Member of A",
     signIn: (world) => signIn(world.a.member),
     operatorActionRefusal: "auth.forbidden",
@@ -110,7 +119,20 @@ const callers: Caller[] = [
     operatorPageRedirect: null,
     memberIdInA: (world) => world.a.operator.profile.id,
   },
+  {
+    name: "the Operator of A without a profile (D37)",
+    signIn: (world) => signIn(world.a.operatorWithoutProfile),
+    operatorActionRefusal: null,
+    operatorPageRedirect: null,
+    memberIdInA: () => null,
+    memberActionRefusal: "auth.forbidden",
+  },
 ];
+/** Both Operators of A: with a member profile, and without one (D37). */
+const operatorsOfA = [
+  ["the Operator of A", (world: World) => world.a.operator],
+  ["the Operator of A without a profile", (world: World) => world.a.operatorWithoutProfile],
+] as const;
 const refusedCallers = callers.filter((caller) => caller.operatorActionRefusal !== null);
 
 let world: World;
@@ -160,29 +182,33 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
     });
 
     if (operation.kind === "query") {
-      it("returns exactly A's rows to the Operator of A", async () => {
-        await signIn(world.a.operator);
+      it.each(operatorsOfA)("returns exactly A's rows to %s", async (_, operator) => {
+        await signIn(operator(world));
 
         await expectScopedRead(operation, world, await requireOperator());
       });
       return;
     }
 
-    describe.each(encodings(operation))("the Operator of A, input as %s", (encoding) => {
+    describe.each(
+      operatorsOfA.flatMap(([name, operator]) =>
+        encodings(operation).map((encoding) => [name, encoding, operator] as const),
+      ),
+    )("%s, input as %s", (_, encoding, operator) => {
       it("applies valid A input and leaves B unchanged", async () => {
-        await signIn(world.a.operator);
+        await signIn(operator(world));
         await expectScopedWrite(operation, world, "valid A input", encoding);
       });
 
       it("ignores an organizationId of B", async () => {
-        await signIn(world.a.operator);
+        await signIn(operator(world));
         await expectScopedWrite(operation, world, "organizationId of B", encoding);
       });
 
       it.runIf(operation.crossOrgTargetInput)(
         "answers a target in B as a missing one and writes nothing",
         async () => {
-          await signIn(world.a.operator);
+          await signIn(operator(world));
           await expectScopedWrite(operation, world, "target in B", encoding);
         },
       );
@@ -198,7 +224,7 @@ describe("memberAction (Q3)", () => {
     if (memberId === null) {
       await expectRefused(() => fixtureMemberEchoAction({}), {
         ok: false,
-        error: "auth.unauthenticated",
+        error: caller.memberActionRefusal ?? "auth.unauthenticated",
       });
     } else {
       await expect(fixtureMemberEchoAction({})).resolves.toEqual({ ok: true, data: { memberId } });

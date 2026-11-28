@@ -69,14 +69,29 @@ describe("buildWorld", () => {
     expect(await rolesOf(world.accountWithoutProfile.user.id)).toEqual([]);
   });
 
+  it("builds the Operators without a profile (operator-without-membership spec)", async () => {
+    const world = await buildWorld();
+    const profilesOf = (userId: string) => db.memberProfile.count({ where: { userId } });
+
+    expect(await profilesOf(world.a.operatorWithoutProfile.user.id)).toBe(0);
+    expect(await rolesOf(world.a.operatorWithoutProfile.user.id)).toEqual([
+      { organizationId: world.a.id, role: "operator" },
+    ]);
+    expect(await profilesOf(world.operatorOfBRoleOnly.user.id)).toBe(0);
+    expect(await rolesOf(world.operatorOfBRoleOnly.user.id)).toEqual([
+      { organizationId: world.b.id, role: "operator" },
+    ]);
+  });
+
   it("leaves nothing of the previous world behind", async () => {
     const first = await buildWorld();
     const second = await buildWorld();
 
     expect(await db.organization.count()).toBe(2);
     expect(await db.organization.findUnique({ where: { id: first.a.id } })).toBeNull();
-    // Two people per Organization, the two cross-Organization accounts, one without a profile.
-    expect(await db.user.count()).toBe(7);
+    // Two people per Organization, the two cross-Organization accounts, one without a profile,
+    // and the two Operators without a profile.
+    expect(await db.user.count()).toBe(9);
     expect(second.a.id).not.toBe(first.a.id);
   });
 });

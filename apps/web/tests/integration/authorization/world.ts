@@ -5,6 +5,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
   buildOrganizationRole,
 } from "../builders/organizations";
@@ -18,6 +19,8 @@ import { buildUserWithPassword } from "../builders/users";
 export const B_MARKER = "B-";
 
 type Person = Awaited<ReturnType<typeof buildMember>>;
+/** An Operator who is not a Member: an account with the `operator` row and no profile. */
+type RoleOnlyOperator = Awaited<ReturnType<typeof buildOperator>>;
 type Account = Awaited<ReturnType<typeof buildUserWithPassword>>;
 type Profile = Person["profile"];
 type TransferRecord = Awaited<ReturnType<typeof buildTransfer>>;
@@ -35,13 +38,18 @@ export interface OrganizationSide {
 }
 
 export interface World {
-  /** The configured Organization (`OPEN_MEMBERS_ORG_SLUG`). */
-  a: OrganizationSide;
+  /**
+   * The configured Organization (`OPEN_MEMBERS_ORG_SLUG`), with a second Operator who has
+   * no member profile (operator-without-membership spec, D37).
+   */
+  a: OrganizationSide & { operatorWithoutProfile: RoleOnlyOperator };
   b: OrganizationSide;
   /** An Operator in B who is only a Member in A. */
   operatorOfBMemberOfA: Account & { profileInA: Profile; profileInB: Profile };
   /** An Operator in B with no profile in A. */
   operatorOfBWithoutA: Account & { profileInB: Profile };
+  /** An Operator in B by the role row only: no profile anywhere, nothing in A (E7). */
+  operatorOfBRoleOnly: RoleOnlyOperator;
   /** An account with no profile in any Organization. */
   accountWithoutProfile: Account;
 }
@@ -65,6 +73,7 @@ export async function buildWorld(): Promise<World> {
   const a = {
     id: orgA.id,
     operator: await buildMember(orgA.id, { role: "operator", firstName: "Anna" }),
+    operatorWithoutProfile: await buildOperator(orgA.id, { name: "Agata" }),
     member: await buildMember(orgA.id, { role: "member", firstName: "Adam" }),
     rows: [
       await buildMemberProfile(orgA.id, { firstName: "Alicja" }),
@@ -152,6 +161,7 @@ export async function buildWorld(): Promise<World> {
     },
     operatorOfBMemberOfA,
     operatorOfBWithoutA,
+    operatorOfBRoleOnly: await buildOperator(orgB.id, { name: `${B_MARKER}Bianka` }),
     accountWithoutProfile: await buildUserWithPassword(),
   };
 }

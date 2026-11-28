@@ -293,6 +293,33 @@ describe("a demo database seeded before D44 (operator-without-membership spec, Q
     expect(await snapshot()).toEqual(before);
   });
 
+  it("answers legacy when the old demo Operator still has a role without a profile", async () => {
+    const organization = await buildOrganization(DEMO_ORGANIZATION);
+    const old = await buildUser({ email: "skarbnik@klub-gumowej-kaczki.example" });
+    await buildOrganizationRole(organization.id, old.id);
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).rejects.toMatchObject({ keyType: "legacy" });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("can seed twice when unrelated accounts use the old domain", async () => {
+    const other = await buildOrganization();
+    const old = await buildUser({ email: "ewa@klub-gumowej-kaczki.example" });
+    await buildMemberProfile(other.id, { userId: old.id, membershipNumber: 1 });
+
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 3, verified: 0 });
+    const demo = await db.organization.findUniqueOrThrow({
+      where: { slug: DEMO_ORGANIZATION.slug },
+    });
+    const unrelated = await buildUser({ email: "other@klub-gumowej-kaczki.example" });
+    await buildMemberProfile(demo.id, { userId: unrelated.id, membershipNumber: 99 });
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 0, verified: 3 });
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("answers legacy and writes nothing when Ola's old demo Transfer exists", async () => {
     const organization = await buildOrganization(DEMO_ORGANIZATION);
     await buildTransfer(organization.id, {

@@ -36,7 +36,7 @@ The app uses pre-created accounts. The demo seed is off by default. Use the foll
    - `skarbnik@kaczuszki.club` (Ola, an Operator who is not a Member: no membership number, card or dues)
 3. Open [the sign-in page](http://localhost:3000/sign-in). Ewa and Kuba land on their Member panel at `/me`; Ola lands on „Zaplecze” at `/backoffice` and has no Member panel.
 
-Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree. To remove the accounts from your local demo database, first remove their demo member profiles, then delete the demo users with `DELETE FROM users WHERE email LIKE '%@kaczuszki.club';`. Deleting an account also removes its roles.
+Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree.
 
 A demo database seeded before Ola stopped being a Member (D44) stops the seed with `seed.conflict: legacy`. The seed never changes existing rows, so recreate the local demo database: drop it, run `npm run db:migrate`, then `npm run db:seed`. Do not use `prisma migrate reset` on a database other worktrees share.
 

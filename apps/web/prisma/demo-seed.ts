@@ -42,12 +42,15 @@ export const DEMO_OPERATOR = {
 // The settled demo Transfer that seeds before D44 gave Ola's card 31.12.2025 (member card
 // spec, PR 2). It is no longer seeded; finding it marks a demo database from before D44.
 const PRE_D44_DEMO_TRANSFER = { sender: "OLA ZAJĄC", title: "Składka 2025 i część 2026" };
-// The demo accounts' domain before they moved to `kaczuszki.club` in the same change.
-const PRE_D44_DEMO_DOMAIN = "@klub-gumowej-kaczki.example";
+const PRE_D44_DEMO_EMAILS = [
+  "ewa@klub-gumowej-kaczki.example",
+  "kuba@klub-gumowej-kaczki.example",
+  "skarbnik@klub-gumowej-kaczki.example",
+];
 
 /**
- * `legacy`: the demo database was seeded before D44 (Ola has a profile, or her old demo
- * Transfer exists) and must be recreated. `role`: a demo person's stored roles differ.
+ * `legacy`: the demo Organization has a pre-D44 seed account, Ola's old member profile,
+ * or her old demo Transfer. `role`: a demo person's stored roles differ.
  */
 export type SeedConflictKey = "email" | "number" | "slug" | "legacy" | "role";
 
@@ -237,7 +240,13 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
  */
 async function assertNotPreD44(tx: Tx, organizationId: string): Promise<void> {
   const oldAccount = await tx.user.findFirst({
-    where: { email: { endsWith: PRE_D44_DEMO_DOMAIN } },
+    where: {
+      email: { in: PRE_D44_DEMO_EMAILS },
+      OR: [
+        { memberProfiles: { some: { organizationId } } },
+        { organizationRoles: { some: { organizationId } } },
+      ],
+    },
     select: { id: true },
   });
   if (oldAccount) throw new SeedConflictError("legacy");

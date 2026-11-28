@@ -283,6 +283,16 @@ describe("a demo database seeded before D44 (operator-without-membership spec, Q
     expect(await snapshot()).toEqual(before);
   });
 
+  it("answers legacy and writes nothing when a demo account uses the old domain", async () => {
+    const organization = await buildOrganization(DEMO_ORGANIZATION);
+    const old = await buildUser({ email: "ewa@klub-gumowej-kaczki.example", name: "Ewa Nowak" });
+    await buildMemberProfile(organization.id, { userId: old.id, membershipNumber: 1 });
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).rejects.toMatchObject({ keyType: "legacy" });
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("answers legacy and writes nothing when Ola's old demo Transfer exists", async () => {
     const organization = await buildOrganization(DEMO_ORGANIZATION);
     await buildTransfer(organization.id, {

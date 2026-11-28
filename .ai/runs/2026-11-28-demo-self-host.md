@@ -49,7 +49,15 @@ Engine: om-auto-create-pr (steps: 8, --loop: no)
 - The E2E database is shared by the journeys; the scene deletes its Transfer again, and an `afterAll` cleans up if it did not (E11).
 - The import refuses rows dated after today; the export's dates are fixed in November 2026.
 
+## Notes
+
+- Steps 1.2 and 1.3 share their code commit with 1.1 (`settleDemoHistory`, used by the unit test, lives in `demo-seed.ts`); their integration tests and the CLI output landed in 54174f0e.
+- The history is 180 Transfers and 184 Allocations. A fresh seed takes about 0.3 s against the Testcontainers database (`runDemoSeed`, password hashing included); the CLI takes about 0.55 s per run, including process start.
+- The hosted reset in `docs/demo.md` points to the Cloudflare guide as it stands; the workflow's `seed` input comes with PR 2 (Step 8 of the spec).
+
 ## Progress
+
+PR: #83
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
@@ -69,9 +77,3 @@ Engine: om-auto-create-pr (steps: 8, --loop: no)
 ### Phase 3: wrap-up
 
 - [x] 3.1 Archive the Delta — 5496781c
-
-## Notes
-
-- Steps 1.2 and 1.3 share their code commit with 1.1 (`settleDemoHistory`, used by the unit test, lives in `demo-seed.ts`); their integration tests and the CLI output landed in 54174f0e.
-- The history is 180 Transfers and 184 Allocations. A fresh seed takes about 0.3 s against the Testcontainers database (`runDemoSeed`, password hashing included); the CLI takes about 0.55 s per run, including process start.
-- The hosted reset in `docs/demo.md` points to the Cloudflare guide as it stands; the workflow's `seed` input comes with PR 2 (Step 8 of the spec).

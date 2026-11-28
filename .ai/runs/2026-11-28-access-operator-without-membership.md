@@ -70,3 +70,4 @@ PR: #81
 - [x] 1.8 E2E — d7e4bbf9 (18 E2E green twice; includes the „Zaplecze” home link fix)
 - [x] 1.9 Docs — 8e57ff2b
 - [x] 1.10 Archive the Delta — 25252a28
+- [x] Review: approve, no blocker or major; minors fixed (CODE_REVIEW.md refusal rules, old-domain demo accounts answer `legacy`, comment wrap) — 374efde1

@@ -15,7 +15,7 @@ Neon writes the connection variables to the git-ignored root `.env.local`, or to
 
 While `.env.local` exists, every local command that reads the root settings uses Neon instead of the Compose database. That includes `npm run dev`, `npm run db:seed` and `npm run db:migrate`. Apply migrations to Neon only with `npm run db:migrate:deploy`. `db:migrate` runs `prisma migrate dev`, which can offer to reset a database that has drifted. To go back to local development, rename or delete `.env.local`. The [agent hooks](agent-hooks.md) block agents from reading it.
 
-Run `npm run db:migrate:deploy` to apply the committed migrations. Prepare demo users with the [local demo seed](development.md#sign-in-to-the-local-demo) and import only synthetic data into the migrated demo database.
+Run `npm run db:migrate:deploy` to apply the committed migrations. Prepare demo users with the [local demo seed](development.md#sign-in-to-the-local-demo) and import only synthetic data into the migrated demo database. The [demo guide](demo.md) walks visitors through the club.
 
 ## Package and deploy
 

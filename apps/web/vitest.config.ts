@@ -12,7 +12,8 @@ export default defineProject({
   },
   test: {
     name: "web",
-    include: ["src/**/*.test.{ts,tsx}"],
+    // prisma/: the demo data is checked before anyone seeds (demo self-host spec, E5).
+    include: ["src/**/*.test.{ts,tsx}", "prisma/**/*.test.ts"],
     environment: "node",
   },
 });

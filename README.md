@@ -6,14 +6,9 @@ Open Members is in early development. The first release is designed to be self-h
 
 ## ✨ Features
 
-**Available in this early version**
-
 - 👤 **Member panel** to sign in and view your own membership details.
-- 🧾 **Transfer register** for treasurers to record bank transfers by hand and review them in one place.
-
-**Planned for the MVP**
-
 - 💳 **Digital member card and transfer history** so members can see their paid-through date and their share of each payment.
+- 🧾 **Transfer register** for treasurers to record bank transfers by hand, correct or delete them, and review them in one place.
 - 🏦 **CSV import and dues settlement** so treasurers can select transfers from a bank export and allocate payments across members and dues years.
 - 📋 **Member dues overview** so treasurers can see which years each member has paid and how much remains on partially paid years.
 
@@ -36,6 +31,8 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000). For demo sign-in, troubleshooting, and test commands, see the [development guide](docs/development.md).
+
+To try the fictional club Klub Gumowej Kaczki, seed it and follow the [demo guide](docs/demo.md).
 
 ## 🤝 Contributing
 

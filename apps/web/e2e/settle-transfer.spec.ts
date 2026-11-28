@@ -74,7 +74,6 @@ test("settlement offers each Member's oldest unpaid year and swaps a block's Mem
   const addMember = page.getByRole("button", { name: "Dodaj członka" });
   // Members only: Ola, the Operator, has no member profile (operator-without-membership spec).
   await expect(picker.locator("option", { hasText: "Zając Ola" })).toHaveCount(0);
-  await expect(picker.locator("option", { hasText: "#0003" })).toHaveCount(0);
   await picker.selectOption({ label: "Nowak Ewa (#0001)" });
   await addMember.click();
   await expect(announcement(page)).toHaveText(
@@ -90,15 +89,12 @@ test("settlement offers each Member's oldest unpaid year and swaps a block's Mem
   await selector.selectOption({ label: "Wiśniewski Kuba (#0002)" });
   await expect(selector).toBeFocused();
   await expect(ewa).toHaveCount(0);
-  // Kuba's 2026 is settled by member-sees-history.spec.ts on the shared database, so his
-  // offer is his oldest year that still owes something, whichever journey ran first (R04).
-  const kubaYear = kuba.getByLabel("Rok");
-  const oldestOwing = kubaYear.locator('option:not([disabled]):not([value=""])').first();
-  const kubaOffer = (await oldestOwing.getAttribute("value")) ?? "";
-  await expect(kubaYear).toHaveValue(kubaOffer);
+  // The demo scene (member-sees-history.spec.ts) deletes its Settlement again, so Kuba's
+  // oldest unpaid year is 2026 whichever journey ran first (R04).
+  await expect(kuba.getByLabel("Rok")).toHaveValue("2026");
   await expect(kuba.getByLabel("Kwota")).toHaveValue("120,00");
   await expect(announcement(page)).toHaveText(
-    `Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok ${kubaOffer}: 120,00 zł.`,
+    "Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok 2026: 120,00 zł.",
   );
   await expect(picker.locator("option", { hasText: "Nowak Ewa (#0001)" })).toBeEnabled();
   await expect(picker.locator("option", { hasText: "Wiśniewski Kuba (#0002)" })).toBeDisabled();

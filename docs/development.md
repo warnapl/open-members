@@ -30,13 +30,17 @@ If startup reports “Invalid server environment” and your `.env` predates sig
 The app uses pre-created accounts. The demo seed is off by default. Use the following settings only on a local demo database.
 
 1. In your `.env`, set `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and choose a password in `OPEN_MEMBERS_DEMO_PASSWORD`.
-2. Run `npm run db:seed` to create the fictional organization “Klub Gumowej Kaczki” (`klub-gumowej-kaczki`) and three accounts. All three use the password you chose.
+2. Run `npm run db:seed` to create the fictional organization “Klub Gumowej Kaczki” (`klub-gumowej-kaczki`) with 64 Members (#1–#64), its settled dues from 2021 to 2026 (180 Transfers), and three accounts. All three use the password you chose.
    - `ewa@kaczuszki.club` (Member #1)
    - `kuba@kaczuszki.club` (Member #2)
    - `skarbnik@kaczuszki.club` (Ola, an Operator who is not a Member: no membership number, card or dues)
-3. Open [the sign-in page](http://localhost:3000/sign-in). Ewa and Kuba land on their Member panel at `/me`; Ola lands on „Zaplecze” at `/backoffice` and has no Member panel.
 
-Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree.
+   The other 62 Members have no account. The seed prints `Demo seed: 65 created, 0 already present; history created (180 Transfers).`
+
+3. Open [the sign-in page](http://localhost:3000/sign-in). Ewa and Kuba land on their Member panel at `/me`; Ola lands on „Zaplecze” at `/backoffice` and has no Member panel.
+4. Play the scene in the [demo guide](demo.md): Ola imports the club's demo bank export and settles one Transfer for Ewa and Kuba.
+
+Running the seed again verifies the demo rows and preserves passwords and roles. It writes the history only into an empty register, so on a demo that was played it prints `history skipped: the register is not empty`. It stops with `seed.conflict` if the rows disagree.
 
 A demo database seeded before Ola stopped being a Member (D44) stops the seed with `seed.conflict: legacy`. The seed never changes existing rows, so recreate the local demo database: drop it, run `npm run db:migrate`, then `npm run db:seed`. Do not use `prisma migrate reset` on a database other worktrees share.
 

@@ -12,7 +12,8 @@ export const DEMO = {
 
 /**
  * Where each demo person lands after signing in: the panel of their highest role (access
- * landing spec, D41). Ola is the seed's Operator; Ewa and Kuba are Members only.
+ * landing spec, D41). Ola is the seed's Operator and not a Member (D44); Ewa and Kuba are
+ * Members only.
  */
 export const LANDING: Record<string, "/me" | "/backoffice"> = {
   [DEMO.ewa]: "/me",

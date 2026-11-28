@@ -1,14 +1,16 @@
 // Journey: an Operator settles a shared Transfer and each Member sees only their own part
 // (transfer history spec, Q4; engineering standards, Test placement: "member sees updated
-// history"; the CSV-import step comes with #16). It settles Kuba's 2026 and Ola's 2027 only,
-// so neither date `member-sees-card.spec.ts` checks moves, whatever order the files run in.
-// The date is typed, so the journey does not depend on today's year.
+// history"; the CSV-import step comes with #16). Ola, the Operator, is not a Member (D44).
+// She settles Kuba's whole 2026, so his card shows a paid-through date, and 60 zł of Ewa's
+// 2035. Ewa's oldest unpaid year stays 2026 at 120 zł and her card shows no date, which
+// member-sees-card.spec.ts and settle-transfer.spec.ts check, whatever order the files run
+// in. The date is typed, so the journey does not depend on today's year.
 import type { Page } from "@playwright/test";
 import { e2eEnv } from "./support/env";
 import { DEMO, expect, test } from "./support/fixtures";
 
 const SENDER = "ANNA PRZYKŁADOWA";
-const TITLE = "Składka Kuba i Ola";
+const TITLE = "Składka Kuba i Ewa";
 const EMPTY = "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.";
 
 function history(page: Page) {
@@ -37,7 +39,7 @@ async function openHistory(page: Page): Promise<void> {
 /** The page shows nothing of the whole Transfer: not its amount, Sender or title (Q2). */
 async function expectNoWholeTransfer(page: Page): Promise<void> {
   const body = page.locator("body");
-  await expect(body).not.toContainText("240,00 zł");
+  await expect(body).not.toContainText("180,00 zł");
   await expect(body).not.toContainText(SENDER);
   await expect(body).not.toContainText(TITLE);
 }
@@ -68,14 +70,14 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   await expect(page.getByText(EMPTY)).toBeVisible();
   await expect(history(page)).toHaveCount(0);
 
-  // 2. Ola adds a 240 zł Transfer and settles it as 120 zł for Kuba's 2026 and 120 zł for
-  // her own 2027.
+  // 2. Ola adds a 180 zł Transfer and settles it as 120 zł for Kuba's 2026 and 60 zł for
+  // Ewa's 2035.
   await switchTo(page, signIn, DEMO.ola);
   // The form's fields are controlled: wait for the page's scripts before filling it.
   await page.goto("/backoffice/transfers/new", { waitUntil: "networkidle" });
   const transferDate = page.getByLabel("Data przelewu");
   await transferDate.fill("2026-11-20");
-  await page.getByLabel("Kwota").fill("240,00");
+  await page.getByLabel("Kwota").fill("180,00");
   await page.getByLabel("Nadawca").fill(SENDER);
   await page.getByLabel("Tytuł").fill(TITLE);
   await expect(transferDate).toHaveValue("2026-11-20");
@@ -83,22 +85,23 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   await expect(page).toHaveURL(/\/settle\?from=new$/);
   await page.waitForLoadState("networkidle");
 
+  // The picker offers Members only: Ola has no member profile (D37).
+  await expect(
+    page.getByLabel("Członek", { exact: true }).locator("option", { hasText: "Zając Ola" }),
+  ).toHaveCount(0);
   await allocate(page, "Wiśniewski Kuba (#0002)", "2026", "120");
-  await allocate(page, "Zając Ola (#0003)", "2027", "120");
+  await allocate(page, "Nowak Ewa (#0001)", "2035", "60");
   await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
 
-  await openHistory(page);
-  const olaFirst = historyRows(page).first();
-  await expect(olaFirst.getByRole("cell").nth(0)).toHaveText("20.11.2026");
-  await expect(olaFirst.getByRole("cell").nth(1)).toHaveText("120,00 zł");
-  await expect(olaFirst.getByRole("listitem")).toHaveText(["2027 – 120,00 zł"]);
-  // The seed's 20.01.2026 Transfer comes after it: newest first (P2).
-  await expect(historyRows(page).nth(1).getByRole("cell").nth(0)).toHaveText("20.01.2026");
-  await expectNoWholeTransfer(page);
-
-  // 3. Kuba sees exactly his own 120 zł.
+  // 3. Kuba sees exactly his own 120 zł, and his card is paid through 2026.
   await switchTo(page, signIn, DEMO.kuba);
+  await expect(
+    page
+      .getByRole("region", { name: "Karta członkowska" })
+      .locator("dt", { hasText: "Składka opłacona do" })
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("31.12.2026");
   await openHistory(page);
   await expect(historyRows(page)).toHaveCount(1);
   const kubaRow = historyRows(page).first();
@@ -107,12 +110,19 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   await expect(kubaRow.getByRole("listitem")).toHaveText(["2026 – 120,00 zł"]);
   await expectNoWholeTransfer(page);
 
-  // 4. Ewa, now that Kuba has a row, cannot reach his history by naming his id.
-  const kubaId = e2eEnv("otherMemberId");
+  // 4. Ewa sees exactly her own 60 zł, and cannot reach Kuba's history by naming his id.
   await switchTo(page, signIn, DEMO.ewa);
+  await openHistory(page);
+  await expect(historyRows(page)).toHaveCount(1);
+  const ewaRow = historyRows(page).first();
+  await expect(ewaRow.getByRole("cell").nth(1)).toHaveText("60,00 zł");
+  await expect(ewaRow.getByRole("listitem")).toHaveText(["2035 – 60,00 zł"]);
+  await expectNoWholeTransfer(page);
+
+  const kubaId = e2eEnv("otherMemberId");
   await page.goto(`/me/payments?memberId=${kubaId}`);
-  await expect(page.getByText(EMPTY)).toBeVisible();
-  await expect(historyRows(page)).toHaveCount(0);
+  await expect(historyRows(page)).toHaveCount(1);
+  await expect(page.locator("body")).not.toContainText("120,00 zł");
 
   const response = await page.goto(`/me/payments/${kubaId}`);
   expect(response?.status()).toBe(404);

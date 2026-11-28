@@ -1,5 +1,7 @@
 // Smoke journey: a Member sees their card (member card spec, PR 2; engineering standards,
-// Test placement). Ewa has no Settlement and Ola has the seed's one (2025 and part of 2026).
+// Test placement). Ewa has no Settlement. A paid-through date is checked end to end in
+// member-sees-history.spec.ts, after the Operator settles Kuba's 2026 (D44: Ola, the seed's
+// Operator, is not a Member and has no card).
 import type { Page } from "@playwright/test";
 import { e2eEnv } from "./support/env";
 import { DEMO, expect, test } from "./support/fixtures";
@@ -38,19 +40,4 @@ test("another Member's id in the address never shows their card", async ({ page,
   expect(response?.status()).toBe(404);
   await expect(page.locator("body")).not.toContainText("Kuba");
   await expect(page.locator("body")).not.toContainText("#0002");
-});
-
-test("an Operator sees their own card with the paid-through date", async ({ page, signIn }) => {
-  // An Operator lands on „Zaplecze” and opens their own card from the navigation (D41).
-  await signIn(DEMO.ola);
-  await page
-    .getByRole("navigation", { name: "Panel" })
-    .getByRole("link", { name: "Mój panel" })
-    .click();
-  await expect(page).toHaveURL(/\/me$/);
-
-  await expect(value(page, "Numer członkowski")).toHaveText("#0003");
-  await expect(value(page, "Imię i nazwisko")).toHaveText("Ola Zając");
-  // 2025 fully paid, 2026 partly paid: a partly paid year never moves the date (R06).
-  await expect(value(page, "Składka opłacona do")).toHaveText("31.12.2025");
 });

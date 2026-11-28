@@ -68,45 +68,47 @@ test("settlement offers each Member's oldest unpaid year and swaps a block's Mem
   signIn,
 }) => {
   await signIn(DEMO.ola);
-  await newTransferToSettle(page, { date: "2026-03-10", amount: "240" });
+  await newTransferToSettle(page, { date: "2026-03-10", amount: "300" });
 
   const picker = page.getByLabel("Członek", { exact: true });
   const addMember = page.getByRole("button", { name: "Dodaj członka" });
+  // Members only: Ola, the Operator, has no member profile (operator-without-membership spec).
+  await expect(picker.locator("option", { hasText: "Zając Ola" })).toHaveCount(0);
+  await expect(picker.locator("option", { hasText: "#0003" })).toHaveCount(0);
   await picker.selectOption({ label: "Nowak Ewa (#0001)" });
   await addMember.click();
   await expect(announcement(page)).toHaveText(
     "Dodano: Nowak Ewa (#0001). Proponowany rok 2026: 120,00 zł.",
   );
-  await picker.selectOption({ label: "Wiśniewski Kuba (#0002)" });
-  await addMember.click();
 
+  // The block keeps its place and its focus when its Member changes.
   const ewa = page.getByRole("group", { name: "Nowak Ewa (#0001)", exact: true });
   const kuba = page.getByRole("group", { name: "Wiśniewski Kuba (#0002)", exact: true });
   await expect(ewa.getByLabel("Rok")).toHaveValue("2026");
-  await expect(ewa.getByLabel("Kwota")).toHaveValue("120,00");
+  const selector = page.getByLabel("Zmień członka").first();
+  await selector.focus();
+  await selector.selectOption({ label: "Wiśniewski Kuba (#0002)" });
+  await expect(selector).toBeFocused();
+  await expect(ewa).toHaveCount(0);
   // Kuba's 2026 is settled by member-sees-history.spec.ts on the shared database, so his
   // offer is his oldest year that still owes something, whichever journey ran first (R04).
   const kubaYear = kuba.getByLabel("Rok");
   const oldestOwing = kubaYear.locator('option:not([disabled]):not([value=""])').first();
-  await expect(kubaYear).toHaveValue((await oldestOwing.getAttribute("value")) ?? "");
+  const kubaOffer = (await oldestOwing.getAttribute("value")) ?? "";
+  await expect(kubaYear).toHaveValue(kubaOffer);
   await expect(kuba.getByLabel("Kwota")).toHaveValue("120,00");
-  await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
-
-  // Ola paid 2025 and 60 zł of 2026 in the seed: her offer is what 2026 still owes.
-  // Kuba's block is the second one; it keeps its place and its focus when its Member changes.
-  const selector = page.getByLabel("Zmień członka").nth(1);
-  await selector.focus();
-  await selector.selectOption({ label: "Zając Ola (#0003)" });
-  await expect(selector).toBeFocused();
-  await expect(kuba).toHaveCount(0);
-  const ola = page.getByRole("group", { name: "Zając Ola (#0003)", exact: true });
-  await expect(ola.getByLabel("Rok")).toHaveValue("2026");
-  await expect(ola.getByLabel("Kwota")).toHaveValue("60,00");
   await expect(announcement(page)).toHaveText(
-    "Zmieniono członka na: Zając Ola (#0003). Proponowany rok 2026: 60,00 zł.",
+    `Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok ${kubaOffer}: 120,00 zł.`,
   );
-  await expect(picker.locator("option", { hasText: "Wiśniewski Kuba (#0002)" })).toBeEnabled();
-  await expect(picker.locator("option", { hasText: "Zając Ola (#0003)" })).toBeDisabled();
+  await expect(picker.locator("option", { hasText: "Nowak Ewa (#0001)" })).toBeEnabled();
+  await expect(picker.locator("option", { hasText: "Wiśniewski Kuba (#0002)" })).toBeDisabled();
+
+  // Ewa again, as the second block.
+  await picker.selectOption({ label: "Nowak Ewa (#0001)" });
+  await addMember.click();
+  await expect(ewa.getByLabel("Rok")).toHaveValue("2026");
+  await expect(ewa.getByLabel("Kwota")).toHaveValue("120,00");
+  await expect(page.getByText("Przypisano: 240,00 zł z 300,00 zł.")).toBeVisible();
 
   // Q5: Ewa's second row cannot take 2026 again.
   await ewa.getByRole("button", { name: "Dodaj rok" }).click();

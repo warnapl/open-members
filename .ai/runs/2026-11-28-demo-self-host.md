@@ -55,17 +55,23 @@ Engine: om-auto-create-pr (steps: 8, --loop: no)
 
 ### Phase 1: the club
 
-- [ ] 1.1 Roster and history data with unit test
-- [ ] 1.2 Seed the added Members
-- [ ] 1.3 Seed the history
-- [ ] 1.4 E2E stays green with the bigger club
+- [x] 1.1 Roster and history data with unit test — b2392354
+- [x] 1.2 Seed the added Members — b2392354, 54174f0e
+- [x] 1.3 Seed the history — b2392354, 54174f0e
+- [x] 1.4 E2E stays green with the bigger club — 9c3c8200
 
 ### Phase 2: the scene
 
-- [ ] 2.1 The demo export
-- [ ] 2.2 The scene journey
-- [ ] 2.3 The guides
+- [x] 2.1 The demo export — a1c44776
+- [x] 2.2 The scene journey — 36210d91
+- [x] 2.3 The guides — 248c13d4
 
 ### Phase 3: wrap-up
 
-- [ ] 3.1 Archive the Delta
+- [x] 3.1 Archive the Delta — 5496781c
+
+## Notes
+
+- Steps 1.2 and 1.3 share their code commit with 1.1 (`settleDemoHistory`, used by the unit test, lives in `demo-seed.ts`); their integration tests and the CLI output landed in 54174f0e.
+- The history is 180 Transfers and 184 Allocations. A fresh seed takes about 0.3 s against the Testcontainers database (`runDemoSeed`, password hashing included); the CLI takes about 0.55 s per run, including process start.
+- The hosted reset in `docs/demo.md` points to the Cloudflare guide as it stands; the workflow's `seed` input comes with PR 2 (Step 8 of the spec).

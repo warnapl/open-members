@@ -55,9 +55,9 @@ A task is done when `npm run check` and `npm run build` pass, `npm run test:inte
 
 ## Ownership and roles
 
-- Roles are per Organization: `member` and `operator`. An Operator is also a Member.
+- Roles are per Organization: `member` and `operator`. Being a Member is having a member profile there. Other roles are rows in `organization_roles`. An Operator need not be a Member: without a profile they get „Zaplecze” only.
 - Every page, Server Action and route handler checks the caller on the server. Only `/`, `/healthz` and `/sign-in` are public. Hiding something in the UI is never security.
-- Every data function takes `OrgContext` first and filters by `ctx.organizationId`; Member queries also filter by `ctx.memberId`. The Organization comes from `ctx`, never from input.
+- Every data function takes `OrgContext` first and filters by `ctx.organizationId`; Member code takes a `MemberContext` and also filters by `ctx.memberId`. The Organization comes from `ctx`, never from input.
 - Another Organization's record is answered like a missing one: `notFound()` on a page, `<area>.not_found` from an action.
 - The Member panel never takes an ID in the URL. It shows only the signed-in Member's own data.
 - Dues rules belong in `packages/core`.

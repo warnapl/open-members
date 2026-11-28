@@ -152,16 +152,18 @@ Pages and queries never compute dues years or periods; they use the core ledger'
   - **Better Auth is used only through its server API** (`auth.api.*`) from our own code. Its HTTP router is not mounted, so no Better Auth endpoint is reachable over HTTP. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
   - Sessions are created and ended only by `signInAction` and `signOutAction` in `src/features/auth/actions.ts`.
   - Better Auth telemetry is off.
-- **Roles are per organisation.** `member` and `operator` (the `OrgRole` enum on `MemberProfile`; our own tables, not the Better Auth organization plugin). An Operator is also a Member and keeps their own `/me` panel.
-- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `redirectToLanding()`, `landingPath()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
-  - `requireMember()` and `requireOperator()` return an `OrgContext` (`organizationId`, `userId`, `memberId`, `role`) loaded fresh for each request, so a role change applies immediately.
-  - `resolveOrgContext()` returns `{ ok: true, ctx }` or `{ ok: false, reason: "no_session" | "no_profile" }` instead of redirecting. The action wrappers use it. A missing configured Organization or an unreachable database throws.
+- **Roles are per organisation.** `member` and `operator` (`OrgRole` in `src/server/org-context.ts`; our own tables, not the Better Auth organization plugin). Being a Member is having a `MemberProfile` there: the code derives `member` from it and never stores it as a role. Every other role is a row in `organization_roles` (enum `organization_role`), and an account may hold several. An Operator need not be a Member (D37): an Operator without a profile works in „Zaplecze” only, and `/me` sends them to `/backoffice`. An Operator who is also a Member keeps their own `/me` panel.
+- **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `redirectToLanding()`, `landingPath()`, `requireOrgContext()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
+  - The context is loaded fresh for each request, so a role change applies immediately. An `OrgContext` is `organizationId`, `userId`, `roles` and `memberId: string | null`. `roles` holds `member` exactly when `memberId` is set, then the stored roles, and is never empty. Code asks `hasRole(ctx, role)`.
+  - `requireOrgContext()` needs a session (else `/sign-in`) and a role in the configured Organization (else `/no-membership`). Only the shared panel chrome and the two guards below call it; pages call their group's guard.
+  - `requireMember()` returns a `MemberContext` (`memberId: string`) and sends an Operator without a profile to `/backoffice`. `requireOperator()` returns an `OrgContext`, with or without a profile, and sends a Member who is not an Operator to `/me`.
+  - `resolveOrgContext()` returns `{ ok: true, ctx }` or `{ ok: false, reason: "no_session" | "no_role" }` instead of redirecting. The action wrappers use it. A missing configured Organization or an unreachable database throws.
 - **Every page, Server Action and route handler calls a guard,** except the public routes `/`, `/healthz` and `/sign-in`. `/` needs no session but only redirects, through `redirectToLanding()`: to `/sign-in` without a session, otherwise to `/no-membership` or the panel of the person's highest role (`landingPath()`). `/sign-in` sends a session to the same landing through `redirectIfSignedIn()`. `/no-membership` is session-only: its page calls `requireNoMembership()`, which needs a session and sends a member to `/me`.
 - **Server Actions are public POST endpoints.** Build each one with `memberAction(name, schema, handler)` or `operatorAction(name, schema, handler)` from `src/server/action-wrappers.ts`, as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`. The name is the export name, as a string literal.
   - The only exceptions are `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. They are hand-written, and the enforcement test allow-lists exactly these two exports. There is no general public wrapper.
   - The wrapped action runs these steps in this order:
-    1. It resolves the caller and returns `{ ok: false, error: "auth.unauthenticated" }` when there is no valid session or no member profile in the configured Organization.
-    2. `operatorAction` only: it returns `{ ok: false, error: "auth.forbidden" }` to a member without the Operator role.
+    1. It resolves the caller and returns `{ ok: false, error: "auth.unauthenticated" }` when there is no valid session, or neither a member profile nor a stored role in the configured Organization.
+    2. It checks the wrapper's role with `hasRole` and returns `{ ok: false, error: "auth.forbidden" }` without it: `operatorAction` to a Member who is not an Operator, `memberAction` to an Operator without a member profile. A `memberAction` handler receives a `MemberContext`.
     3. It picks the input. It accepts `(input)`, from a plain `<form action>` or a direct call, and `(prevState, input)`, from `useActionState`. Any other number of arguments returns `{ ok: false, error: "action.invalid_call" }`.
     4. It parses the input with the Zod schema. A failure returns `{ ok: false, formErrors, fieldErrors }` from `z.flattenError`.
     5. It runs the handler and returns its result.
@@ -176,7 +178,7 @@ Pages and queries never compute dues years or periods; they use the core ledger'
 - `proxy.ts`, if added, does optimistic redirects only. It is never relied on for security.
 - **Ownership:**
   - Every data function takes `OrgContext` first and filters by `ctx.organizationId`.
-  - Member queries also filter by `ctx.memberId`.
+  - Member queries take a `MemberContext` and also filter by `ctx.memberId`, so the compiler rejects an Operator's context without a profile.
   - The Organization comes from `ctx` only. No action schema declares `organizationId` or any other Organization selector. `z.object` strips unknown keys, so a client-supplied one never reaches the handler.
   - Lookups use `(ctx.organizationId, id)`, so another organisation's id and a missing id take the same path.
   - A page answers another organisation's record with `notFound()`.

@@ -13,6 +13,7 @@ import {
   buildConfiguredOrganization,
   buildMember,
   buildMemberProfile,
+  buildOperator,
   buildOrganization,
 } from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
@@ -137,6 +138,17 @@ describe("listMembers lists every Member", () => {
 
     expect(rows.map((row) => row.lastName)).toEqual(["Anioł", "Bez-Konta", "Członek"]);
     expect(total).toBe(3);
+  });
+
+  it("gives an Operator without a member profile no row (operator-without-membership spec, D37)", async () => {
+    await buildOperator(ctxA.organizationId, { name: "Ola Bez-Profilu" });
+    await buildMember(ctxA.organizationId, { role: "member", lastName: "Członek" });
+
+    const { rows, total } = await listMembers(ctxA, { page: 1 });
+
+    expect(rows.map((row) => row.lastName)).toEqual(["Członek"]);
+    expect(total).toBe(1);
+    expect(JSON.stringify(rows)).not.toContain("Bez-Profilu");
   });
 
   it("gives each row exactly the DTO fields: no id, email, role or start date", async () => {

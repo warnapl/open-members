@@ -211,6 +211,8 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Usuń przelew i jego przypisania" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?deleted=1/);
+  // The register is on screen before its rows are counted: no visible row is not enough.
+  await expect(page.getByText("Przelew został usunięty.")).toBeVisible();
   await expect(sceneRow(page)).toHaveCount(0);
   sceneDeleted = true;
 });

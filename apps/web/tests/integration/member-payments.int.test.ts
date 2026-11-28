@@ -31,7 +31,7 @@ let orgB: string;
 beforeEach(async () => {
   testRequest.reset();
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   // 120 zł from 2026-01-01 in both Organizations (the builders' default Rate).
   orgA = (await buildConfiguredOrganization()).id;

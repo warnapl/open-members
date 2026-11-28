@@ -21,7 +21,7 @@ let orgB: string;
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    "TRUNCATE TABLE allocations, dues_rates, transfers, member_profiles, sessions, accounts, verifications, users, organizations",
+    "TRUNCATE TABLE allocations, dues_rates, transfers, organization_roles, member_profiles, sessions, accounts, verifications, users, organizations",
   );
   const orgA = await buildConfiguredOrganization();
   orgB = (await buildOrganization({ duesRate: { validFrom: "2020-01-01", amountMinor: 999 } })).id;

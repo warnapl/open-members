@@ -6,6 +6,7 @@ import { buildUserWithPassword, type UserOverrides } from "./users";
 
 type OrganizationRow = Awaited<ReturnType<typeof db.organization.create>>;
 type MemberProfileRow = Awaited<ReturnType<typeof db.memberProfile.create>>;
+type OrganizationRoleRow = Awaited<ReturnType<typeof db.organizationRole.create>>;
 type UserWithPassword = Awaited<ReturnType<typeof buildUserWithPassword>>;
 
 export type OrgRoleValue = MemberProfileRow["role"];
@@ -66,7 +67,19 @@ export async function buildMemberProfile(
   });
 }
 
-/** An account that can sign in, with a profile and role in the Organization. */
+/** Inserts a stored role row (`organization_roles`) for the account in the Organization. */
+export async function buildOrganizationRole(
+  organizationId: string,
+  userId: string,
+  role: OrganizationRoleRow["role"] = "operator",
+): Promise<OrganizationRoleRow> {
+  return db.organizationRole.create({ data: { organizationId, userId, role } });
+}
+
+/**
+ * An account that can sign in, with a profile in the Organization. `role: "operator"` also
+ * stores the `operator` role row, so the account is an Operator who is also a Member.
+ */
 export async function buildMember(
   organizationId: string,
   overrides: UserOverrides & { password?: string } & Omit<MemberProfileOverrides, "userId"> = {},
@@ -82,7 +95,21 @@ export async function buildMember(
     lastName,
     duesStartDate,
   });
+  if (role === "operator") await buildOrganizationRole(organizationId, account.user.id);
   return { ...account, profile };
+}
+
+/**
+ * An Operator who is not a Member (D37): an account that can sign in, with the `operator`
+ * role row in the Organization and no member profile there.
+ */
+export async function buildOperator(
+  organizationId: string,
+  overrides: UserOverrides & { password?: string } = {},
+): Promise<UserWithPassword & { role: OrganizationRoleRow }> {
+  const account = await buildUserWithPassword(overrides);
+  const role = await buildOrganizationRole(organizationId, account.user.id);
+  return { ...account, role };
 }
 
 /** Inserts the Organization that `OPEN_MEMBERS_ORG_SLUG` names for this test run. */

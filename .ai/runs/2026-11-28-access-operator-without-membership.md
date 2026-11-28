@@ -47,20 +47,26 @@ An account can hold the Operator role in an Organization without a member profil
 - **Destructive migration.** Migration 2 drops a column and a type in its own migration, with the rollback SQL tested; the release gap of BACKWARD_COMPATIBILITY.md §1 is waived by D46.
 - **Shared dev database.** Other worktrees share the PostgreSQL container. Applying the migrations there is approved (spec, Local databases); integration tests use Testcontainers.
 - **Demo databases** seeded before this story stop with `SeedConflictError("legacy")` and must be recreated (Q4).
+- **Migrations generated on a scratch database.** `prisma migrate dev --create-only` ran against a new `openmembers_op69` database in the shared container, not the shared `openmembers` one, so no other worktree's dev database gained migrations its branch does not have.
+- **Deviation: the history journey.** The spec settles Ewa's 2026 in `member-sees-history.spec.ts`. On the shared E2E database that would break three Ewa assertions in other journeys: her empty card, and her 2026 / 120 zł and then 2027 offers in `settle-transfer.spec.ts`. The journey settles Kuba's whole 2026 (his card then shows 31.12.2026) and 60 zł of Ewa's 2035 instead, so the Transfer is still shared.
+- **Deviation: the „Zaplecze” home page.** It linked to „Mój panel”, which for an Operator without a profile only bounces back. It now shows that link only to an Operator who is also a Member (spec, UI/UX: nothing that leads to a Member panel). The E2E journey caught it.
+- **Addition at the owner's request (2026-11-28):** the demo accounts' emails moved from `@klub-gumowej-kaczki.example` to `@kaczuszki.club`. `.example` is reserved and never receives mail. `kaczuszki.club` is a public domain, but the app sends no email.
 
 ## Progress
+
+PR: #81
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: an Operator without a member profile
 
-- [ ] 1.1 Characterize
-- [ ] 1.2 Migration 1: roles table and backfill
-- [ ] 1.3 Context and guards
-- [ ] 1.4 Migration 2: drop the old column
-- [ ] 1.5 Wrappers
-- [ ] 1.6 Navigation and Operator lists
-- [ ] 1.7 Demo seed
-- [ ] 1.8 E2E
-- [ ] 1.9 Docs
-- [ ] 1.10 Archive the Delta
+- [x] 1.1 Characterize — no commit (87 integration and 2 unit tests green on f7e03e6f; E2E `member-sees-card` green on `main` CI)
+- [x] 1.2 Migration 1: roles table and backfill — fa4138f6
+- [x] 1.3 Context and guards — 37fd9b06
+- [x] 1.4 Migration 2: drop the old column — 5dd018fb
+- [x] 1.5 Wrappers — dc1523df
+- [x] 1.6 Navigation and Operator lists — 03d90ece
+- [x] 1.7 Demo seed — c9a40338 (demo emails on `kaczuszki.club` at the owner's request: cfe0e0df)
+- [x] 1.8 E2E — d7e4bbf9 (18 E2E green twice; includes the „Zaplecze” home link fix)
+- [x] 1.9 Docs — 8e57ff2b
+- [x] 1.10 Archive the Delta — 25252a28

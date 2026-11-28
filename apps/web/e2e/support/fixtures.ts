@@ -5,9 +5,9 @@ import { e2eEnv } from "./env";
 
 /** The demo seed's people (prisma/demo-seed.ts). */
 export const DEMO = {
-  ewa: "ewa@klub-gumowej-kaczki.example",
-  kuba: "kuba@klub-gumowej-kaczki.example",
-  ola: "skarbnik@klub-gumowej-kaczki.example",
+  ewa: "ewa@kaczuszki.club",
+  kuba: "kuba@kaczuszki.club",
+  ola: "skarbnik@kaczuszki.club",
 } as const;
 
 /**

@@ -11,18 +11,19 @@ export const DEMO_ORGANIZATION = { slug: "klub-gumowej-kaczki", name: "Klub Gumo
 // spec, Seed and builders). In the Organization's currency, PLN by default.
 export const DEMO_DUES_RATE = { validFrom: "2025-01-01", amountMinor: 12_000n } as const;
 
-// Synthetic people on a reserved `.example` domain (engineering standards, principle 5).
+// Synthetic people (engineering standards, principle 5) on the demo club's own short
+// domain, `kaczuszki.club`. The app sends no email, so nothing is ever delivered there.
 // Ewa and Kuba are Members: an account and a member profile each, with no stored role.
 export const DEMO_MEMBERS = [
   {
-    email: "ewa@klub-gumowej-kaczki.example",
+    email: "ewa@kaczuszki.club",
     firstName: "Ewa",
     lastName: "Nowak",
     membershipNumber: 1,
     duesStartDate: "2026-01-10",
   },
   {
-    email: "kuba@klub-gumowej-kaczki.example",
+    email: "kuba@kaczuszki.club",
     firstName: "Kuba",
     lastName: "Wiśniewski",
     membershipNumber: 2,
@@ -33,7 +34,7 @@ export const DEMO_MEMBERS = [
 // Ola is an Operator only, not a Member (D44): an account with the `operator` role row and
 // no member profile, so no membership number, card or dues.
 export const DEMO_OPERATOR = {
-  email: "skarbnik@klub-gumowej-kaczki.example",
+  email: "skarbnik@kaczuszki.club",
   firstName: "Ola",
   lastName: "Zając",
 } as const;

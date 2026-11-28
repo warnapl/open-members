@@ -31,12 +31,12 @@ The app uses pre-created accounts. The demo seed is off by default. Use the foll
 
 1. In your `.env`, set `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and choose a password in `OPEN_MEMBERS_DEMO_PASSWORD`.
 2. Run `npm run db:seed` to create the fictional organization “Klub Gumowej Kaczki” (`klub-gumowej-kaczki`) and three accounts. All three use the password you chose.
-   - `ewa@klub-gumowej-kaczki.example` (Member #1)
-   - `kuba@klub-gumowej-kaczki.example` (Member #2)
-   - `skarbnik@klub-gumowej-kaczki.example` (Operator #3)
+   - `ewa@kaczuszki.club` (Member #1)
+   - `kuba@kaczuszki.club` (Member #2)
+   - `skarbnik@kaczuszki.club` (Operator #3)
 3. Open [the sign-in page](http://localhost:3000/sign-in). Ewa and Kuba land on their Member panel at `/me`; the Operator lands on „Zaplecze” at `/backoffice`.
 
-Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree. To remove the accounts from your local demo database, first remove their demo member profiles, then delete the demo users with `DELETE FROM users WHERE email LIKE '%@klub-gumowej-kaczki.example';`.
+Running the seed again verifies the demo rows and preserves passwords and roles. It stops with `seed.conflict` if the rows disagree. To remove the accounts from your local demo database, first remove their demo member profiles, then delete the demo users with `DELETE FROM users WHERE email LIKE '%@kaczuszki.club';`.
 
 ## Development commands
 

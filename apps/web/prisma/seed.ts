@@ -11,6 +11,11 @@ import { readSeedConfig, runDemoSeed, SeedConflictError } from "./demo-seed";
 const rootEnv = path.join(import.meta.dirname, "../../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// Operator-without-membership spec, Q4: no legacy handling, the database is recreated.
+const LEGACY_DEMO_DATABASE =
+  "This demo database was seeded before D44 (Ola, the demo Operator, is no longer a Member). " +
+  "Recreate the local demo database, apply the migrations and run the seed again.";
+
 async function main(): Promise<number> {
   let config;
   try {
@@ -25,17 +30,15 @@ async function main(): Promise<number> {
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    const { created, verified, settlementSkipped } = await runDemoSeed(db, config);
-    // Codes only: the skip still lets the seed succeed (member card spec, E10).
-    if (settlementSkipped) {
-      console.warn(`seed.demo_settlement_skipped: ${settlementSkipped.join(", ")}`);
-    }
+    const { created, verified } = await runDemoSeed(db, config);
     console.log(`Demo seed: ${created} created, ${verified} already present.`);
     return 0;
   } catch (error) {
     // Never print values (emails, names): only the conflict key type or the error name.
-    if (error instanceof SeedConflictError) console.error(error.message);
-    else console.error("seed.failed", error instanceof Error ? error.name : "unknown");
+    if (error instanceof SeedConflictError) {
+      console.error(error.message);
+      if (error.keyType === "legacy") console.error(LEGACY_DEMO_DATABASE);
+    } else console.error("seed.failed", error instanceof Error ? error.name : "unknown");
     return 1;
   } finally {
     await db.$disconnect();

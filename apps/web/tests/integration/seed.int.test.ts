@@ -1,5 +1,6 @@
-// The demo seed contract (sign-in spec). This test exercises the seed itself, so it is
-// the one integration test that uses the demo data instead of builders.
+// The demo seed contract (sign-in spec; operator-without-membership spec, D44 and Q4). This
+// test exercises the seed itself, so it is the one integration test that uses the demo data
+// instead of builders.
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -10,24 +11,28 @@ import { MAX_SIGN_IN_PASSWORD_LENGTH } from "@/features/auth/password-policy";
 import { initialSignInState } from "@/features/auth/schemas";
 import { db } from "@/server/db";
 import { serverEnv } from "@/server/env";
-import { findStoredRoles } from "@/server/org-context";
+import { findMemberProfile, findStoredRoles } from "@/server/org-context";
 import {
   DEMO_DUES_RATE,
+  DEMO_MEMBERS,
+  DEMO_OPERATOR,
   DEMO_ORGANIZATION,
-  DEMO_PEOPLE,
-  DEMO_SETTLEMENT,
   readSeedConfig,
   runDemoSeed,
   SeedConflictError,
 } from "../../prisma/demo-seed";
-import { buildAllocation } from "./builders/allocations";
-import { buildMemberProfile, buildOrganization } from "./builders/organizations";
+import {
+  buildMemberProfile,
+  buildOrganization,
+  buildOrganizationRole,
+} from "./builders/organizations";
 import { buildTransfer } from "./builders/transfers";
 import { buildUser } from "./builders/users";
 import { redirectTarget, testRequest } from "./support/next-request";
 
 const config = { password: "seed-test-password" };
-const [ewa, kuba, operator] = DEMO_PEOPLE;
+const [ewa, kuba] = DEMO_MEMBERS;
+const ola = DEMO_OPERATOR;
 const webRoot = path.resolve(import.meta.dirname, "../..");
 const jitiCli = path.join(
   path.dirname(createRequire(import.meta.url).resolve("jiti/package.json")),
@@ -38,6 +43,7 @@ async function emptyDatabase(): Promise<void> {
   await db.allocation.deleteMany();
   await db.transfer.deleteMany();
   await db.session.deleteMany();
+  await db.organizationRole.deleteMany();
   await db.memberProfile.deleteMany();
   await db.account.deleteMany();
   await db.user.deleteMany();
@@ -115,29 +121,34 @@ describe("preconditions", () => {
 });
 
 describe("runDemoSeed", () => {
-  it("creates the demo Organization, its three people and Ola's Settlement on an empty database", async () => {
-    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 4, verified: 0 });
+  it("creates the demo Organization, Ewa and Kuba as Members and Ola as an Operator only (D44)", async () => {
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 3, verified: 0 });
 
-    const { organizations, users, accounts, profiles } = await snapshot();
+    const { organizations, users, accounts, profiles, roles, transfers, allocations } =
+      await snapshot();
     expect(organizations).toMatchObject([DEMO_ORGANIZATION]);
     expect(users.map((user) => [user.email, user.name])).toEqual(
-      [ewa, kuba, operator]
-        .map((person) => [person.email, `${person.firstName} ${person.lastName}`])
-        .sort(),
+      [ewa, kuba, ola].map((person) => [person.email, `${person.firstName} ${person.lastName}`]),
     );
     expect(accounts).toHaveLength(3);
     for (const account of accounts) {
       expect(account).toMatchObject({ providerId: "credential", accountId: account.userId });
     }
-    expect(profiles.map((profile) => profile.membershipNumber)).toEqual([1, 2, 3]);
-    const olaUser = await db.user.findUniqueOrThrow({ where: { email: operator.email } });
-    expect((await snapshot()).roles.map((row) => [row.userId, row.role])).toEqual([
-      [olaUser.id, "operator"],
+    const idOf = (email: string) => users.find((user) => user.email === email)?.id;
+    expect(profiles.map((profile) => [profile.membershipNumber, profile.userId])).toEqual([
+      [1, idOf(ewa.email)],
+      [2, idOf(kuba.email)],
     ]);
     expect(profiles.every((profile) => profile.organizationId === organizations[0]?.id)).toBe(true);
+    // Ola: the operator row and nothing else; no profile, number, card or demo Transfer.
+    expect(roles.map((row) => [row.organizationId, row.userId, row.role])).toEqual([
+      [organizations[0]?.id, idOf(ola.email), "operator"],
+    ]);
+    expect(transfers).toEqual([]);
+    expect(allocations).toEqual([]);
   });
 
-  it("gives the demo Organization one 120 zł Rate from 2025 and each person a dues start date", async () => {
+  it("gives the demo Organization one 120 zł Rate from 2025 and each Member a dues start date", async () => {
     await runDemoSeed(db, config);
 
     const { organizations, profiles, duesRates } = await snapshot();
@@ -157,7 +168,6 @@ describe("runDemoSeed", () => {
     ).toEqual([
       [1, "2026-01-10"],
       [2, "2026-02-01"],
-      [3, "2025-01-15"],
     ]);
   });
 
@@ -170,17 +180,17 @@ describe("runDemoSeed", () => {
     });
     const before = await snapshot();
 
-    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 0, verified: 4 });
+    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 0, verified: 3 });
     expect(await snapshot()).toEqual(before);
   });
 
-  it("leaves every value, link and password hash unchanged on a rerun", async () => {
+  it("verifies all three on a second run and leaves every value, link and hash unchanged", async () => {
     await runDemoSeed(db, config);
     const first = await snapshot();
 
     await expect(runDemoSeed(db, { password: "a-different-password" })).resolves.toEqual({
       created: 0,
-      verified: 4,
+      verified: 3,
     });
 
     expect(await snapshot()).toEqual(first);
@@ -198,10 +208,10 @@ describe("runDemoSeed", () => {
     expect(await db.user.count()).toBe(1);
   });
 
-  it("rejects a linked credential account without a password and preserves its rows", async () => {
+  it("rejects Ola's credential account without a password and preserves its rows", async () => {
     await runDemoSeed(db, config);
     await db.account.updateMany({
-      where: { user: { email: operator.email } },
+      where: { user: { email: ola.email } },
       data: { password: null },
     });
     const before = await snapshot();
@@ -210,13 +220,14 @@ describe("runDemoSeed", () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  it("rolls everything back when the third person conflicts", async () => {
-    await buildUser({ email: operator.email });
+  it("rolls everything back when Ola's email belongs to another account", async () => {
+    await buildUser({ email: ola.email });
 
     await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: email");
 
     expect(await db.organization.count()).toBe(0);
     expect(await db.memberProfile.count()).toBe(0);
+    expect(await db.organizationRole.count()).toBe(0);
     expect(await db.user.count()).toBe(1);
   });
 
@@ -228,12 +239,26 @@ describe("runDemoSeed", () => {
     expect(await db.user.count()).toBe(0);
   });
 
-  it("aborts instead of changing a demo person's role", async () => {
+  it("answers role, writing nothing, when Ola's account exists without the operator row", async () => {
     await runDemoSeed(db, config);
     await db.organizationRole.deleteMany();
+    const before = await snapshot();
 
-    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: number");
-    expect(await db.organizationRole.count()).toBe(0);
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: role");
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("answers role instead of changing a demo Member who holds a stored role", async () => {
+    await runDemoSeed(db, config);
+    const organization = await db.organization.findUniqueOrThrow({
+      where: { slug: DEMO_ORGANIZATION.slug },
+    });
+    const ewaUser = await db.user.findUniqueOrThrow({ where: { email: ewa.email } });
+    await buildOrganizationRole(organization.id, ewaUser.id);
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: role");
+    expect(await snapshot()).toEqual(before);
   });
 
   it("aborts when the slug belongs to an Organization with another name", async () => {
@@ -244,200 +269,62 @@ describe("runDemoSeed", () => {
   });
 });
 
-describe("Ola's demo Settlement (member card spec, PR 2)", () => {
-  async function demoRows() {
-    const transfers = await db.transfer.findMany({
-      select: {
-        id: true,
-        transferDate: true,
-        amountMinor: true,
-        currency: true,
-        sender: true,
-        title: true,
-      },
-    });
-    const allocations = await db.allocation.findMany({
-      orderBy: { duesYear: "asc" },
-      select: {
-        transferId: true,
-        duesYear: true,
-        amountMinor: true,
-        currency: true,
-        rateMinor: true,
-        member: { select: { membershipNumber: true } },
-      },
-    });
-    return { transfers, allocations };
-  }
-
-  async function removeSeededSettlement(): Promise<void> {
-    await db.allocation.deleteMany();
-    await db.transfer.deleteMany();
-  }
-
-  async function olaProfile() {
-    return db.memberProfile.findFirstOrThrow({
-      where: { membershipNumber: operator.membershipNumber },
-    });
-  }
-
-  it("settles 180 zł as 120 zł for 2025 and 60 zł for 2026, for Ola only, once after two runs", async () => {
+describe("a demo database seeded before D44 (operator-without-membership spec, Q4, E11)", () => {
+  it("answers legacy and writes nothing when Ola's account has a profile", async () => {
     await runDemoSeed(db, config);
-    await expect(runDemoSeed(db, config)).resolves.toEqual({ created: 0, verified: 4 });
-
-    const { transfers, allocations } = await demoRows();
-    expect(transfers).toEqual([
-      {
-        id: expect.stringMatching(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-        ),
-        transferDate: new Date(`${DEMO_SETTLEMENT.transferDate}T00:00:00Z`),
-        amountMinor: 18_000n,
-        currency: "PLN",
-        sender: "OLA ZAJĄC",
-        title: "Składka 2025 i część 2026",
-      },
-    ]);
-    expect(allocations).toEqual(
-      [
-        [2025, 12_000n],
-        [2026, 6_000n],
-      ].map(([duesYear, amountMinor]) => ({
-        transferId: transfers[0]?.id,
-        duesYear,
-        amountMinor,
-        currency: "PLN",
-        rateMinor: DEMO_DUES_RATE.amountMinor,
-        member: { membershipNumber: operator.membershipNumber },
-      })),
-    );
-  });
-
-  it("creates one demo Settlement when two reruns start together", async () => {
-    await runDemoSeed(db, config);
-    await removeSeededSettlement();
-
-    const results = await Promise.all([runDemoSeed(db, config), runDemoSeed(db, config)]);
-
-    expect(results).toContainEqual({ created: 1, verified: 3 });
-    expect(results).toContainEqual({ created: 0, verified: 4 });
-    const { transfers, allocations } = await demoRows();
-    expect(transfers).toHaveLength(1);
-    expect(allocations).toHaveLength(2);
-  });
-
-  it("checks dues after an in-flight Settlement for Ola commits", async () => {
-    await runDemoSeed(db, config);
-    await removeSeededSettlement();
-    const ola = await olaProfile();
-    const transfer = await buildTransfer(ola.organizationId, { title: "Inna składka" });
-    const memberLocked = Promise.withResolvers<void>();
-
-    const [, result] = await Promise.all([
-      db.$transaction(async (tx) => {
-        // Use the same member-row lock as the Operator settlement action.
-        await tx.$queryRaw`SELECT id FROM member_profiles WHERE id = ${ola.id}::uuid FOR UPDATE`;
-        memberLocked.resolve();
-        await expect
-          .poll(
-            async () => {
-              const [status] = await tx.$queryRaw<{ waiting: boolean }[]>`
-              SELECT EXISTS (
-                SELECT 1 FROM pg_locks
-                WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
-              ) AS waiting`;
-              return status?.waiting;
-            },
-            { timeout: 3_000 },
-          )
-          .toBe(true);
-        await tx.allocation.create({
-          data: {
-            organizationId: ola.organizationId,
-            transferId: transfer.id,
-            memberId: ola.id,
-            duesYear: 2025,
-            amountMinor: 12_000n,
-            currency: "PLN",
-            rateMinor: 12_000n,
-          },
-        });
-      }),
-      memberLocked.promise.then(() => runDemoSeed(db, config)),
-    ]);
-
-    expect(result).toEqual({
-      created: 0,
-      verified: 3,
-      settlementSkipped: ["settlement.exceeds_due"],
+    const organization = await db.organization.findUniqueOrThrow({
+      where: { slug: DEMO_ORGANIZATION.slug },
     });
-    expect(await db.transfer.count()).toBe(1);
-    expect(await db.allocation.count()).toBe(1);
-  });
-
-  it.each([
-    [
-      "Ola already has 2025 Allocations",
-      async () => {
-        const ola = await olaProfile();
-        const transfer = await buildTransfer(ola.organizationId, { title: "Inna składka" });
-        await buildAllocation(ola.organizationId, {
-          transferId: transfer.id,
-          memberId: ola.id,
-          duesYear: 2025,
-        });
-      },
-      ["settlement.exceeds_due"],
-    ],
-    [
-      "Ola's start date is in 2026",
-      async () => {
-        await db.memberProfile.update({
-          where: { id: (await olaProfile()).id },
-          data: { duesStartDate: new Date("2026-03-01T00:00:00Z") },
-        });
-      },
-      ["settlement.year_before_start"],
-    ],
-  ])("inserts nothing and reports the codes when %s", async (_, prepare, codes) => {
-    await runDemoSeed(db, config);
-    await removeSeededSettlement();
-    await prepare();
+    const olaUser = await db.user.findUniqueOrThrow({ where: { email: ola.email } });
+    await buildMemberProfile(organization.id, { userId: olaUser.id, membershipNumber: 3 });
     const before = await snapshot();
 
-    await expect(runDemoSeed(db, config)).resolves.toEqual({
-      created: 0,
-      verified: 3,
-      settlementSkipped: codes,
-    });
+    await expect(runDemoSeed(db, config)).rejects.toMatchObject({ keyType: "legacy" });
     expect(await snapshot()).toEqual(before);
   });
 
-  it("prints the skip with codes only and still exits 0 from the CLI (E10)", async () => {
-    await runDemoSeed(db, config);
-    await removeSeededSettlement();
-    await db.memberProfile.update({
-      where: { id: (await olaProfile()).id },
-      data: { duesStartDate: new Date("2026-03-01T00:00:00Z") },
+  it("answers legacy and writes nothing when Ola's old demo Transfer exists", async () => {
+    const organization = await buildOrganization(DEMO_ORGANIZATION);
+    await buildTransfer(organization.id, {
+      sender: "OLA ZAJĄC",
+      title: "Składka 2025 i część 2026",
+    });
+    const before = await snapshot();
+
+    await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: legacy");
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("prints the conflict and the recreate message from the CLI and exits 1", async () => {
+    const organization = await buildOrganization(DEMO_ORGANIZATION);
+    await buildTransfer(organization.id, {
+      sender: "OLA ZAJĄC",
+      title: "Składka 2025 i część 2026",
     });
 
-    const result = await promisify(execFile)(process.execPath, [jitiCli, "prisma/seed.ts"], {
-      cwd: webRoot,
-      env: {
-        ...process.env,
-        OPEN_MEMBERS_ALLOW_DEMO_SEED: "1",
-        OPEN_MEMBERS_DEMO_PASSWORD: config.password,
+    const result: unknown = await promisify(execFile)(
+      process.execPath,
+      [jitiCli, "prisma/seed.ts"],
+      {
+        cwd: webRoot,
+        env: {
+          ...process.env,
+          OPEN_MEMBERS_ALLOW_DEMO_SEED: "1",
+          OPEN_MEMBERS_DEMO_PASSWORD: config.password,
+        },
       },
-    });
+    ).catch((error: unknown) => error);
 
-    expect(result.stderr.trim()).toBe("seed.demo_settlement_skipped: settlement.year_before_start");
-    expect(result.stdout.trim()).toBe("Demo seed: 0 created, 3 already present.");
-    expect(await db.transfer.count()).toBe(0);
+    expect(result).toMatchObject({ code: 1 });
+    const stderr = (result as { stderr: string }).stderr.trim().split(/\r?\n/);
+    expect(stderr[0]).toBe("seed.conflict: legacy");
+    expect(stderr[1]).toMatch(/seeded before D44.*Recreate the local demo database/);
+    expect(await db.user.count()).toBe(0);
   });
 });
 
 describe("seeded accounts", () => {
-  it("let Ewa and the Operator sign in, and the Operator holds the operator role", async () => {
+  it("let Ewa and Ola sign in, each to the panel of their highest role (D41, D44)", async () => {
     await runDemoSeed(db, config);
     // A demo deployment configures the demo Organization's slug; here the configured slug is
     // the test one, so the seeded Organization takes it. Sign-in looks up the landing in the
@@ -447,20 +334,21 @@ describe("seeded accounts", () => {
       data: { slug: serverEnv().OPEN_MEMBERS_ORG_SLUG },
     });
 
-    for (const person of [ewa, operator]) {
+    for (const [person, landing, roles, hasProfile] of [
+      [ewa, "/me", [], true],
+      [ola, "/backoffice", ["operator"], false],
+    ] as const) {
       testRequest.reset();
       const form = new FormData();
       form.set("email", person.email);
       form.set("password", config.password);
 
-      // Each lands on the panel of their highest role (access-landing spec, D41).
-      await expect(redirectTarget(signInAction(initialSignInState, form))).resolves.toBe(
-        person.role === "operator" ? "/backoffice" : "/me",
-      );
+      await expect(redirectTarget(signInAction(initialSignInState, form))).resolves.toBe(landing);
 
       const user = await db.user.findUniqueOrThrow({ where: { email: person.email } });
-      await expect(findStoredRoles(organization.id, user.id)).resolves.toEqual(
-        person.role === "operator" ? ["operator"] : [],
+      await expect(findStoredRoles(organization.id, user.id)).resolves.toEqual(roles);
+      expect(await findMemberProfile(organization.id, user.id)).toEqual(
+        hasProfile ? expect.objectContaining({ id: expect.any(String) }) : null,
       );
     }
   });

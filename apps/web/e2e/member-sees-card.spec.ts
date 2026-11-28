@@ -1,7 +1,7 @@
 // Smoke journey: a Member sees their card (member card spec, PR 2; engineering standards,
-// Test placement). Ewa has no Settlement. A paid-through date is checked end to end in
-// member-sees-history.spec.ts, after the Operator settles Kuba's 2026 (D44: Ola, the seed's
-// Operator, is not a Member and has no card).
+// Test placement). Ewa has no Settlement: the demo scene in member-sees-history.spec.ts
+// settles her 2026 and Kuba's, checks Kuba's paid-through date, then deletes the Settlement
+// again (D44: Ola, the seed's Operator, is not a Member and has no card).
 import type { Page } from "@playwright/test";
 import { e2eEnv } from "./support/env";
 import { DEMO, expect, test } from "./support/fixtures";

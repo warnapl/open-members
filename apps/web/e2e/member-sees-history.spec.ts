@@ -1,17 +1,54 @@
-// Journey: an Operator settles a shared Transfer and each Member sees only their own part
-// (transfer history spec, Q4; engineering standards, Test placement: "member sees updated
-// history"; the CSV-import step comes with #16). Ola, the Operator, is not a Member (D44).
-// She settles Kuba's whole 2026, so his card shows a paid-through date, and 60 zł of Ewa's
-// 2035. Ewa's oldest unpaid year stays 2026 at 120 zł and her card shows no date, which
-// member-sees-card.spec.ts and settle-transfer.spec.ts check, whatever order the files run
-// in. The date is typed, so the journey does not depend on today's year.
+// Journey: the demo scene (demo self-host spec; brief, Demo scenario; engineering standards,
+// Test placement: "Operator imports CSV and settles; member sees updated history"). Ola, the
+// Operator who is not a Member (D44), imports the 240 zł Transfer from the club's demo bank
+// export, settles it as 120 zł for Ewa's 2026 and 120 zł for Kuba's with the rows the form
+// offers, and each of them sees only their own 120 zł. Then Ola deletes the Transfer again, so
+// member-sees-card.spec.ts and settle-transfer.spec.ts, on the same database, see an untouched
+// Ewa and Kuba whatever order the files run in; `afterAll` does it if the journey stopped
+// earlier (E11). The export's dates are fixed in November 2026, so nothing depends on today.
+import path from "node:path";
 import type { Page } from "@playwright/test";
+import { Client } from "pg";
 import { e2eEnv } from "./support/env";
 import { DEMO, expect, test } from "./support/fixtures";
 
-const SENDER = "ANNA PRZYKŁADOWA";
-const TITLE = "Składka Kuba i Ewa";
+const DEMO_EXPORT = path.resolve(
+  import.meta.dirname,
+  "../prisma/demo/wyciag-klub-gumowej-kaczki-2026-11.csv",
+);
+const SCENE = {
+  sender: "ANNA NOWAK",
+  title: "Składka 2026 Ewa Nowak i Kuba Wiśniewski",
+  amount: "240,00 zł",
+  date: "24.11.2026",
+  // The row's line in the file: three account lines and the header come first.
+  line: 5,
+} as const;
+const EWA = "Nowak Ewa (#0001)";
+const KUBA = "Wiśniewski Kuba (#0002)";
 const EMPTY = "Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.";
+
+let sceneDeleted = false;
+
+test.afterAll(async () => {
+  if (sceneDeleted) return;
+  // E11: remove the scene's Transfer, so the journeys after this one see Ewa and Kuba unpaid.
+  const client = new Client({ connectionString: e2eEnv("databaseUrl") });
+  await client.connect();
+  try {
+    const scene = "SELECT id FROM transfers WHERE sender = $1 AND title = $2";
+    await client.query(`DELETE FROM allocations WHERE transfer_id IN (${scene})`, [
+      SCENE.sender,
+      SCENE.title,
+    ]);
+    await client.query("DELETE FROM transfers WHERE sender = $1 AND title = $2", [
+      SCENE.sender,
+      SCENE.title,
+    ]);
+  } finally {
+    await client.end();
+  }
+});
 
 function history(page: Page) {
   return page.getByRole("table", { name: "Rozliczone wpłaty" });
@@ -19,6 +56,20 @@ function history(page: Page) {
 
 function historyRows(page: Page) {
   return history(page).locator("tbody tr");
+}
+
+function card(page: Page) {
+  return page.getByRole("region", { name: "Karta członkowska" });
+}
+
+/** The `dd` that follows the card's `dt` with this label. */
+function cardValue(page: Page, label: string) {
+  return card(page).locator("dt", { hasText: label }).locator("xpath=following-sibling::dd[1]");
+}
+
+/** The scene's row in the Transfer register. */
+function sceneRow(page: Page) {
+  return page.locator("tbody tr", { hasText: SCENE.sender });
 }
 
 /**
@@ -39,9 +90,20 @@ async function openHistory(page: Page): Promise<void> {
 /** The page shows nothing of the whole Transfer: not its amount, Sender or title (Q2). */
 async function expectNoWholeTransfer(page: Page): Promise<void> {
   const body = page.locator("body");
-  await expect(body).not.toContainText("180,00 zł");
-  await expect(body).not.toContainText(SENDER);
-  await expect(body).not.toContainText(TITLE);
+  await expect(body).not.toContainText(SCENE.amount);
+  await expect(body).not.toContainText(SCENE.sender);
+  await expect(body).not.toContainText(SCENE.title);
+}
+
+/** One Member's own history: exactly the scene's 120 zł for 2026. */
+async function expectOwnShare(page: Page): Promise<void> {
+  await openHistory(page);
+  await expect(historyRows(page)).toHaveCount(1);
+  const row = historyRows(page).first();
+  await expect(row.getByRole("cell").nth(0)).toHaveText(SCENE.date);
+  await expect(row.getByRole("cell").nth(1)).toHaveText("120,00 zł");
+  await expect(row.getByRole("listitem")).toHaveText(["2026 – 120,00 zł"]);
+  await expectNoWholeTransfer(page);
 }
 
 /** Signs in as another person: a signed-in visitor is sent away from the sign-in page. */
@@ -50,17 +112,16 @@ async function switchTo(page: Page, signIn: (email: string) => Promise<void>, em
   await signIn(email);
 }
 
-/** One member's block of the settle form: picks the member and fills its first row. */
-async function allocate(page: Page, member: string, year: string, amount: string): Promise<void> {
+/** Adds a Member to the settle form and checks the row the form offers, typing nothing. */
+async function addOffered(page: Page, member: string): Promise<void> {
   await page.getByLabel("Członek", { exact: true }).selectOption({ label: member });
   await page.getByRole("button", { name: "Dodaj członka" }).click();
   const row = page.getByRole("group", { name: `${member}, wiersz 1` });
-  await row.getByLabel("Rok").selectOption(year);
-  await row.getByLabel("Kwota").fill(amount);
-  await row.getByLabel("Kwota").press("Tab");
+  await expect(row.getByLabel("Rok")).toHaveValue("2026");
+  await expect(row.getByLabel("Kwota")).toHaveValue("120,00");
 }
 
-test("an Operator settles a shared Transfer and each Member sees only their own part", async ({
+test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and Kuba each see only their own 120 zł", async ({
   page,
   signIn,
 }) => {
@@ -70,62 +131,82 @@ test("an Operator settles a shared Transfer and each Member sees only their own 
   await expect(page.getByText(EMPTY)).toBeVisible();
   await expect(history(page)).toHaveCount(0);
 
-  // 2. Ola adds a 180 zł Transfer and settles it as 120 zł for Kuba's 2026 and 60 zł for
-  // Ewa's 2035.
+  // 2. Ola loads the club's demo bank export; nothing is ticked until she ticks it.
   await switchTo(page, signIn, DEMO.ola);
-  // The form's fields are controlled: wait for the page's scripts before filling it.
-  await page.goto("/backoffice/transfers/new", { waitUntil: "networkidle" });
-  const transferDate = page.getByLabel("Data przelewu");
-  await transferDate.fill("2026-11-20");
-  await page.getByLabel("Kwota").fill("180,00");
-  await page.getByLabel("Nadawca").fill(SENDER);
-  await page.getByLabel("Tytuł").fill(TITLE);
-  await expect(transferDate).toHaveValue("2026-11-20");
-  await page.getByRole("button", { name: "Zapisz i rozlicz" }).click();
-  await expect(page).toHaveURL(/\/settle\?from=new$/);
+  await page.getByRole("link", { name: "Przelewy" }).first().click();
+  await page.getByRole("link", { name: "Importuj z pliku CSV" }).click();
+  await expect(page).toHaveURL(/\/backoffice\/transfers\/import$/);
   await page.waitForLoadState("networkidle");
+  await page.getByLabel("Plik CSV z banku").setInputFiles(DEMO_EXPORT);
+  await page.getByRole("button", { name: "Wczytaj plik" }).click();
+  await expect(page.getByText("Operacji w pliku: 10. Do wyboru: 7.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Pominięto 3 operacje, których nie można zaimportować (w walucie innej niż PLN: 1; przelewy wychodzące lub zerowe: 2).",
+    ),
+  ).toBeVisible();
+  const sceneBox = page.getByLabel(`Importuj operację z wiersza ${SCENE.line}`);
+  await expect(sceneBox).not.toBeChecked();
+  await sceneBox.check();
+  await page.getByRole("button", { name: "Importuj zaznaczone (1)" }).click();
+  await expect(page).toHaveURL(/\/backoffice\/transfers\?imported=1/);
 
+  // 3. „Rozlicz” on it: the form offers Ewa's and Kuba's 2026 at 120 zł each.
+  await expect(sceneRow(page)).toContainText("Nierozliczony");
+  await sceneRow(page)
+    .getByRole("link", { name: /^Rozlicz/ })
+    .click();
+  await expect(page).toHaveURL(/\/settle$/);
+  await page.waitForLoadState("networkidle");
   // The picker offers Members only: Ola has no member profile (D37).
   await expect(
     page.getByLabel("Członek", { exact: true }).locator("option", { hasText: "Zając Ola" }),
   ).toHaveCount(0);
-  await allocate(page, "Wiśniewski Kuba (#0002)", "2026", "120");
-  await allocate(page, "Nowak Ewa (#0001)", "2035", "60");
+  await addOffered(page, EWA);
+  await addOffered(page, KUBA);
+  await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
   await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
+  await expect(sceneRow(page)).toContainText("Rozliczony");
 
-  // 3. Kuba sees exactly his own 120 zł, and his card is paid through 2026.
+  // 4. Kuba sees exactly his own 120 zł, and his card is paid through 2026.
   await switchTo(page, signIn, DEMO.kuba);
-  await expect(
-    page
-      .getByRole("region", { name: "Karta członkowska" })
-      .locator("dt", { hasText: "Składka opłacona do" })
-      .locator("xpath=following-sibling::dd[1]"),
-  ).toHaveText("31.12.2026");
-  await openHistory(page);
-  await expect(historyRows(page)).toHaveCount(1);
-  const kubaRow = historyRows(page).first();
-  await expect(kubaRow.getByRole("cell").nth(0)).toHaveText("20.11.2026");
-  await expect(kubaRow.getByRole("cell").nth(1)).toHaveText("120,00 zł");
-  await expect(kubaRow.getByRole("listitem")).toHaveText(["2026 – 120,00 zł"]);
-  await expectNoWholeTransfer(page);
+  await expect(cardValue(page, "Składka opłacona do")).toHaveText("31.12.2026");
+  await expectOwnShare(page);
 
-  // 4. Ewa sees exactly her own 60 zł, and cannot reach Kuba's history by naming his id.
+  // 5. Ewa sees exactly her own 120 zł, and cannot reach Kuba's card or history by his id.
   await switchTo(page, signIn, DEMO.ewa);
-  await openHistory(page);
-  await expect(historyRows(page)).toHaveCount(1);
-  const ewaRow = historyRows(page).first();
-  await expect(ewaRow.getByRole("cell").nth(1)).toHaveText("60,00 zł");
-  await expect(ewaRow.getByRole("listitem")).toHaveText(["2035 – 60,00 zł"]);
-  await expectNoWholeTransfer(page);
+  await expectOwnShare(page);
 
   const kubaId = e2eEnv("otherMemberId");
+  await page.goto(`/me?memberId=${kubaId}`);
+  await expect(cardValue(page, "Numer członkowski")).toHaveText("#0001");
   await page.goto(`/me/payments?memberId=${kubaId}`);
   await expect(historyRows(page)).toHaveCount(1);
-  await expect(page.locator("body")).not.toContainText("120,00 zł");
+  await expectNoWholeTransfer(page);
 
   const response = await page.goto(`/me/payments/${kubaId}`);
   expect(response?.status()).toBe(404);
   await expect(page.locator("body")).not.toContainText("120,00 zł");
   await expect(page.getByRole("listitem")).toHaveCount(0);
+
+  // 6. Ola deletes the Transfer again; the preview names both Allocations and what reopens.
+  await switchTo(page, signIn, DEMO.ola);
+  await page.getByRole("link", { name: "Przelewy" }).first().click();
+  await sceneRow(page).getByRole("link", { name: /^Usuń/ }).click();
+  const goes = page.getByRole("table", { name: "Przypisania, które zostaną usunięte" });
+  await expect(goes.locator("tbody tr")).toHaveText([
+    /Nowak Ewa \(#0001\)\s*2026\s*120,00\s*zł/,
+    /Wiśniewski Kuba \(#0002\)\s*2026\s*120,00\s*zł/,
+  ]);
+  for (const member of [EWA, KUBA]) {
+    const line = page.getByRole("listitem").filter({ hasText: `${member}: ` });
+    await expect(line).toContainText(`${member}: składka opłacona do 31.12.2026 → brak`);
+    await expect(line).toContainText("Rok 2026 będzie znowu należny: 120,00 zł.");
+  }
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Usuń przelew i jego przypisania" }).click();
+  await expect(page).toHaveURL(/\/backoffice\/transfers\?deleted=1/);
+  await expect(sceneRow(page)).toHaveCount(0);
+  sceneDeleted = true;
 });

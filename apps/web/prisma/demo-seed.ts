@@ -1,5 +1,6 @@
-// Demo seed logic (sign-in spec, "Demo seed contract"). Run it with `npm run db:seed`
-// (prisma/seed.ts). Off by default; never run it against a deployment.
+// Demo seed logic (sign-in spec, "Demo seed contract"; demo self-host spec). Run it with
+// `npm run db:seed` (prisma/seed.ts). Off by default; never run it on a deployment that holds
+// real data. The Cloudflare demo holds synthetic data only (ADR-0001).
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   calendarDateFromIso,

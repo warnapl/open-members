@@ -104,7 +104,7 @@ describe("GET / for a signed-in account", () => {
 
   it("redirects an Operator of another Organization who is only a Member here to /me (E4)", async () => {
     const person = await buildMember(otherOrgId, { role: "operator" });
-    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(redirectTarget(GET())).resolves.toBe("/me");

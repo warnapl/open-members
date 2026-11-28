@@ -138,7 +138,7 @@ describe("refused callers (Q3, AC2)", () => {
 
   it("answers an Operator elsewhere who is a Member here auth.forbidden", async () => {
     const person = await buildMember((await buildOrganization()).id, { role: "operator" });
-    await buildMemberProfile(orgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(orgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(renameOwnProfileAction(validInput)).resolves.toEqual({

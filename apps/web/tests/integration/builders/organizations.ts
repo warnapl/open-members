@@ -9,7 +9,8 @@ type MemberProfileRow = Awaited<ReturnType<typeof db.memberProfile.create>>;
 type OrganizationRoleRow = Awaited<ReturnType<typeof db.organizationRole.create>>;
 type UserWithPassword = Awaited<ReturnType<typeof buildUserWithPassword>>;
 
-export type OrgRoleValue = MemberProfileRow["role"];
+/** `member` is the profile itself; `operator` also stores the role row. */
+export type OrgRoleValue = "member" | "operator";
 
 let nextMembershipNumber = 1;
 
@@ -41,7 +42,6 @@ export async function buildOrganization(
 
 export interface MemberProfileOverrides {
   userId?: string | null;
-  role?: OrgRoleValue;
   membershipNumber?: number;
   firstName?: string;
   lastName?: string;
@@ -58,7 +58,6 @@ export async function buildMemberProfile(
     data: {
       organizationId,
       userId: overrides.userId ?? null,
-      role: overrides.role ?? "member",
       membershipNumber: overrides.membershipNumber ?? nextMembershipNumber++,
       firstName: overrides.firstName ?? "Test",
       lastName: overrides.lastName ?? "Member",
@@ -82,14 +81,16 @@ export async function buildOrganizationRole(
  */
 export async function buildMember(
   organizationId: string,
-  overrides: UserOverrides & { password?: string } & Omit<MemberProfileOverrides, "userId"> = {},
+  overrides: UserOverrides & { password?: string; role?: OrgRoleValue } & Omit<
+      MemberProfileOverrides,
+      "userId"
+    > = {},
 ): Promise<UserWithPassword & { profile: MemberProfileRow }> {
   const { role, membershipNumber, firstName, lastName, duesStartDate, ...userOverrides } =
     overrides;
   const account = await buildUserWithPassword(userOverrides);
   const profile = await buildMemberProfile(organizationId, {
     userId: account.user.id,
-    role,
     membershipNumber,
     firstName,
     lastName,

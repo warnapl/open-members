@@ -88,7 +88,7 @@ describe("resolveOrgContext", () => {
   it("returns the OrgContext of the configured Organization only (E6)", async () => {
     const orgId = (await db.organization.findFirstOrThrow({ where: { slug: "klub-testowy" } })).id;
     const person = await buildMember((await buildOrganization()).id, { role: "operator" });
-    const profile = await buildMemberProfile(orgId, { userId: person.user.id, role: "member" });
+    const profile = await buildMemberProfile(orgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(resolveOrgContext()).resolves.toEqual({

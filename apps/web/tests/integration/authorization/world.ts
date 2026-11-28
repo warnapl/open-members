@@ -6,6 +6,7 @@ import {
   buildMember,
   buildMemberProfile,
   buildOrganization,
+  buildOrganizationRole,
 } from "../builders/organizations";
 import { buildTransfer } from "../builders/transfers";
 import { buildUserWithPassword } from "../builders/users";
@@ -108,25 +109,24 @@ export async function buildWorld(): Promise<World> {
     ...crossAccount,
     profileInA: await buildMemberProfile(orgA.id, {
       userId: crossAccount.user.id,
-      role: "member",
       firstName: "Aleksander",
     }),
     profileInB: await buildMemberProfile(orgB.id, {
       userId: crossAccount.user.id,
-      role: "operator",
       firstName: `${B_MARKER}Aleksander`,
     }),
   };
+  await buildOrganizationRole(orgB.id, crossAccount.user.id);
 
   const outsideAccount = await buildUserWithPassword();
   const operatorOfBWithoutA = {
     ...outsideAccount,
     profileInB: await buildMemberProfile(orgB.id, {
       userId: outsideAccount.user.id,
-      role: "operator",
       firstName: `${B_MARKER}Bożena`,
     }),
   };
+  await buildOrganizationRole(orgB.id, outsideAccount.user.id);
 
   // Code-unit order, which matches PostgreSQL's order for lowercase uuid text.
   const byId = (left: Profile, right: Profile) => (left.id < right.id ? -1 : 1);

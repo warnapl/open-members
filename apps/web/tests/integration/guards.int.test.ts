@@ -259,7 +259,7 @@ describe("requireOperator", () => {
 
   it("sends an Operator of another Organization who is only a Member here to /me", async () => {
     const person = await buildMember(otherOrgId, { role: "operator" });
-    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
     await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
@@ -324,7 +324,7 @@ describe("landingPath (access-landing spec, D41)", () => {
 
   it("lands an Operator of another Organization who is only a Member here on /me (E4)", async () => {
     const person = await buildMember(otherOrgId, { role: "operator" });
-    await buildMemberProfile(configuredOrgId, { userId: person.user.id, role: "member" });
+    await buildMemberProfile(configuredOrgId, { userId: person.user.id });
 
     await expect(landingPath(person.user.id)).resolves.toBe("/me");
   });

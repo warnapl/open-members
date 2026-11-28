@@ -7,6 +7,13 @@ afterAll(async () => {
   await db.$disconnect();
 });
 
+function rolesOf(userId: string) {
+  return db.organizationRole.findMany({
+    where: { userId },
+    select: { organizationId: true, role: true },
+  });
+}
+
 describe("buildWorld", () => {
   it("builds A as the configured Organization and B with marked names", async () => {
     const world = await buildWorld();
@@ -29,8 +36,12 @@ describe("buildWorld", () => {
     const world = await buildWorld();
 
     for (const side of [world.a, world.b]) {
-      expect(side.operator.profile).toMatchObject({ organizationId: side.id, role: "operator" });
-      expect(side.member.profile).toMatchObject({ organizationId: side.id, role: "member" });
+      expect(side.operator.profile).toMatchObject({ organizationId: side.id });
+      expect(side.member.profile).toMatchObject({ organizationId: side.id });
+      expect(await rolesOf(side.operator.user.id)).toEqual([
+        { organizationId: side.id, role: "operator" },
+      ]);
+      expect(await rolesOf(side.member.user.id)).toEqual([]);
       expect(side.rows.length).toBeGreaterThan(0);
       expect(side.rows.every((row) => row.organizationId === side.id && !row.userId)).toBe(true);
     }
@@ -39,22 +50,23 @@ describe("buildWorld", () => {
   it("builds the cross-Organization accounts", async () => {
     const world = await buildWorld();
     const profilesOf = (userId: string) =>
-      db.memberProfile.findMany({
-        where: { userId },
-        select: { organizationId: true, role: true },
-      });
+      db.memberProfile.findMany({ where: { userId }, select: { organizationId: true } });
 
     expect(await profilesOf(world.operatorOfBMemberOfA.user.id)).toEqual(
-      expect.arrayContaining([
-        { organizationId: world.a.id, role: "member" },
-        { organizationId: world.b.id, role: "operator" },
-      ]),
+      expect.arrayContaining([{ organizationId: world.a.id }, { organizationId: world.b.id }]),
     );
     expect(await profilesOf(world.operatorOfBMemberOfA.user.id)).toHaveLength(2);
+    expect(await rolesOf(world.operatorOfBMemberOfA.user.id)).toEqual([
+      { organizationId: world.b.id, role: "operator" },
+    ]);
     expect(await profilesOf(world.operatorOfBWithoutA.user.id)).toEqual([
+      { organizationId: world.b.id },
+    ]);
+    expect(await rolesOf(world.operatorOfBWithoutA.user.id)).toEqual([
       { organizationId: world.b.id, role: "operator" },
     ]);
     expect(await profilesOf(world.accountWithoutProfile.user.id)).toEqual([]);
+    expect(await rolesOf(world.accountWithoutProfile.user.id)).toEqual([]);
   });
 
   it("leaves nothing of the previous world behind", async () => {

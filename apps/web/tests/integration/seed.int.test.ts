@@ -51,6 +51,7 @@ async function snapshot() {
     users: await db.user.findMany({ orderBy: { email: "asc" } }),
     accounts: await db.account.findMany({ orderBy: { id: "asc" } }),
     profiles: await db.memberProfile.findMany({ orderBy: { membershipNumber: "asc" } }),
+    roles: await db.organizationRole.findMany({ orderBy: { id: "asc" } }),
     duesRates: await db.duesRate.findMany({ orderBy: { validFrom: "asc" } }),
     transfers: await db.transfer.findMany({ orderBy: { id: "asc" } }),
     allocations: await db.allocation.findMany({ orderBy: { id: "asc" } }),
@@ -128,10 +129,10 @@ describe("runDemoSeed", () => {
     for (const account of accounts) {
       expect(account).toMatchObject({ providerId: "credential", accountId: account.userId });
     }
-    expect(profiles.map((profile) => [profile.membershipNumber, profile.role])).toEqual([
-      [1, "member"],
-      [2, "member"],
-      [3, "operator"],
+    expect(profiles.map((profile) => profile.membershipNumber)).toEqual([1, 2, 3]);
+    const olaUser = await db.user.findUniqueOrThrow({ where: { email: operator.email } });
+    expect((await snapshot()).roles.map((row) => [row.userId, row.role])).toEqual([
+      [olaUser.id, "operator"],
     ]);
     expect(profiles.every((profile) => profile.organizationId === organizations[0]?.id)).toBe(true);
   });
@@ -229,10 +230,10 @@ describe("runDemoSeed", () => {
 
   it("aborts instead of changing a demo person's role", async () => {
     await runDemoSeed(db, config);
-    await db.memberProfile.updateMany({ where: { membershipNumber: 3 }, data: { role: "member" } });
+    await db.organizationRole.deleteMany();
 
     await expect(runDemoSeed(db, config)).rejects.toThrow("seed.conflict: number");
-    expect(await db.memberProfile.count({ where: { role: "operator" } })).toBe(0);
+    expect(await db.organizationRole.count()).toBe(0);
   });
 
   it("aborts when the slug belongs to an Organization with another name", async () => {

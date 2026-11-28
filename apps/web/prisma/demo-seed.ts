@@ -184,7 +184,6 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
           data: {
             organizationId: organization.id,
             userId,
-            role: person.role,
             membershipNumber: person.membershipNumber,
             firstName: person.firstName,
             lastName: person.lastName,
@@ -208,9 +207,18 @@ export async function runDemoSeed(db: PrismaClient, config: SeedConfig): Promise
       if (!profile || profile.userId !== user.id || !credential?.password || user.name !== name) {
         throw new SeedConflictError("email");
       }
-      // Linked, but the profile's values differ (for example the role).
+      const operatorRow = await tx.organizationRole.findUnique({
+        where: {
+          organizationId_userId_role: {
+            organizationId: organization.id,
+            userId: user.id,
+            role: "operator",
+          },
+        },
+      });
+      // Linked, but the profile's values or the stored role differ.
       if (
-        profile.role !== person.role ||
+        (operatorRow !== null) !== (person.role === "operator") ||
         profile.firstName !== person.firstName ||
         profile.lastName !== person.lastName
       ) {

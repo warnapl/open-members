@@ -67,9 +67,13 @@ function cardValue(page: Page, label: string) {
   return card(page).locator("dt", { hasText: label }).locator("xpath=following-sibling::dd[1]");
 }
 
-/** The scene's row in the Transfer register. */
+/**
+ * The scene's row in the Transfer register. Visible rows only: after a client-side navigation
+ * Next.js can keep the page before it in the document, hidden, such as the import preview with
+ * the same Sender.
+ */
 function sceneRow(page: Page) {
-  return page.locator("tbody tr", { hasText: SCENE.sender });
+  return page.locator("tbody tr", { hasText: SCENE.sender }).filter({ visible: true });
 }
 
 /**
@@ -207,6 +211,8 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Usuń przelew i jego przypisania" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?deleted=1/);
+  // The register is on screen before its rows are counted: no visible row is not enough.
+  await expect(page.getByText("Przelew został usunięty.")).toBeVisible();
   await expect(sceneRow(page)).toHaveCount(0);
   sceneDeleted = true;
 });

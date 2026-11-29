@@ -1,5 +1,7 @@
 # Access: an Operator who is not a Member uses only „Zaplecze”
 
+> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: navigation presentation only. Current state: see the new spec.
+
 Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives
 Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile"
 Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”

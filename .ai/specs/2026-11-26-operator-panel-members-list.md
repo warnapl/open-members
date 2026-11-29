@@ -1,6 +1,7 @@
 # Operator panel: an Operator sees each Member's paid dues years
 
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: members-list presentation, compact-only view, presentation controls and associated scenarios only. Current state: see the new spec.
 
 Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
 Extends: .ai/specs/2026-11-26-member-panel-card.md

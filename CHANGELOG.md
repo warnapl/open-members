@@ -2,7 +2,7 @@
 
 ## Highlights
 
-<!-- TODO: Highlights — auto-update-changelog leaves this blank for the human author to fill in. -->
+The first release delivers the MVP, so you can try out the core dues rules and the first flows in the app. Operators work in „Zaplecze”: they add Transfers by hand or import them from a bank CSV export, settle them across Members and dues years, and correct or delete them. Members see their own details, member card and Transfer history. A seeded demo club shows these flows end to end. This is an early 0.x release, so the app may still change in breaking ways before 1.0.0.
 
 ## ✨ Features
 

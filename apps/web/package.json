@@ -1,6 +1,6 @@
 {
   "name": "@open-members/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Open Members web app: Member panel and Operator panel.",
   "license": "AGPL-3.0-only",

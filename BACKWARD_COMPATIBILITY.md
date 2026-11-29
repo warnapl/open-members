@@ -2,7 +2,7 @@
 
 Open Members is self-hosted by organisations, which upgrade on their own schedule. This file lists the surfaces they, or other code, depend on. Review skills check every pull request against it. Implementation skills warn when a change breaks one of these surfaces without following its required path.
 
-The project is pre-release (`0.0.0`, no published release yet). Until the first release, breaking changes are allowed, but they still follow the required path below so the habit is in place. The **Migrations** rule applies from now on, because migrations are already merged to `main`.
+The project is in initial development (`0.x`, first release 0.1.0). Until 1.0.0, breaking changes are allowed, but they still follow the required path below so the habit is in place. The **Migrations** rule applies from now on, because migrations are already merged to `main`.
 
 A breaking change is marked in the PR title with `!` (for example `feat(db)!: …`), and the PR body has a **Breaking change** section that states what breaks, who is affected, and the upgrade steps.
 

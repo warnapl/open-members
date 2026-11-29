@@ -1,5 +1,6 @@
 {
   "name": "open-members",
+  "version": "0.1.0",
   "private": true,
   "description": "Open-source membership and dues management for clubs and associations.",
   "license": "AGPL-3.0-only",

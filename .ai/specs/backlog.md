@@ -34,4 +34,4 @@ Last filed: 2026-11-27 (#66–#70 filed for D37–D44; #5–#10, #24 and #25 upd
 | settlement/oldest-year-first                   | story | #24   | While settling, the Operator is offered the oldest unpaid year first         | #8   | #17           | no      | —               |
 | demo                                           | epic  | #9    | Anyone can self-host Open Members and run the Klub Gumowej Kaczki demo       | —    | —             | no      | —               |
 | demo/self-host                                 | story | #25   | Someone self-hosts the app and runs the demo end to end                      | #9   | #18, #17, #69 | no      | —               |
-| later                                          | epic  | #10   | Parked work, not planned for the MVP                                         | —    | —             | no      | —               |
+| later                                          | epic  | #10   | Parked work, not yet planned                                                 | —    | —             | no      | —               |

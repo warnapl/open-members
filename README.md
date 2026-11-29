@@ -55,7 +55,7 @@ Before a settled Transfer is deleted, the treasurer sees which Allocations go an
 
 ## 🚀 Getting started
 
-With Node.js 24.12 or newer and Docker running, use these commands from the repository root.
+With Node.js 24.12 or newer and Docker running, use these commands from the repository root. The default branch, `develop`, holds unreleased work. To run a release, check out its tag first, for example `git checkout v0.1.0`, or use `main`.
 
 ```sh
 npm install

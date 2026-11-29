@@ -1,6 +1,7 @@
 name: PR title
 
-# PRs are squash-merged and the PR title becomes the commit subject on main,
+# PRs are squash-merged and the PR title becomes the commit subject on develop (a release PR's title
+# becomes its merge commit's subject on main),
 # so the title must be a Conventional Commit (.ai/specs/engineering-standards.md, Workflow).
 on:
   pull_request:

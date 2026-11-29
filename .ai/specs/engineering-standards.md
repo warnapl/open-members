@@ -227,7 +227,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 
 > Root-level `npm run db:migrate -- --name x` does **not** pass the name through. Prisma then waits for an interactive prompt.
 
-- Never edit a migration that has been merged to `main`. Prefer one migration per pull request.
+- Never edit a migration that has been merged to `develop`. Prefer one migration per pull request.
 - Resetting a database is destructive. Prisma requires explicit human consent before `migrate reset`.
 
 ## Test placement
@@ -268,14 +268,14 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 
 ## Workflow
 
-- **Trunk-based.** Short-lived branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) are squash-merged into a protected `main` that requires green CI. The repository allows squash merges only.
-- **The PR title is the commit message.** On squash merge, GitHub uses the PR title as the commit subject on `main`, so every PR title must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
+- **Gitflow** ([ADR-0005](../../docs/adr/0005-gitflow-branching.md)). Short-lived branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) start from `develop`, the default branch, and are squash-merged into it. `main` holds released code only: a release is a `develop` → `main` PR merged with a merge commit and tagged `vX.Y.Z`. A hotfix branches from `main` (`hotfix/…`), merges into `main`, and `main` is then merged back into `develop`.
+- **The PR title is the commit message.** On squash merge, GitHub uses the PR title as the commit subject on `develop`, so every PR title must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
   - Format: `type(scope): description`, at most 72 characters. The scope is optional and written in lowercase kebab-case. Add `!` before the colon for a breaking change, for example `feat(web)!: …`. Dependabot PRs are exempt from the 72-character limit (its generated titles, such as `build(deps-dev): bump … in the tooling group`, often exceed it), but must still match the format.
   - Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
   - Scopes: `core`, `web`, `db`, `auth`, `ci`, `deps`, `docs`.
   - The description is imperative and lowercase, with no trailing period: `feat(core): add dues ledger`, `fix(web): show 404 for other organisations' transfers`.
   - The `PR title` workflow (`.github/workflows/pr-title.yml`) checks this on every pull request, including after a title edit.
-- **Commits inside a PR** should follow the same format, but only the title is enforced, because only the title reaches `main`.
+- **Commits inside a PR** should follow the same format, but only the title is enforced, because only the title reaches `develop`.
 - **Pull requests** are small, describe the behaviour change, and every external contributor must have signed the CLA ([ADR-0003](../../docs/adr/0003-open-core-licensing-and-cla.md)).
 - **Significant decisions get an ADR** in `docs/adr/NNNN-title.md`.
 - Run `npm run check` before pushing.

@@ -2,9 +2,9 @@
 
 Open Members is self-hosted by organisations, which upgrade on their own schedule. This file lists the surfaces they, or other code, depend on. Review skills check every pull request against it. Implementation skills warn when a change breaks one of these surfaces without following its required path.
 
-The project is in initial development (`0.x`, first release 0.1.0). Until 1.0.0, breaking changes are allowed, but they still follow the required path below so the habit is in place. The **Migrations** rule applies from now on, because migrations are already merged to `main`.
+The project is in initial development (`0.x`, first release 0.1.0). **Until 1.0.0, breaking changes are allowed without the required paths below:** no expand-and-contract, no fallback for an old variable name, no redirect for a moved page and no deprecation period. Two rules still apply. A breaking change is marked as described next. A migration merged into `develop` is never edited, because existing databases have already applied it, including the one local worktrees share. The required paths apply from 1.0.0.
 
-A breaking change is marked in the PR title with `!` (for example `feat(db)!: …`), and the PR body has a **Breaking change** section that states what breaks, who is affected, and the upgrade steps.
+A breaking change is marked in the PR title with `!` (for example `feat(db)!: …`), and the PR body has a **Breaking change** section that states what breaks, who is affected, and the upgrade steps. Before 1.0.0 the upgrade steps can be as short as "run `npm run db:migrate:deploy`".
 
 ## Protected surfaces
 
@@ -14,7 +14,7 @@ A breaking change is marked in the PR title with `!` (for example `feat(db)!: �
 
 Self-hosters run `npm run db:migrate:deploy` against databases that hold real data.
 
-- **Breaking:** editing, renaming or deleting a migration that is already on `main`. Also: dropping or renaming a table or column, narrowing a type, adding `NOT NULL` without a default or backfill, or adding a constraint that existing data may violate.
+- **Breaking:** editing, renaming or deleting a migration that is already on `develop`. Also: dropping or renaming a table or column, narrowing a type, adding `NOT NULL` without a default or backfill, or adding a constraint that existing data may violate.
 - **Required path:**
   - Never edit a merged migration. Add a new one.
   - Use expand and contract. First add the new column or table, backfill it, and switch reads and writes. Drop the old one in a later release.

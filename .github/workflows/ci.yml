@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
     # Draft PRs skip every job (agent loop skills push one commit per step to a draft);
     # ready_for_review runs the suite once the draft is marked ready.
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 
-# One run per PR, superseded by newer pushes. Every commit on main gets its own run
+# One run per PR, superseded by newer pushes. Every commit on develop and main gets its own run
 # that is never cancelled, so each merge is verified.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}

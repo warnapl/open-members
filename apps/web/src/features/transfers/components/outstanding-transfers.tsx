@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { OrgContext } from "@/server/org-context";
+import { safeErrorLabel } from "@/server/safe-error";
 import { countUnsettledTransfers } from "../queries";
 import { TRANSFERS_PATH } from "../routes";
 
@@ -9,9 +10,11 @@ export async function OutstandingTransfers({ ctx }: { ctx: OrgContext }) {
   let count: number;
   try {
     count = await countUnsettledTransfers(ctx);
-  } catch {
+  } catch (error) {
+    // A label only, never the database message (no PII or input in logs).
+    console.error({ event: "transfer.count_failed", error: safeErrorLabel(error) });
     return (
-      <p role="status" className="text-destructive">
+      <p role="alert" className="text-destructive">
         Nie udało się wczytać liczby nierozliczonych przelewów.
       </p>
     );

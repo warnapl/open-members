@@ -1,6 +1,6 @@
 import { parsePage, type SearchParams } from "@/features/paging/page-param";
 import type { MemberListRequest } from "./queries";
-import { todayInWarsaw } from "../transfers/dates";
+import { todayInWarsaw } from "@/features/transfers/dates";
 import { memberYearWindow } from "./year-window";
 
 /**

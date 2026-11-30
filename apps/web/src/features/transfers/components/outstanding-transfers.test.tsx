@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OrgContext } from "@/server/org-context";
 import { countUnsettledTransfers } from "../queries";
 import { OutstandingTransfers } from "./outstanding-transfers";
@@ -24,9 +24,15 @@ describe("OutstandingTransfers", () => {
     expect(html).toContain('href="/backoffice/transfers"');
   });
 
-  it("reports an unavailable count without displaying the zero state", async () => {
-    vi.mocked(countUnsettledTransfers).mockRejectedValueOnce(new Error("database unavailable"));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("reports an unavailable count without displaying the zero state, and logs only a label", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(countUnsettledTransfers).mockRejectedValueOnce(new Error("secret db detail"));
     const html = renderToStaticMarkup(await OutstandingTransfers({ ctx }));
+    expect(log).toHaveBeenCalledOnce();
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret db detail");
+    expect(html).toContain('role="alert"');
     expect(html).toContain("Nie udało się wczytać liczby nierozliczonych przelewów.");
     expect(html).not.toContain("Brak nierozliczonych przelewów");
   });

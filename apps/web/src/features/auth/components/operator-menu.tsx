@@ -23,11 +23,18 @@ export function OperatorMenu({ children }: { children: React.ReactNode }) {
       </details>
     );
   }
-  return <Drawer key={pathname}>{children}</Drawer>;
+  return <Drawer pathname={pathname}>{children}</Drawer>;
 }
 
-function Drawer({ children }: { children: React.ReactNode }) {
+function Drawer({ pathname, children }: { pathname: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  // Close on any navigation (including Back) without remounting, so the trigger keeps
+  // its place and receives focus back.
+  const [shownAt, setShownAt] = useState(pathname);
+  if (shownAt !== pathname) {
+    setShownAt(pathname);
+    setOpen(false);
+  }
   useEffect(() => {
     if (!open) return;
     const desktop = window.matchMedia("(min-width: 64rem)");

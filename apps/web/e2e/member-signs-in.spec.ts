@@ -143,6 +143,8 @@ test("the narrow Operator drawer traps focus, dismisses and closes on navigation
   await drawer.getByRole("link", { name: "Przelewy" }).click();
   await expect(page).toHaveURL(atPath("/backoffice/transfers"));
   await expect(drawer).toBeHidden();
+  // Focus is not lost to the page body after navigating from the drawer.
+  await expect(trigger).toBeFocused();
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(trigger).toBeHidden();
   await expect(panelNav(page).getByRole("link", { name: "Przelewy" })).toHaveAttribute(

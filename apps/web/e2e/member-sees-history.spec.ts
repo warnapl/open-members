@@ -10,6 +10,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eEnv } from "./support/env";
+import { chooseMember, memberSearch } from "./support/settle";
 import { DEMO, expect, test } from "./support/fixtures";
 
 const DEMO_EXPORT = path.resolve(
@@ -130,8 +131,7 @@ async function openRegister(page: Page): Promise<void> {
 
 /** Adds a Member to the settle form and checks the row the form offers, typing nothing. */
 async function addOffered(page: Page, member: string): Promise<void> {
-  await page.getByLabel("Członek", { exact: true }).selectOption({ label: member });
-  await page.getByRole("button", { name: "Dodaj członka" }).click();
+  await chooseMember(page, member);
   const row = page.getByRole("group", { name: `${member}, wiersz 1` });
   await expect(row.getByLabel("Rok")).toHaveValue("2026");
   await expect(row.getByLabel("Kwota")).toHaveValue("120,00");
@@ -174,10 +174,9 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
     .click();
   await expect(page).toHaveURL(/\/settle$/);
   await page.waitForLoadState("networkidle");
-  // The picker offers Members only: Ola has no member profile (D37).
-  await expect(
-    page.getByLabel("Członek", { exact: true }).locator("option", { hasText: "Zając Ola" }),
-  ).toHaveCount(0);
+  // The search offers Members only: Ola has no member profile (D37).
+  await memberSearch(page).fill("Zając Ola");
+  await expect(page.getByText("Nie znaleziono członka.")).toBeVisible();
   await addOffered(page, EWA);
   await addOffered(page, KUBA);
   await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();

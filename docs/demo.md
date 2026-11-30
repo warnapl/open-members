@@ -44,6 +44,8 @@ If you load the file a second time, the preview marks the rows you already impor
 ## Look around
 
 - „Członkowie” lists all 64 Members on two pages, each with the years they have paid: for example „Opłacone: 2021–2025” for Lewandowski Marek, „Opłacone: 2022–2023, 2025” for Zieliński Piotr, and „Częściowo: 2026 (brakuje 60,00 zł)” for Kamińska Zofia before her second payment.
+- Choose „Lata” on the Members list to see four years side by side. „Poprzednie lata” and „Następne lata” change the window, and the URL keeps the selected page and years. Choose „Lista” to return to the paid-year ranges.
+- The „Zaplecze” home shows how many transfers still need settlement. Open the register from that count, or use the shortcuts to add or import a transfer.
 - „Przelewy” holds the club's settled Transfers back to 2021, 50 to a page.
 - „Usuń” on a settled Transfer shows which Allocations go and each Member's paid-through date before and after, before anything is deleted.
 

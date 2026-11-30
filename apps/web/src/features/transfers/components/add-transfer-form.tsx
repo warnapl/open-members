@@ -144,7 +144,11 @@ export function AddTransferFormView({
   }
 
   return (
-    <form action={action} noValidate className="flex w-full max-w-md flex-col gap-6">
+    <form
+      action={action}
+      noValidate
+      className="flex w-full max-w-xl flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6"
+    >
       {Object.entries(hiddenFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

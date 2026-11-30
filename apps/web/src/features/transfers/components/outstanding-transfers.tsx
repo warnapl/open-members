@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import type { OrgContext } from "@/server/org-context";
+import { safeErrorLabel } from "@/server/safe-error";
+import { countUnsettledTransfers } from "../queries";
+import { TRANSFERS_PATH } from "../routes";
+
+/** The guard runs in the parent before this independently streamed read. */
+export async function OutstandingTransfers({ ctx }: { ctx: OrgContext }) {
+  let count: number;
+  try {
+    count = await countUnsettledTransfers(ctx);
+  } catch (error) {
+    // A label only, never the database message (no PII or input in logs).
+    console.error({ event: "transfer.count_failed", error: safeErrorLabel(error) });
+    return (
+      <p role="alert" className="text-destructive">
+        Nie udało się wczytać liczby nierozliczonych przelewów.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      {count === 0 ? (
+        <p>Brak nierozliczonych przelewów</p>
+      ) : (
+        <p className="flex flex-wrap items-baseline gap-3">
+          <strong className="text-4xl font-semibold tracking-tight tabular-nums">{count}</strong>
+          <span className="text-muted-foreground">do rozliczenia</span>
+        </p>
+      )}
+      <Link
+        href={TRANSFERS_PATH}
+        className={buttonVariants({ size: "lg", variant: count === 0 ? "outline" : "default" })}
+      >
+        Przejdź do przelewów
+      </Link>
+    </div>
+  );
+}

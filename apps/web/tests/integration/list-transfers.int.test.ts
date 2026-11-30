@@ -4,7 +4,11 @@
 // may read it.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { listTransfers, organizationCurrency } from "@/features/transfers/queries";
+import {
+  countUnsettledTransfers,
+  listTransfers,
+  organizationCurrency,
+} from "@/features/transfers/queries";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
 import { buildAllocation } from "./builders/allocations";
@@ -49,6 +53,19 @@ async function buildDescending(count: number) {
 }
 
 describe("listTransfers", () => {
+  it("keeps the overview count current after settlement and deletion within its Organization", async () => {
+    await buildTransfer(orgB);
+    expect(await countUnsettledTransfers(ctxA)).toBe(0);
+    const paid = await buildTransfer(ctxA.organizationId);
+    const removed = await buildTransfer(ctxA.organizationId);
+    expect(await countUnsettledTransfers(ctxA)).toBe(2);
+    const member = await buildMemberProfile(ctxA.organizationId);
+    await buildAllocation(ctxA.organizationId, { transferId: paid.id, memberId: member.id });
+    expect(await countUnsettledTransfers(ctxA)).toBe(1);
+    await db.transfer.delete({ where: { id: removed.id } });
+    expect(await countUnsettledTransfers(ctxA)).toBe(0);
+  });
+
   it("gives an empty register page 1 of 1 with no rows", async () => {
     expect(await listTransfers(ctxA, { page: 1 })).toEqual({
       rows: [],

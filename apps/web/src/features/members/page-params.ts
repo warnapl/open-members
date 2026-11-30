@@ -1,12 +1,17 @@
 import { parsePage, type SearchParams } from "@/features/paging/page-param";
 import type { MemberListRequest } from "./queries";
+import { todayInWarsaw } from "@/features/transfers/dates";
+import { memberYearWindow } from "./year-window";
 
 /**
- * The members list's query string (members-list spec, section 3): `page` only, with the
- * register's rule. A positive integer is read (a page after the last one shows the last
- * page); anything else, including a repeated parameter, means 1. Every other parameter, such
- * as `q` or `export`, is ignored (N02).
+ * A matrix bookmark adds a bounded window. Both views retain the register's page rule.
  */
-export function parseMembersPageParams(params: SearchParams): MemberListRequest {
-  return { page: parsePage(params.page) };
+export function parseMembersPageParams(
+  params: SearchParams,
+  today = todayInWarsaw(),
+): MemberListRequest {
+  const page = parsePage(params.page);
+  return params.view === "matrix"
+    ? { page, window: memberYearWindow(params.year, today) }
+    : { page };
 }

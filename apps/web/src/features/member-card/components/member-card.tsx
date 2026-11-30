@@ -13,15 +13,15 @@ export function MemberCard({ card }: { card: OwnCard }) {
   return (
     <section
       aria-labelledby="member-card-title"
-      className="max-w-xl rounded-lg border border-border p-6"
+      className="w-full rounded-xl border border-t-4 border-border border-t-primary bg-card p-6 sm:p-8"
     >
       <h2 id="member-card-title" className="text-lg font-semibold">
         Karta członkowska
       </h2>
-      <dl className="mt-4 grid gap-4">
+      <dl className="mt-6 grid gap-6 sm:grid-cols-2">
         <div className="grid gap-y-1">
           <dt className="text-muted-foreground">Numer członkowski</dt>
-          <dd className="text-3xl font-semibold tabular-nums">
+          <dd className="font-mono text-xl font-semibold tabular-nums">
             {formatMembershipNumber(card.membershipNumber)}
           </dd>
         </div>
@@ -31,12 +31,16 @@ export function MemberCard({ card }: { card: OwnCard }) {
             {card.firstName} {card.lastName}
           </dd>
         </div>
-        <div className="grid gap-y-1">
+        <div className="grid gap-y-2 border-t pt-6 sm:col-span-2">
           <dt className="text-muted-foreground">Składka opłacona do</dt>
           {card.paidThrough === null ? (
-            <dd className="font-medium text-attention">brak opłaconej składki</dd>
+            <dd className="text-2xl font-semibold tracking-tight text-attention">
+              brak opłaconej składki
+            </dd>
           ) : (
-            <dd className="font-medium tabular-nums">{formatCalendarDate(card.paidThrough)}</dd>
+            <dd className="text-3xl font-semibold tracking-tight tabular-nums">
+              {formatCalendarDate(card.paidThrough)}
+            </dd>
           )}
         </div>
       </dl>

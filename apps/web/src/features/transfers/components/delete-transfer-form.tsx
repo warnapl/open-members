@@ -64,7 +64,10 @@ export function DeleteTransferFormView({
 }: DeleteTransferFormViewProps) {
   const errorCode = state && !state.ok && "error" in state ? state.error : null;
   return (
-    <form action={action} className="flex w-full max-w-2xl flex-col gap-6">
+    <form
+      action={action}
+      className="flex w-full max-w-2xl flex-col gap-6 rounded-xl border border-destructive/50 bg-card p-4 sm:p-6"
+    >
       <input type="hidden" name="transferId" value={transferId} />
       <input type="hidden" name="version" value={String(version)} />
       <div className="flex flex-col gap-2">

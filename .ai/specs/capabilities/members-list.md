@@ -4,55 +4,55 @@ An Operator sees every Member of their Organization with the dues years each has
 
 ## Requirement: An Operator sees every Member with their paid dues years
 
-The system SHALL list every Member of the Operator's Organization, one row each, with the membership number as `#0000`, the last and first name, and the fully paid dues years as text, sorted by last name, first name and membership number. A Member is a member profile; an Operator without one is not listed.
+The system SHALL list every Member of the Operator's Organization, one row each, with membership number padded to at least four digits, last and first name, fully paid and partial dues years, sorted by last name, first name and membership number. The compact view SHALL show fully paid years as ranges and single years, with gaps preserved, and „Opłacone: brak” when none. The matrix view SHALL show the same Members and ledger-derived status for each year of the selected bounded window. A Member is a member profile; an Operator without one is not listed.
 
-### Scenario: Paid years as a range
+### Scenario: Compact paid ranges
 
-- WHEN Ewa's start year is 2021 and 2021–2025 are each fully paid
-- THEN her row reads „Opłacone: 2021–2025”
+- WHEN 2021–2023 and 2025 are fully paid and 2024 has no allocation
+- THEN compact view reads „Opłacone: 2021–2023, 2025”.
 
-### Scenario: A gap in the paid years
+### Scenario: Matrix gap and pre-start
 
-- WHEN 2021–2023 and 2025 are fully paid and nothing is allocated for 2024
-- THEN the row reads „Opłacone: 2021–2023, 2025”
+- WHEN a Member started in 2022 and 2022–2023 and 2025 are paid, and nothing is allocated for 2024
+- THEN the 2022–2025 window shows 2022–2023 and 2025 paid and 2024 unpaid. A bookmarked 2021–2024 window shows 2021 as not applicable.
 
-### Scenario: No fully paid year
+### Scenario: Default matrix window
 
-- WHEN a Member has no fully paid year
-- THEN the row reads „Opłacone: brak”
+- WHEN an Operator first opens the list in Warsaw calendar year 2026
+- THEN „Lista” is active on the left of „Lata”. Choosing „Lata” shows 2026–2029, and Previous opens 2022–2025.
 
-### Scenario: Members without an account, and Operators
+### Scenario: Advance year
 
-- WHEN a member profile has no account, or belongs to an Operator
-- THEN it is listed like any other Member, and an Operator without a member profile has no row
+- WHEN a future year is fully paid and the following future year has no allocation
+- THEN the matrix shows the former as paid and the latter as a future year, not overdue.
 
-### Scenario: Sort order
+### Scenario: Account-independent stable list
 
-- WHEN the Organization has Nowak Ewa (#0002), Nowak Adam (#0005), Nowak Adam (#0003) and Kowal Jan (#0001)
-- THEN the rows read Kowal Jan, Nowak Adam (#0003), Nowak Adam (#0005), Nowak Ewa
+- WHEN a Member has no account or is also an Operator, and several Members share a name
+- THEN both views include every Member profile (no Operator-only accounts), sorted by last name, first name and membership number.
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/2026-11-29-application-layout.md
 
 ## Requirement: A partly paid year is shown apart with what is still due
 
-Only fully paid years SHALL appear under „Opłacone”. The system SHALL show all partly paid years on one „Częściowo:” line below „Opłacone”, in ascending year order, with the amount still due for each.
+Only fully paid years SHALL appear under „Opłacone”. Compact view SHALL show all partly paid years on a „Częściowo:” line below „Opłacone”, ascending with each remaining amount. Matrix view SHALL mark each partly paid year explicitly and show its exact remaining amount. Both SHALL reflect the ledger on the next load.
 
 ### Scenario: Partial year
 
-- WHEN 2021–2025 are fully paid and 60,00 zł of a 120,00 zł Rate is allocated for 2026
-- THEN the row reads „Opłacone: 2021–2025” and „Częściowo: 2026 (brakuje 60,00 zł)”
+- WHEN 60,00 zł of a 120,00 zł Rate is allocated for 2026
+- THEN compact view shows „Częściowo: 2026 (brakuje 60,00 zł)” and matrix marks 2026 partial with 60,00 zł remaining.
 
 ### Scenario: Several partial years
 
-- WHEN a Member still owes 60,00 zł for 2025 and 20,00 zł for 2026 after partial payments
-- THEN the row includes one line „Częściowo: 2025 (brakuje 60,00 zł), 2026 (brakuje 20,00 zł)”
+- WHEN 2025 and 2026 are partial
+- THEN compact shows both in ascending order with amounts, and matrix shows each in the appropriate visible cell.
 
-### Scenario: Top-up completes the year
+### Scenario: Completion
 
-- WHEN a second Settlement allocates the remaining 60,00 zł for 2026
-- THEN the next load reads „Opłacone: 2021–2026” and no „Częściowo” line
+- WHEN a new Settlement completes that year
+- THEN the next load marks it fully paid in both views.
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md
+Source: .ai/specs/2026-11-29-application-layout.md
 
 ## Requirement: The members list is paged
 
@@ -82,26 +82,21 @@ Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/spe
 
 ## Requirement: Only Operators see the members list, and only their Organization's Members
 
-The system SHALL show the members list only to Operators, with only their Organization's Members and dues, and SHALL offer no search, filter or export.
+The system SHALL show the members list only to Operators, with only their Organization's Members and dues. It SHALL offer compact and matrix view selection, year-window navigation in matrix view, and existing pagination, but no search, data filter, export, Member edit or allocation controls. Unrecognized URL parameters SHALL remain ignored. The Operator home and navigation SHALL offer „Członkowie”.
 
-### Scenario: Member opens the list
+### Scenario: Denied access
 
-- WHEN a Member without the Operator role opens `/backoffice/members`
-- THEN they are redirected to `/me` and the response holds no list data
+- WHEN a Member without Operator role opens the list with either view parameter
+- THEN the request redirects to `/me` without Member-list data.
 
-### Scenario: Another Organization
+### Scenario: Organization isolation
 
-- WHEN Organization B has a Member with the same membership number and Allocations for the same years
-- THEN the Operator of A sees only A's Members, and A's years do not count B's Allocations
+- WHEN another Organization has the same member number and Allocations
+- THEN neither view includes its data or counts its Allocations.
 
-### Scenario: No search, filter or export
+### Scenario: View controls
 
-- WHEN an Operator opens the list
-- THEN it has no input, button or link other than the page links, and a query string other than `page`, such as `?q=Nowak` or `?export=csv`, changes nothing
+- WHEN an Operator changes view or navigates a year window
+- THEN the same clamped Member page is shown in that view, and no data is saved; `q` and `export` remain ignored.
 
-### Scenario: Entry point
-
-- WHEN an Operator opens „Zaplecze”
-- THEN it offers „Członkowie”, which opens the list
-
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/2026-11-29-application-layout.md

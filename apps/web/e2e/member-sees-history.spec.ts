@@ -116,6 +116,18 @@ async function switchTo(page: Page, signIn: (email: string) => Promise<void>, em
   await signIn(email);
 }
 
+/**
+ * Opens „Przelewy” from the panel navigation and waits for the register. „Zaplecze” has its
+ * own „Importuj z pliku CSV” shortcut, so the next step must not run while it still shows.
+ */
+async function openRegister(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Panel" })
+    .getByRole("link", { name: "Przelewy" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Przelewy" })).toBeVisible();
+}
+
 /** Adds a Member to the settle form and checks the row the form offers, typing nothing. */
 async function addOffered(page: Page, member: string): Promise<void> {
   await page.getByLabel("Członek", { exact: true }).selectOption({ label: member });
@@ -137,8 +149,8 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
 
   // 2. Ola loads the club's demo bank export; nothing is ticked until she ticks it.
   await switchTo(page, signIn, DEMO.ola);
-  await page.getByRole("link", { name: "Przelewy" }).first().click();
-  await page.getByRole("link", { name: "Importuj z pliku CSV" }).click();
+  await openRegister(page);
+  await page.getByRole("main").getByRole("link", { name: "Importuj z pliku CSV" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\/import$/);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Plik CSV z banku").setInputFiles(DEMO_EXPORT);
@@ -196,7 +208,7 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
 
   // 6. Ola deletes the Transfer again; the preview names both Allocations and what reopens.
   await switchTo(page, signIn, DEMO.ola);
-  await page.getByRole("link", { name: "Przelewy" }).first().click();
+  await openRegister(page);
   await sceneRow(page).getByRole("link", { name: /^Usuń/ }).click();
   const goes = page.getByRole("table", { name: "Przypisania, które zostaną usunięte" });
   await expect(goes.locator("tbody tr")).toHaveText([

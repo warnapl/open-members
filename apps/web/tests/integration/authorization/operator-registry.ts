@@ -13,6 +13,7 @@ import {
   deleteTransferAction,
 } from "@/features/transfers/actions";
 import {
+  countUnsettledTransfers,
   getTransferDeletion,
   getTransferForEdit,
   listTransfers,
@@ -36,6 +37,7 @@ import {
 import type { ImportPreview } from "@/features/transfers/import/preview";
 import { listTransferMatchKeys } from "@/features/transfers/import/queries";
 import { listMembers, type MemberListPage, type MemberListRow } from "@/features/members/queries";
+import { memberYearWindow } from "@/features/members/year-window";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import {
@@ -109,6 +111,7 @@ function withRenamedProfile(snapshot: Snapshot, profileId: string): Snapshot {
 
 const TRANSFERS = "src/features/transfers";
 const MEMBERS = "src/features/members";
+const matrixWindow = memberYearWindow("2025", unwrap(calendarDateFromIso("2026-11-29")));
 
 /** A's Members as the list shows them, on one page: all share a last name, none has paid. */
 function memberListOfA(world: World): MemberListPage {
@@ -535,6 +538,12 @@ export const operatorOperations: OperatorOperation[] = [
   },
   {
     kind: "query",
+    key: `${TRANSFERS}/queries.ts#countUnsettledTransfers`,
+    run: (ctx) => countUnsettledTransfers(ctx),
+    expectedForA: (world) => world.a.transfers.length,
+  },
+  {
+    kind: "query",
     key: `${TRANSFERS}/queries.ts#organizationCurrency`,
     // B's currency is EUR, which the core does not support: reading B's row would throw.
     run: (ctx) => organizationCurrency(ctx),
@@ -629,8 +638,26 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "query",
     key: `${MEMBERS}/queries.ts#listMembers`,
     // B's Members have Allocation-free profiles too; the B marker on their names shows a leak.
-    run: (ctx) => listMembers(ctx, { page: 1 }),
-    expectedForA: memberListOfA,
+    run: (ctx) =>
+      Promise.all([
+        listMembers(ctx, { page: 1 }),
+        listMembers(ctx, { page: 1, window: matrixWindow }),
+      ]),
+    expectedForA(world) {
+      const compact = memberListOfA(world);
+      const rows = compact.rows.map(({ membershipNumber, firstName, lastName }) => ({
+        membershipNumber,
+        firstName,
+        lastName,
+        cells: [
+          { state: "notApplicable" },
+          { state: "unpaid" },
+          { state: "future" },
+          { state: "future" },
+        ],
+      }));
+      return [compact, { ...compact, window: matrixWindow, rows }];
+    },
   },
   {
     kind: "query",

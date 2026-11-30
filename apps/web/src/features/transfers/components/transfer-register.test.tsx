@@ -377,11 +377,15 @@ describe("TransferRegister", () => {
   });
 
   it("keeps the table in a horizontally scrollable container", () => {
-    expect(render(register())).toMatch(/<div class="[^"]*overflow-x-auto[^"]*"><table/);
+    expect(render(register())).toMatch(
+      /<div role="region" aria-label="Tabela przelewów" tabindex="0" class="[^"]*overflow-x-auto[^"]*"><table/i,
+    );
   });
 
   it("positions the scroll container, so a link's hidden text cannot widen the page (M6)", () => {
-    expect(render(register())).toMatch(/<div class="relative [^"]*overflow-x-auto[^"]*"><table/);
+    expect(render(register())).toMatch(
+      /<div [^>]*class="relative [^"]*overflow-x-auto[^"]*"><table/,
+    );
   });
 
   describe("page navigation", () => {

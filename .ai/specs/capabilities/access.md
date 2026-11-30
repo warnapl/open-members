@@ -4,24 +4,24 @@ Members and Operators of the configured Organization sign in with email and pass
 
 ## Requirement: Email and password sign-in
 
-The system SHALL sign in an account with a matching email and password through the sign-in form. It SHALL send an Operator to `/backoffice`, a Member who is not an Operator to `/me`, and an account with no profile in the configured Organization to `/no-membership`.
+The system SHALL sign in an account with matching email and password through the sign-in form. It SHALL send an Operator to `/backoffice`, a Member who is not an Operator to `/me`, and an account with neither a Member profile nor the Operator role in the configured Organization to `/no-membership`. The Operator landing SHALL offer a Member-workspace link only to Operators who are also Members.
 
 ### Scenario: Member signs in
 
-- WHEN a Member who is not an Operator submits their correct email and password on `/sign-in`
-- THEN a session cookie is set and they land on `/me`
+- WHEN a Member who is not an Operator submits correct credentials
+- THEN a session is set and `/me` opens.
 
 ### Scenario: Operator signs in
 
-- WHEN an Operator signs in
-- THEN they land on `/backoffice`, and the navigation offers „Mój panel”, which opens their own card at `/me`
+- WHEN an Operator submits correct credentials
+- THEN a session is set and `/backoffice` opens; „Mój panel” is offered only if they have a Member profile.
 
-### Scenario: Account without membership signs in
+### Scenario: No role
 
-- WHEN an account with no profile in the configured Organization submits valid credentials
-- THEN a session cookie is set and the action redirects directly to `/no-membership`
+- WHEN an account with neither role submits correct credentials
+- THEN a session is set and `/no-membership` opens with its existing notice and sign-out.
 
-Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md, .ai/specs/2026-11-27-access-landing.md
+Source: .ai/specs/2026-11-29-application-layout.md
 
 ## Requirement: Generic refusal of wrong credentials
 
@@ -294,41 +294,31 @@ Source: .ai/specs/2026-11-27-access-landing.md
 
 ## Requirement: An Operator who is not a Member uses only „Zaplecze”
 
-The system SHALL let an account that holds the Operator role in the configured Organization without a member profile there use every Operator page and action, and SHALL give it no Member panel, card, membership number or dues.
+The system SHALL let an Operator without a Member profile in the configured Organization use every Operator page and action, with Operator-specific navigation („Zaplecze”, „Członkowie”, „Przelewy”, sign-out), and SHALL give them no Member navigation, panel switch, card, membership number, dues or Member-list/picker entry. Operators who are also Members SHALL retain their own Member panel, card, dues and Member-list entry, with visible links between workspaces. Member routes SHALL redirect Operator-only accounts to `/backoffice`; Member-only actions for such accounts SHALL be refused with `auth.forbidden` without changes. An Operator only in another Organization with no role here SHALL reach `/no-membership` and receive `auth.unauthenticated` from actions.
 
-### Scenario: Signs in
+### Scenario: Operator-only navigation
 
-- WHEN an Operator without a member profile signs in, or opens `/` or `/sign-in` while signed in
-- THEN they land on `/backoffice` and can use every Operator page and action
+- WHEN an Operator without a Member profile opens an Operator page
+- THEN the three Operator destinations and sign-out are reachable and no Member link is shown.
 
-### Scenario: Navigation
+### Scenario: Both roles
 
-- WHEN that Operator opens any Operator page
-- THEN the navigation shows „Zaplecze” and „Wyloguj”, without „Mój panel”, „Historia wpłat” or „Moje dane”
+- WHEN an Operator with a Member profile signs in
+- THEN `/backoffice` opens with Operator navigation and a link to their own Member home; their card, dues and Member-list row are unchanged.
 
-### Scenario: Opens the Member panel
+### Scenario: Operator opens Member route or action
 
-- WHEN that Operator opens `/me`, `/me/payments` or `/me/details`
-- THEN they are redirected to `/backoffice`, and the response contains no Member's data
+- WHEN an Operator without a Member profile opens `/me`, `/me/payments` or `/me/details`, or calls a Member action
+- THEN page requests redirect to `/backoffice` without Member data; the action refuses with `auth.forbidden`, without changes.
 
-### Scenario: Not a Member anywhere in the panel
+### Scenario: Operator-only account in member list or picker
 
-- WHEN any Operator opens the members list or settles a Transfer
-- THEN an Operator without a member profile has no row in the list and is not offered in the Member picker
+- WHEN the members list or settle Member picker is opened
+- THEN an account without a Member profile is absent.
 
-### Scenario: Operator who is also a Member
+### Scenario: Operator role only elsewhere
 
-- WHEN an Operator with a member profile signs in
-- THEN they land on `/backoffice`, the navigation offers „Mój panel”, „Historia wpłat”, „Moje dane” and „Zaplecze”, and their card, dues and members-list row are unchanged
+- WHEN an account with the Operator role only in a different Organization and no Member profile here signs in or calls an action
+- THEN `/no-membership` is the landing and the action returns `auth.unauthenticated`.
 
-### Scenario: Calls a Member action directly
-
-- WHEN an Operator without a member profile calls a Member action with valid input, without using the UI
-- THEN the result is `{ ok: false, error: "auth.forbidden" }` and no row changes
-
-### Scenario: Operator of another Organization only
-
-- WHEN an account holds the Operator role only in another Organization and has no profile in the configured one
-- THEN it is treated as an account without membership: `/no-membership` on sign-in, `auth.unauthenticated` from every action
-
-Source: .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/2026-11-29-application-layout.md

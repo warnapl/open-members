@@ -157,7 +157,7 @@ export function SettleTransferFormView({
       action={action}
       onSubmit={onSubmit}
       noValidate
-      className="flex w-full max-w-2xl flex-col gap-6"
+      className="flex w-full max-w-2xl flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6"
     >
       <input type="hidden" name="transferId" value={transfer.id} />
       <input type="hidden" name="version" value={String(transfer.version)} />
@@ -210,7 +210,9 @@ export function SettleTransferFormView({
       <p role="status" className="text-sm">
         {state.announcement}
       </p>
-      <p className="font-semibold">{totalsText(context, state)}</p>
+      <p className="rounded-lg bg-muted p-4 font-semibold tabular-nums">
+        {totalsText(context, state)}
+      </p>
 
       <div className="flex flex-col gap-2">
         <FormError id="settle-error" message={settleFormMessage(serverState)} />

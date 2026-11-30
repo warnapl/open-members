@@ -68,29 +68,24 @@ Source: .ai/specs/2026-11-23-member-panel-details.md
 
 ## Requirement: Member panel navigation
 
-The system SHALL offer „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, to every signed-in Member on every panel page, and „Zaplecze” after them only to Operators. An Operator without a member profile SHALL see only „Zaplecze”.
+The system SHALL offer every Member „Mój panel”, „Historia wpłat” and „Moje dane”, in that order, in the Member workspace. A Member who is also an Operator SHALL have a visible link to „Zaplecze” from every Member workspace page and a visible link to „Mój panel” from every Operator workspace page. An Operator without a Member profile SHALL have no Member navigation or switch. Both workspaces SHALL offer sign-out. Mobile Member navigation SHALL be bottom navigation; wide Member navigation SHALL be horizontal.
 
-### Scenario: Member navigates to Details
+### Scenario: Member-only navigation
 
-- WHEN a Member on `/me` chooses „Moje dane”
-- THEN `/me/details` opens, and „Mój panel” returns to `/me`
+- WHEN a Member without the Operator role opens any Member page
+- THEN the three destinations and sign-out are reachable, the current page is indicated, and no Operator switch is offered.
 
-### Scenario: Member navigates to the history
+### Scenario: Dual role
 
-- WHEN a Member on `/me` chooses „Historia wpłat”
-- THEN `/me/payments` opens
+- WHEN a dual-role caller chooses the other-workspace link
+- THEN the other workspace home opens, its own destinations are offered, and the link back is available; the session and permissions are unchanged.
 
-### Scenario: Operator sees „Zaplecze”
+### Scenario: Narrow Member navigation
 
-- WHEN an Operator opens any panel page
-- THEN the navigation ends with „Zaplecze”, which opens `/backoffice`; a Member who is not an Operator sees no such link
+- WHEN a Member opens a page at 390 CSS px
+- THEN the three labelled destinations remain accessible at the bottom, and the content is not obscured.
 
-### Scenario: Operator without a member profile
-
-- WHEN an Operator without a member profile opens `/backoffice`
-- THEN the navigation links only „Zaplecze”
-
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md, .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/2026-11-29-application-layout.md
 
 ## Requirement: Home shows the Member's own card
 
@@ -276,3 +271,19 @@ The system SHALL explain the Transfer history without naming who settles Transfe
 - THEN the note above the list reads „Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.”
 
 Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
+
+## Requirement: The membership card prioritizes the paid-through value
+
+The system SHALL present the Member's existing card fields with the paid-through value prominent, with no positive status inferred solely from the presence of a date.
+
+### Scenario: Historical date
+
+- WHEN a Member has a paid-through date in a past year
+- THEN that date is prominent but is not described as currently paid or coloured as a success solely for being present.
+
+### Scenario: Unpaid member
+
+- WHEN the paid-through date is absent
+- THEN the card visibly states „brak opłaconej składki”.
+
+Source: .ai/specs/2026-11-29-application-layout.md

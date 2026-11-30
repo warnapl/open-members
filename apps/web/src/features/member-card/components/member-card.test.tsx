@@ -50,10 +50,10 @@ describe("MemberCard", () => {
     ]);
   });
 
-  it("gives a known date no status colour (Q3)", () => {
+  it("makes a known paid-through date prominent and neutral", () => {
     const html = render();
 
-    expect(html).toMatch(/<dd class="[^"]*">31\.12\.2026<\/dd>/);
+    expect(html).toMatch(/<dd class="[^"]*text-3xl[^"]*">31\.12\.2026<\/dd>/);
     expect(html).not.toMatch(/text-(attention|success|destructive)/);
   });
 

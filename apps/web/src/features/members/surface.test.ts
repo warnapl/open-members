@@ -27,6 +27,7 @@ const QUERIES = `${FEATURE_DIR}/queries.ts`;
 const DUES_QUERIES = `${DUES_DIR}/queries.ts`;
 const PAGE_PARAMS = `${FEATURE_DIR}/page-params.ts`;
 const COMPONENT = `${FEATURE_DIR}/components/members-list.tsx`;
+const MATRIX = `${FEATURE_DIR}/components/dues-matrix.tsx`;
 
 const notTest = (file: string) => !/\.test\.tsx?$/.test(file);
 const featureFiles = [...sourceFiles(FEATURE_DIR), ...sourceFiles(DUES_DIR)].filter(notTest);
@@ -37,28 +38,34 @@ const FORM_CONTROL = /^(form|input|textarea|select|button|Button|Input|NativeSel
 describe("the members list's surface", () => {
   it("finds the files it checks", () => {
     expect(surfaceFiles).toEqual(
-      expect.arrayContaining([PAGE, QUERIES, DUES_QUERIES, PAGE_PARAMS, COMPONENT]),
+      expect.arrayContaining([PAGE, QUERIES, DUES_QUERIES, PAGE_PARAMS, COMPONENT, MATRIX]),
     );
   });
 
-  it.each([PAGE, COMPONENT])("renders no form control or editable element in %s (N02)", (file) => {
-    const { tags, props } = jsxTagsAndProps(file);
+  it.each([PAGE, COMPONENT, MATRIX])(
+    "renders no form control or editable element in %s (N02)",
+    (file) => {
+      const { tags, props } = jsxTagsAndProps(file);
 
-    expect(tags.length).toBeGreaterThan(0);
-    expect(tags.filter((tag) => FORM_CONTROL.test(tag))).toEqual([]);
-    expect(props.filter((prop) => /^contenteditable$/i.test(prop))).toEqual([]);
-  });
+      expect(tags.length).toBeGreaterThan(0);
+      expect(tags.filter((tag) => FORM_CONTROL.test(tag))).toEqual([]);
+      expect(props.filter((prop) => /^contenteditable$/i.test(prop))).toEqual([]);
+    },
+  );
 
-  it("links only to other pages of the list: no link in the page, and only pager links", () => {
+  it("links only to the list itself: views, year windows and pages, never from the page", () => {
     expect(jsxTagsAndProps(PAGE).tags.filter((tag) => /^(a|Link)$/.test(tag))).toEqual([]);
-    expect(jsxTagsAndProps(COMPONENT).tags.filter((tag) => tag === "a")).toEqual([]);
     const hrefs: string[] = [];
-    visit(parse(COMPONENT), (node) => {
-      if (ts.isJsxAttribute(node) && node.name.getText() === "href" && node.initializer) {
-        hrefs.push(node.initializer.getText());
-      }
-    });
-    expect(hrefs).toEqual(["{membersPageHref(page - 1)}", "{membersPageHref(page + 1)}"]);
+    for (const file of [COMPONENT, MATRIX]) {
+      expect(jsxTagsAndProps(file).tags.filter((tag) => tag === "a")).toEqual([]);
+      visit(parse(file), (node) => {
+        if (ts.isJsxAttribute(node) && node.name.getText() === "href" && node.initializer) {
+          hrefs.push(node.initializer.getText());
+        }
+      });
+    }
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(hrefs.filter((href) => !href.startsWith("{membersPageHref("))).toEqual([]);
   });
 
   it("has no Server Action and no route handler: the list only reads", () => {
@@ -83,7 +90,7 @@ describe("the members list's surface", () => {
     expect(importsServerOnlyFirst(file)).toBe(true);
   });
 
-  it("reads only `page` from the URL: no params and no dynamic segment", () => {
+  it("reads only `page`, `view` and `year` from the URL: no params and no dynamic segment", () => {
     expect(identifiers(PAGE).has("params")).toBe(false);
     expect(subdirectories(ROUTE_DIR, true).filter((name) => name.includes("["))).toEqual([]);
 
@@ -96,7 +103,7 @@ describe("the members list's surface", () => {
         read.push(ts.isPropertyAccessExpression(node) ? node.name.text : "[computed]");
       }
     });
-    expect(read).toEqual(["page"]);
+    expect(read.sort()).toEqual(["page", "view", "year"]);
   });
 
   it("calls requireOperator() in the page", () => {

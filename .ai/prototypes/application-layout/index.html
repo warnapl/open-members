@@ -1,0 +1,1877 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Members · projekt układu #86</title>
+    <style>
+      @font-face {
+        font-family: Geist;
+        src: url("../../../node_modules/next/dist/next-devtools/server/font/geist-latin-ext.woff2");
+        font-weight: 100 900;
+        unicode-range: U+0100-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+      }
+      @font-face {
+        font-family: Geist;
+        src: url("../../../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2");
+        font-weight: 100 900;
+        unicode-range: U+0000-00FF, U+2000-201F, U+2021-206F, U+2190-22FF;
+      }
+      :root {
+        color-scheme: light;
+        --background: #f5f7f8;
+        --card: #fff;
+        --rail: #fafbfc;
+        --foreground: #172126;
+        --muted: #eef2f3;
+        --muted-foreground: #4c5c64;
+        --primary: oklch(0.52 0.105 223.128);
+        --primary-foreground: oklch(0.984 0.019 200.873);
+        --accent: #dfedf0;
+        --accent-foreground: #13546b;
+        --border: #dbe2e5;
+        --input: #829097;
+        --ring: #146780;
+        --success: #176044;
+        --attention: #80500e;
+        --destructive: #a02732;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --background: #101619;
+          --card: #182125;
+          --rail: #141d21;
+          --foreground: #eef5f7;
+          --muted: #222d32;
+          --muted-foreground: #b0bfc6;
+          --primary: oklch(0.715 0.143 215.221);
+          --primary-foreground: oklch(0.302 0.056 229.695);
+          --accent: #213d48;
+          --accent-foreground: #a1e4f6;
+          --border: #344147;
+          --input: #71838c;
+          --ring: #80d5eb;
+          --success: #a0dfba;
+          --attention: #f2c678;
+          --destructive: #ffb1b8;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        font:
+          15px/1.5 Geist,
+          system-ui,
+          sans-serif;
+        scroll-padding-bottom: 100px;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+        line-height: 1.12;
+        letter-spacing: -0.055em;
+      }
+      h2 {
+        font-size: 1.12rem;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 0.96rem;
+      }
+      a,
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      a {
+        color: var(--accent-foreground);
+        text-underline-offset: 0.2em;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+      }
+      a,
+      button,
+      td,
+      th,
+      dd {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+      }
+      .num,
+      time {
+        font-variant-numeric: tabular-nums;
+      }
+      .muted,
+      dt {
+        color: var(--muted-foreground);
+      }
+      .success {
+        color: var(--success);
+      }
+      .attention {
+        color: var(--attention);
+      }
+      .error {
+        color: var(--destructive);
+      }
+      .small {
+        font-size: 0.85rem;
+      }
+      .strong {
+        font-weight: 640;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+      }
+      .flow {
+        display: grid;
+        gap: 24px;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .lead {
+        margin-top: 8px;
+        max-width: 60ch;
+      }
+      .title-row {
+        align-items: end;
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 1.8);
+        min-width: 0;
+      }
+      .pad {
+        padding: clamp(16px, 3vw, 28px);
+      }
+      .btn {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 7px 14px;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius) * 2.6);
+        background: none;
+        text-decoration: none;
+        color: var(--foreground);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: center;
+      }
+      .btn:hover,
+      .navlink:hover {
+        background: var(--muted);
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn.primary:hover {
+        background: color-mix(in oklch, var(--primary) 90%, var(--foreground));
+      }
+      .btn.outline {
+        border-color: var(--input);
+        background: var(--card);
+      }
+      .btn.danger {
+        color: var(--destructive);
+        background: color-mix(in oklch, var(--card) 91%, var(--destructive));
+      }
+      .btn:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+      .icon-btn {
+        width: 44px;
+        padding: 0;
+      }
+      .skip {
+        position: absolute;
+        z-index: 8;
+        inset: 8px auto auto 8px;
+        transform: translateY(-200%);
+      }
+      .skip:focus {
+        transform: none;
+      }
+      #review {
+        padding: 8px clamp(12px, 3vw, 24px);
+        border-bottom: 1px solid var(--border);
+        background: var(--muted);
+      }
+      #review summary {
+        width: fit-content;
+        cursor: pointer;
+        padding: 4px;
+        font-weight: 600;
+      }
+      #review-controls {
+        padding: 8px 0 4px;
+        gap: 16px;
+      }
+      #review-controls label {
+        display: grid;
+        gap: 4px;
+        max-width: 100%;
+      }
+      #review-controls select {
+        max-width: min(100%, 270px);
+      }
+      .brand {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+      }
+      .brand strong,
+      .brand small {
+        display: block;
+      }
+      .brand strong {
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+      }
+      .brand small {
+        color: var(--muted-foreground);
+        line-height: 1.3;
+        margin-top: 2px;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius);
+      }
+      .topbar {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+      }
+      .top-inner {
+        min-height: 68px;
+        padding: 8px clamp(12px, 3vw, 32px);
+        margin-inline: auto;
+        gap: 8px;
+      }
+      .member .top-inner {
+        max-width: 1240px;
+      }
+      .top-actions {
+        gap: 4px;
+      }
+      .workspace-switch {
+        color: var(--accent-foreground);
+      }
+      .navlink {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 12px;
+        min-height: 44px;
+        color: var(--muted-foreground);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: var(--radius);
+      }
+      .navlink[aria-current],
+      .navlink.section-active {
+        color: var(--accent-foreground);
+        background: var(--accent);
+      }
+      .wide-nav,
+      .rail {
+        display: none;
+      }
+      .bottom-nav {
+        position: fixed;
+        z-index: 3;
+        inset: auto 0 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+        background: var(--card);
+        border-top: 1px solid var(--border);
+      }
+      .bottom-nav .navlink {
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 2px;
+        min-height: 54px;
+        text-align: center;
+        font-size: 0.79rem;
+      }
+      .content {
+        align-content: start;
+        padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 48px);
+        min-width: 0;
+      }
+      .member .content {
+        width: min(100%, 816px);
+        margin: auto;
+        padding-bottom: calc(104px + env(safe-area-inset-bottom));
+      }
+      .operator .content {
+        width: 100%;
+        max-width: 1620px;
+      }
+      .breadcrumbs {
+        margin-bottom: 4px;
+      }
+      .member-card {
+        overflow: hidden;
+        border-color: var(--input);
+      }
+      .card-identity {
+        padding: clamp(16px, 4vw, 32px);
+        border-bottom: 1px solid var(--border);
+      }
+      .card-identity h2 {
+        font-size: clamp(1.28rem, 3vw, 1.6rem);
+        overflow-wrap: anywhere;
+      }
+      .paid-value {
+        background: var(--accent);
+        padding: clamp(20px, 4vw, 32px);
+      }
+      .paid-value strong {
+        display: block;
+        margin-top: 4px;
+        font-size: clamp(1.4rem, 5vw, 2.15rem);
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+      }
+      .paid-value.unpaid {
+        background: var(--muted);
+      }
+      .tasks {
+        display: grid;
+      }
+      .tasks a {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        color: var(--foreground);
+        text-decoration: none;
+        min-height: 62px;
+      }
+      .tasks a:hover {
+        background: var(--muted);
+      }
+      .tasks a + a {
+        border-top: 1px solid var(--border);
+      }
+      .tasks a > :last-child {
+        margin-left: auto;
+        color: var(--muted-foreground);
+      }
+      .tile-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .count {
+        font-size: 2.45rem;
+        font-weight: 650;
+        letter-spacing: -0.06em;
+        line-height: 1;
+      }
+      .notice {
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--muted);
+      }
+      .notice.success {
+        background: var(--accent);
+      }
+      .table-tools {
+        padding: 14px 16px;
+      }
+      .scroll {
+        overflow-x: auto;
+        max-width: 100%;
+        scroll-padding-inline: 150px 12px;
+      }
+      .scroll:focus-visible {
+        outline-offset: -2px;
+      }
+      .scroll-hint,
+      .matrix-hint {
+        display: none;
+      }
+      .matrix-surface {
+        container-type: inline-size;
+      }
+      @container (width < 700px) {
+        .matrix-hint {
+          display: block;
+          padding: 0 16px 10px;
+        }
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: left;
+        font-size: 0.9rem;
+      }
+      thead {
+        background: var(--muted);
+        color: var(--muted-foreground);
+      }
+      th,
+      td {
+        padding: 12px 16px;
+        vertical-align: top;
+      }
+      tbody > tr > * {
+        border-top: 1px solid var(--border);
+      }
+      .matrix {
+        table-layout: fixed;
+        min-width: 700px;
+      }
+      .register {
+        min-width: 735px;
+        table-layout: fixed;
+      }
+      .register tr.marked {
+        background: var(--accent);
+      }
+      .matrix th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        width: 145px;
+        border-right: 1px solid var(--border);
+        background: var(--card);
+      }
+      .matrix thead th:first-child {
+        background: var(--muted);
+      }
+      .range {
+        border-top: 1px solid var(--border);
+      }
+      .status {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 5px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .status b {
+        font-weight: 700;
+        flex: none;
+      }
+      .legend {
+        padding: 0 16px 12px;
+        gap: 6px 16px;
+      }
+      .pager {
+        border-top: 1px solid var(--border);
+        padding: 10px 16px;
+      }
+      .segment {
+        display: inline-flex;
+        gap: 3px;
+        background: var(--muted);
+        border-radius: 30px;
+        padding: 3px;
+      }
+      .segment .btn[aria-current] {
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: 0 0 0 1px var(--border);
+      }
+      .compact th:first-child {
+        width: 34%;
+      }
+      .field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      .field label {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      input:not([type="checkbox"]),
+      select {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        color: var(--foreground);
+        background: var(--card);
+        padding: 8px 12px;
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) * 1.8);
+      }
+      input[type="file"] {
+        overflow: hidden;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--primary);
+      }
+      .form-wrap {
+        max-width: 690px;
+      }
+      .form-grid {
+        display: grid;
+        gap: 16px;
+      }
+      .details {
+        display: grid;
+        gap: 0;
+      }
+      .details > div {
+        display: grid;
+        gap: 4px;
+        padding: 12px 0;
+      }
+      .details > div + div {
+        border-top: 1px solid var(--border);
+      }
+      .details dd {
+        font-weight: 550;
+      }
+      .auth {
+        min-height: 75vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 16px;
+      }
+      .auth-panel {
+        width: min(100%, 412px);
+      }
+      .auth .brand {
+        margin-bottom: 4px;
+      }
+      .auth h1 {
+        font-size: 2rem;
+      }
+      .drawer {
+        position: fixed;
+        inset: 0 auto 0 0;
+        margin: 0;
+        width: min(320px, 88vw);
+        height: 100%;
+        max-height: 100%;
+        padding: 16px;
+        background: var(--rail);
+        color: var(--foreground);
+        border: none;
+        border-right: 1px solid var(--border);
+      }
+      .drawer::backdrop {
+        background: rgb(0 0 0 / 58%);
+      }
+      body:has(.drawer[open]) {
+        overflow: hidden;
+      }
+      .drawer nav,
+      .rail nav {
+        display: grid;
+        gap: 4px;
+        align-content: start;
+      }
+      .drawer-footer,
+      .rail-footer {
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+      @media (min-width: 540px) {
+        .form-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .form-grid > .full {
+          grid-column: 1 / -1;
+        }
+        .details > div {
+          grid-template-columns: 120px 1fr;
+        }
+      }
+      @media (width >= 64rem) {
+        .operator {
+          display: grid;
+          grid-template-columns: 232px minmax(0, 1fr);
+          min-height: calc(100vh - 44px);
+        }
+        .rail {
+          position: sticky;
+          top: 0;
+          align-self: start;
+          min-height: calc(100vh - 40px);
+          max-height: 100dvh;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          background: var(--rail);
+          border-right: 1px solid var(--border);
+          padding: 24px 16px;
+        }
+        .rail-footer {
+          margin-top: auto;
+          display: grid;
+          gap: 8px;
+        }
+        .wide-nav {
+          display: flex;
+          gap: 4px;
+        }
+        .bottom-nav,
+        .operator .topbar {
+          display: none;
+        }
+        .member .content {
+          padding-bottom: 48px;
+        }
+        .matrix th:first-child {
+          width: 185px;
+        }
+        .tasks.shortcuts {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .tasks.shortcuts a + a {
+          border-top: 0;
+          border-left: 1px solid var(--border);
+        }
+      }
+      @media (width < 64rem) {
+        .btn,
+        input:not([type="checkbox"]),
+        select {
+          min-height: 44px;
+        }
+        .scroll {
+          margin-bottom: 3px;
+        }
+        .scroll-hint {
+          display: block;
+          padding: 0 16px 10px;
+        }
+        .compact th,
+        .compact td {
+          padding: 10px;
+        }
+      }
+      @media (max-width: 420px) {
+        .brand small {
+          max-width: 128px;
+        }
+        .top-actions .btn {
+          padding-inline: 8px;
+        }
+        .top-actions .workspace-switch svg {
+          display: none;
+        }
+        .top-inner .brand {
+          gap: 6px;
+        }
+        .top-inner .mark {
+          width: 30px;
+          height: 30px;
+        }
+        .payment th,
+        .payment td {
+          padding: 10px 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip btn primary" href="#main">Przejdź do treści</a>
+    <details id="review">
+      <summary>Prototyp #86 · dane przykładowe</summary>
+      <div class="row" id="review-controls">
+        <label
+          >Rola
+          <select id="role">
+            <option value="dual">Członek i operator</option>
+            <option value="operator">Tylko operator</option>
+            <option value="member">Tylko członek</option>
+            <option value="none">Konto bez dostępu</option>
+            <option value="anonymous">Gość</option>
+          </select>
+        </label>
+        <label
+          >Ekran
+          <select id="screens"></select
+        ></label>
+        <label
+          >Stan
+          <select id="states"></select
+        ></label>
+        <p class="muted small">Zmiany są symulowane. Wygląd wynika z ustawień systemu.</p>
+        <p class="muted small" id="login-hint" hidden>
+          Do próby użyj adresu kuba@example.test, ola@example.test, ewa@example.test lub
+          brak@example.test i dowolnego fikcyjnego hasła.
+        </p>
+      </div>
+    </details>
+    <div id="app"></div>
+    <script>
+      const icons = {
+        card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4m-4 4h8"/>',
+        home: '<path d="m3 10 9-7 9 7v10H3zm6 10v-6h6v6"/>',
+        users:
+          '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m4 9v-2a4 4 0 0 0-3-4"/>',
+        transfer: '<path d="M3 8h17m-4-4 4 4-4 4m5 4H4m4-4-4 4 4 4"/>',
+        history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        details:
+          '<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        upload: '<path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        close: '<path d="m6 6 12 12M18 6 6 18"/>',
+        right: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+        logout: '<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/>',
+      };
+      const icon = (name) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
+        icons[name] +
+        "</svg>";
+      const brand = (club = true) =>
+        '<div class="brand"><span class="mark">' +
+        icon("card") +
+        "</span><span><strong>Open Members</strong>" +
+        (club ? "<small>Klub Gumowej Kaczki</small>" : "") +
+        "</span></div>";
+      const me = "/me",
+        office = "/backoffice",
+        members = office + "/members",
+        transfers = office + "/transfers";
+      const signIn = "/sign-in",
+        noRole = "/no-membership";
+      const paths = {
+        [office]: "Zaplecze",
+        [members]: "Członkowie",
+        [transfers]: "Przelewy",
+        [transfers + "/new"]: "Dodaj przelew",
+        [transfers + "/import"]: "Importuj z pliku CSV",
+        [transfers + "/demo/settle"]: "Rozlicz przelew",
+        [transfers + "/demo/edit"]: "Edytuj przelew",
+        [transfers + "/demo/delete"]: "Usuń przelew",
+        [me]: "Mój panel",
+        [me + "/payments"]: "Historia wpłat",
+        [me + "/details"]: "Moje dane",
+        [signIn]: "Zaloguj się",
+        [noRole]: "Brak członkostwa",
+      };
+      const ordinary = [["", "Domyślny"]];
+      const states = {
+        [office]: [
+          ["", "Przelewy do rozliczenia"],
+          ["zero", "Brak pracy"],
+          ["loading", "Wczytywanie"],
+          ["error", "Błąd odczytu"],
+        ],
+        [members]: [
+          ["", "Lista"],
+          ["matrix", "Macierz lat"],
+          ["empty", "Brak członków"],
+          ["long", "Długa nazwa"],
+          ["loading", "Wczytywanie"],
+          ["error", "Błąd odczytu"],
+        ],
+        [transfers]: [
+          ["", "Rejestr"],
+          ["saved", "Wyróżniony przelew"],
+          ["empty", "Pusty rejestr"],
+          ["long", "Długi tytuł"],
+        ],
+        [me]: [
+          ["", "Opłacona"],
+          ["unpaid", "Brak opłaconej składki"],
+          ["past", "Data historyczna"],
+          ["long", "Długie nazwisko"],
+        ],
+        [me + "/payments"]: [
+          ["", "Wpłata dzielona"],
+          ["empty", "Brak wpłat"],
+        ],
+        [me + "/details"]: [
+          ["", "Dane"],
+          ["long", "Długi adres e-mail"],
+        ],
+        [signIn]: [
+          ["", "Formularz"],
+          ["error", "Odmowa logowania"],
+        ],
+        [transfers + "/import"]: [
+          ["", "Wybór pliku"],
+          ["preview", "Podgląd CSV"],
+          ["error", "Nieprawidłowy plik"],
+        ],
+        [transfers + "/new"]: [
+          ["", "Formularz"],
+          ["error", "Błąd zapisu"],
+        ],
+        [transfers + "/demo/settle"]: [
+          ["", "Wybór członka"],
+          ["split", "Dwie osoby"],
+          ["error", "Błąd zapisu"],
+        ],
+        [transfers + "/demo/delete"]: [
+          ["", "Przelew rozliczony"],
+          ["unsettled", "Przelew nierozliczony"],
+        ],
+      };
+      const roleHome = {
+        dual: office,
+        operator: office,
+        member: me,
+        none: noRole,
+        anonymous: signIn,
+      };
+      const app = document.querySelector("#app");
+      const roleControl = document.querySelector("#role");
+      const screenControl = document.querySelector("#screens");
+      const stateControl = document.querySelector("#states");
+      let role = "dual";
+      let route, params;
+      let formDraft = null;
+      let settlement = [];
+      let savedSignInEmail = "";
+      let focusNext = 0;
+      const escapeText = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char],
+        );
+      const money = (value) =>
+        value.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+        " zł";
+      const url = (path, values = {}) => {
+        const query = new URLSearchParams(
+          Object.entries(values).filter(([, value]) => value !== undefined && value !== ""),
+        );
+        return "#" + path + (query.size ? "?" + query : "");
+      };
+      const go = (path, values = {}) => {
+        const target = url(path, values);
+        focusNext = 1;
+        if (location.hash === target) render();
+        else location.hash = target;
+      };
+      const link = (path, label, variant = "outline", symbol = "", values = {}) =>
+        '<a class="btn ' +
+        variant +
+        '" href="' +
+        escapeText(url(path, values)) +
+        '">' +
+        (symbol ? icon(symbol) : "") +
+        label +
+        "</a>";
+      const button = (label, variant = "primary", attributes = "") =>
+        '<button class="btn ' + variant + '" ' + attributes + ">" + label + "</button>";
+      const title = (heading, lead = "", actions = "") =>
+        '<header class="row between title-row"><div><h1>' +
+        heading +
+        "</h1>" +
+        (lead ? '<p class="muted lead">' + lead + "</p>" : "") +
+        "</div>" +
+        (actions ? '<div class="row">' + actions + "</div>" : "") +
+        "</header>";
+      const notice = (copy, tone = "") =>
+        '<p class="notice ' +
+        tone +
+        '" role="' +
+        (tone === "error" ? "alert" : "status") +
+        '">' +
+        copy +
+        "</p>";
+      const navEntries = {
+        member: [
+          [me, "card"],
+          [me + "/payments", "history"],
+          [me + "/details", "details"],
+        ],
+        operator: [
+          [office, "home"],
+          [members, "users"],
+          [transfers, "transfer"],
+        ],
+      };
+      function nav(workspace, style = "") {
+        return (
+          '<nav aria-label="Panel" class="' +
+          style +
+          '">' +
+          navEntries[workspace]
+            .map(([path, symbol]) => {
+              const current = route === path;
+              const parent = path === transfers && route.startsWith(transfers + "/");
+              return (
+                '<a class="navlink' +
+                (parent ? " section-active" : "") +
+                '" href="' +
+                url(path) +
+                '"' +
+                (current ? ' aria-current="page"' : "") +
+                ">" +
+                icon(symbol) +
+                paths[path] +
+                "</a>"
+              );
+            })
+            .join("") +
+          "</nav>"
+        );
+      }
+      const logout = (compact = false) =>
+        compact
+          ? '<button class="btn icon-btn" type="button" data-sign-out aria-label="Wyloguj" title="Wyloguj">' +
+            icon("logout") +
+            "</button>"
+          : button(icon("logout") + "Wyloguj", "", 'type="button" data-sign-out');
+      function shell(workspace, content) {
+        const member = workspace === "member";
+        const switchLink =
+          role === "dual"
+            ? link(
+                member ? office : me,
+                member ? "Zaplecze" : "Mój panel",
+                "outline workspace-switch",
+                "transfer",
+              )
+            : "";
+        const top =
+          '<header class="topbar"><div class="top-inner row between">' +
+          brand() +
+          (member ? nav(workspace, "wide-nav") : "") +
+          '<div class="row top-actions">' +
+          switchLink +
+          (member
+            ? logout(true)
+            : button(
+                icon("menu"),
+                "outline icon-btn",
+                'type="button" id="open-menu" aria-label="Otwórz menu" aria-controls="drawer" aria-expanded="false"',
+              )) +
+          "</div></div></header>";
+        const rail =
+          '<aside class="rail">' +
+          brand() +
+          nav(workspace) +
+          '<div class="rail-footer">' +
+          switchLink +
+          logout() +
+          "</div></aside>";
+        const drawer =
+          '<dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div class="flow"><div class="row between"><h2 id="drawer-title">Menu Zaplecza</h2>' +
+          button(
+            icon("close"),
+            "icon-btn",
+            'type="button" id="close-menu" aria-label="Zamknij menu" autofocus',
+          ) +
+          "</div>" +
+          nav(workspace) +
+          '<div class="drawer-footer">' +
+          logout() +
+          "</div></div></dialog>";
+        return (
+          '<div class="' +
+          workspace +
+          '">' +
+          (member ? "" : rail) +
+          top +
+          '<main class="content flow" id="main" tabindex="-1">' +
+          content +
+          "</main>" +
+          (member ? nav(workspace, "bottom-nav") : drawer) +
+          "</div>"
+        );
+      }
+      const taskLink = (path, label, symbol) =>
+        '<a href="' +
+        url(path) +
+        '"><span class="tile-icon">' +
+        icon(symbol) +
+        '</span><span class="strong">' +
+        label +
+        "</span>" +
+        icon("right") +
+        "</a>";
+      function overview(state) {
+        const count = state === "zero" ? 0 : registerRows.filter((row) => !row.settled).length;
+        let summary;
+        if (state === "loading") summary = notice("Wczytywanie liczby nierozliczonych przelewów…");
+        else if (state === "error")
+          summary = notice("Nie udało się wczytać liczby nierozliczonych przelewów.", "error");
+        else
+          summary = count
+            ? '<div class="row between"><div class="row"><span class="tile-icon">' +
+              icon("history") +
+              '</span><span class="count num">' +
+              count +
+              '</span><span class="muted">przelewy do rozliczenia</span></div>' +
+              link(transfers, "Przejdź do przelewów", "primary", "right") +
+              "</div>"
+            : '<div class="row between"><p>Brak nierozliczonych przelewów.</p>' +
+              link(transfers, "Przejdź do przelewów") +
+              "</div>";
+        return (
+          title("Zaplecze", "Klub Gumowej Kaczki") +
+          '<section class="card pad stack" aria-labelledby="work-title"><h2 id="work-title">Nierozliczone przelewy</h2>' +
+          summary +
+          "</section>" +
+          '<section class="stack"><h2>Skróty</h2><div class="card tasks shortcuts">' +
+          taskLink(members, "Członkowie", "users") +
+          taskLink(transfers + "/new", "Dodaj przelew", "plus") +
+          taskLink(transfers + "/import", "Importuj z pliku CSV", "upload") +
+          "</div></section>"
+        );
+      }
+      function memberPage(state) {
+        if (route === me) {
+          const name =
+            state === "long" ? "Kuba Aleksander Wiśniewski-Kowalczyk-Zieliński" : "Kuba Wiśniewski";
+          const date = state === "past" ? "31.12.2024" : "31.12.2026";
+          return (
+            title("Mój panel") +
+            '<section class="card member-card" aria-label="Karta członkowska"><div class="card-identity stack"><div class="row between"><span class="row muted">' +
+            icon("card") +
+            '</span><span class="small muted num">Nr 0002</span></div><div><p class="muted small">Karta członkowska</p><h2>' +
+            name +
+            '</h2></div></div><div class="paid-value' +
+            (state === "unpaid" ? " unpaid" : "") +
+            '"><p class="muted">Składka opłacona do</p>' +
+            (state === "unpaid"
+              ? '<strong class="attention">brak opłaconej składki</strong>'
+              : '<strong class="num">' + date + "</strong>") +
+            '</div></section><div class="card tasks">' +
+            taskLink(me + "/payments", "Historia wpłat", "history") +
+            taskLink(me + "/details", "Moje dane", "details") +
+            "</div>"
+          );
+        }
+        if (route.endsWith("/details")) {
+          const details = [
+            [
+              "E-mail",
+              state === "long"
+                ? "kuba.wisniewski-kowalczyk-zielinski.czlonek@przykladowa-organizacja.example"
+                : "kuba@kaczuszki.club",
+            ],
+            ["Imię", "Kuba"],
+            ["Nazwisko", "Wiśniewski"],
+          ];
+          return (
+            title("Moje dane") +
+            '<section class="card pad"><dl class="details">' +
+            details
+              .map(([label, value]) => "<div><dt>" + label + "</dt><dd>" + value + "</dd></div>")
+              .join("") +
+            "</dl></section>"
+          );
+        }
+        return (
+          title(
+            "Historia wpłat",
+            "Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.",
+          ) +
+          (state === "empty"
+            ? '<div class="card pad">Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.</div>'
+            : '<section class="card" aria-labelledby="paid-history"><h2 class="table-tools" id="paid-history">Rozliczone wpłaty</h2><table class="payment"><thead><tr><th scope="col">Data przelewu</th><th scope="col">Kwota</th><th scope="col">Na składki za</th></tr></thead><tbody><tr><td><time datetime="2026-11-24">24.11.2026</time></td><td class="num">120,00 zł</td><td class="num">2026 – 120,00 zł</td></tr></tbody></table></section>')
+        );
+      }
+      const memberRows = [
+        [4, "Kamińska Zofia", 2021, [2021, 2022, 2023, 2024, 2025], { 2026: 60 }],
+        [3, "Lewandowski Marek", 2021, [2021, 2022, 2023, 2024, 2025], {}],
+        [1, "Nowak Ewa", 2026, [2026], {}],
+        [2, "Wiśniewski Kuba", 2026, [2026], {}],
+        [8, "Wiśniewski Tomasz", 2021, [2021, 2022, 2023, 2024, 2025, 2026, 2027], {}],
+        [5, "Zieliński Piotr", 2022, [2022, 2023, 2025], {}],
+      ];
+      const statuses = {
+        paid: ["✓", "Opłacono", "success"],
+        partial: ["◐", "Częściowo", "attention"],
+        unpaid: ["○", "Nieopłacono", ""],
+        future: ["·", "Przyszły rok", "muted"],
+        before: ["–", "Nie dotyczy", "muted"],
+      };
+      function status(key) {
+        const [symbol, label, tone] = statuses[key];
+        return (
+          '<span class="status ' +
+          tone +
+          '"><b aria-hidden="true">' +
+          symbol +
+          "</b> " +
+          label +
+          "</span>"
+        );
+      }
+      function ranges(years) {
+        const spans = [];
+        for (const year of years) {
+          const last = spans.at(-1);
+          if (last && last[1] + 1 === year) last[1] = year;
+          else spans.push([year, year]);
+        }
+        return (
+          spans.map(([first, last]) => (first === last ? first : first + "–" + last)).join(", ") ||
+          "brak"
+        );
+      }
+      function pager(path, page, values, label) {
+        return (
+          '<nav class="pager row between" aria-label="' +
+          label +
+          '"><span class="muted small num">Strona ' +
+          page +
+          ' z 2</span><div class="row">' +
+          (page === 2
+            ? link(path, "Poprzednia", "outline", "", { ...values, page: 1 })
+            : link(path, "Następna", "outline", "", { ...values, page: 2 })) +
+          "</div></nav>"
+        );
+      }
+      function membersPage(state) {
+        const matrix = params.getAll("view").length === 1 && params.get("view") === "matrix";
+        const year = params.get("year") ?? "";
+        const currentYear = 2026;
+        const windowSize = 4;
+        const earliestStart = 1900;
+        const latestStart = 2036 - (windowSize - 1);
+        const first =
+          params.getAll("year").length === 1 && /^\d{4}$/.test(year) && +year >= 1900
+            ? Math.min(+year, latestStart)
+            : currentYear;
+        const end = first + windowSize - 1;
+        const years = Array.from({ length: windowSize }, (_, i) => first + i);
+        const page =
+          params.getAll("page").length === 1 &&
+          /^\d+$/.test(params.get("page") ?? "") &&
+          +params.get("page") > 1
+            ? 2
+            : 1;
+        const stateArg = state || undefined;
+        const selectors =
+          '<nav class="segment" aria-label="Widok składek"><a class="btn" href="' +
+          escapeText(url(members, { page, state: stateArg })) +
+          '"' +
+          (!matrix ? ' aria-current="page"' : "") +
+          '>Lista</a><a class="btn" href="' +
+          escapeText(url(members, { view: "matrix", page, state: stateArg })) +
+          '"' +
+          (matrix ? ' aria-current="page"' : "") +
+          ">Lata</a></nav>";
+        const heading = title(
+          "Członkowie",
+          "Opłacone lata i częściowe wpłaty członków.",
+          selectors,
+        );
+        if (state === "empty")
+          return heading + '<div class="card pad">W organizacji nie ma jeszcze członków.</div>';
+        if (state === "loading") return heading + notice("Wczytywanie listy członków…");
+        if (state === "error")
+          return (
+            heading +
+            notice("Nie udało się wczytać listy członków.", "error") +
+            link(members, "Spróbuj ponownie")
+          );
+        const values = {
+          view: matrix ? "matrix" : undefined,
+          year: matrix ? first : undefined,
+          state: stateArg,
+        };
+        const rowContent = (page === 2 ? [[64, "Żurawska Natalia", 2025, [2025], {}]] : memberRows)
+          .map(([number, name, start, paid, partial], index) => {
+            const displayName =
+              state === "long" && index === 0 ? "Kamińska-Wiśniewska-Kowalczyk Zofia Anna" : name;
+            const label =
+              '<th scope="row"><span class="small muted num">#' +
+              String(number).padStart(4, "0") +
+              "</span><br />" +
+              displayName +
+              "</th>";
+            if (!matrix) {
+              const amounts = Object.entries(partial).map(
+                ([y, amount]) => y + " (brakuje " + money(amount) + ")",
+              );
+              return (
+                "<tr>" +
+                label +
+                '<td class="num"><span>Opłacone: ' +
+                ranges(paid) +
+                "</span>" +
+                (amounts.length
+                  ? '<br /><span class="attention">Częściowo: ' + amounts.join(", ") + "</span>"
+                  : "") +
+                "</td></tr>"
+              );
+            }
+            return (
+              "<tr>" +
+              label +
+              years
+                .map((y) => {
+                  const key =
+                    y < start
+                      ? "before"
+                      : paid.includes(y)
+                        ? "paid"
+                        : partial[y]
+                          ? "partial"
+                          : y <= currentYear
+                            ? "unpaid"
+                            : "future";
+                  return (
+                    "<td>" +
+                    status(key) +
+                    (key === "partial"
+                      ? '<div class="small attention num">Brakuje ' + money(partial[y]) + "</div>"
+                      : "") +
+                    "</td>"
+                  );
+                })
+                .join("") +
+              "</tr>"
+            );
+          })
+          .join("");
+        const yearsBar = matrix
+          ? '<div class="table-tools range row between"><strong class="num">' +
+            (first === end ? first : first + "–" + end) +
+            '</strong><div class="row">' +
+            (first > earliestStart
+              ? link(members, "Poprzednie lata", "outline", "", {
+                  ...values,
+                  page,
+                  year: Math.max(earliestStart, first - windowSize),
+                })
+              : "") +
+            (first < latestStart
+              ? link(members, "Następne lata", "outline", "", {
+                  ...values,
+                  page,
+                  year: Math.min(latestStart, first + windowSize),
+                })
+              : "") +
+            "</div></div>" +
+            '<div class="row legend" aria-label="Legenda">' +
+            Object.keys(statuses).map(status).join("") +
+            "</div>"
+          : "";
+        const table =
+          '<table class="' +
+          (matrix ? "matrix" : "compact") +
+          '" aria-labelledby="members-table"><thead><tr><th scope="col">Członek</th>' +
+          (matrix
+            ? years.map((y) => '<th scope="col" class="num">' + y + "</th>").join("")
+            : '<th scope="col">Składki</th>') +
+          "</tr></thead><tbody>" +
+          rowContent +
+          "</tbody></table>";
+        return (
+          heading +
+          '<section class="card' +
+          (matrix ? " matrix-surface" : "") +
+          '"><div class="table-tools"><h2 id="members-table">' +
+          (matrix ? "Składki według lat" : "Lista członków") +
+          "</h2></div>" +
+          yearsBar +
+          (matrix
+            ? '<p class="matrix-hint small muted">Przewiń tabelę, aby zobaczyć pozostałe lata.</p><div class="scroll" role="region" aria-label="Tabela składek według lat" tabindex="0">' +
+              table +
+              "</div>"
+            : table) +
+          pager(members, page, values, "Strony listy członków") +
+          "</section>"
+        );
+      }
+      const sample = {
+        date: "2026-11-24",
+        amount: "240,00",
+        sender: "ANNA NOWAK",
+        title: "Składka 2026 Ewa i Kuba",
+      };
+      let registerRows = [
+        { ...sample, id: "demo", settled: false },
+        {
+          id: "marek",
+          date: "2026-11-24",
+          amount: "120,00",
+          sender: "MAREK LEWANDOWSKI",
+          title: "Składka 2026 M. Lewandowski",
+          settled: false,
+        },
+        {
+          id: "zofia",
+          date: "2026-11-23",
+          amount: "60,00",
+          sender: "ZOFIA KAMIŃSKA",
+          title: "Składka 2026, wpłata 2 z 2",
+          settled: false,
+        },
+        {
+          id: "tomasz",
+          date: "2026-11-22",
+          amount: "120,00",
+          sender: "TOMASZ WIŚNIEWSKI",
+          title: "Składka 2027",
+          settled: true,
+        },
+        {
+          id: "history",
+          date: "2025-04-25",
+          amount: "120,00",
+          sender: "TOMASZ WIŚNIEWSKI",
+          title: "Składka 2025",
+          settled: true,
+        },
+      ];
+      const dateLabel = (date) => date.split("-").reverse().join(".");
+      const transferRoute = (id, action) => transfers + "/" + id + "/" + action;
+      function register(state) {
+        const heading = title(
+          "Przelewy",
+          "Rejestr wpłat i rozliczanie składek.",
+          link(transfers + "/import", "Importuj z pliku CSV", "outline", "upload") +
+            link(transfers + "/new", "Dodaj przelew", "primary", "plus"),
+        );
+        const mark =
+          ["saved", "corrected", "settled"].map((key) => params.get(key)).find(Boolean) ||
+          (state === "saved" ? "demo" : null);
+        const rowNotice = params.has("imported")
+          ? "Zaimportowano zaznaczone przelewy."
+          : params.has("deleted")
+            ? "Przelew został usunięty."
+            : params.has("settled")
+              ? "Rozliczenie zapisane."
+              : params.has("corrected")
+                ? "Zmiany zapisane."
+                : mark
+                  ? "Przelew zapisany."
+                  : "";
+        const page = params.get("page") === "2" || mark === "history" ? 2 : 1;
+        const rows =
+          state === "empty"
+            ? []
+            : registerRows.filter((row) => (row.id === "history") === (page === 2));
+        const body = rows
+          .map((row, index) => {
+            const rowTitle =
+              state === "long" && index === 0
+                ? row.title +
+                  " · składki członkowskie za rok kalendarzowy dla dwóch osób, wraz z dopłatą za wcześniejszy przelew"
+                : row.title;
+            const actions =
+              (row.settled
+                ? ""
+                : link(transferRoute(row.id, "settle"), "Rozlicz", "primary") +
+                  link(transferRoute(row.id, "edit"), "Edytuj", "outline")) +
+              link(transferRoute(row.id, "delete"), "Usuń", "", "", {
+                state: row.settled ? "" : "unsettled",
+              });
+            return (
+              '<tr class="' +
+              (mark === row.id ? "marked" : "") +
+              '"><td><time>' +
+              escapeText(dateLabel(row.date)) +
+              '</time></td><th scope="row">' +
+              escapeText(row.sender) +
+              '<div class="small muted">' +
+              escapeText(rowTitle) +
+              '</div></th><td class="num strong">' +
+              escapeText(row.amount) +
+              ' zł</td><td><span class="status ' +
+              (row.settled ? "success" : "attention") +
+              '"><b aria-hidden="true">' +
+              (row.settled ? "✓" : "○") +
+              "</b>" +
+              (row.settled ? "Rozliczony" : "Nierozliczony") +
+              '</span></td><td><div class="row">' +
+              actions +
+              "</div></td></tr>"
+            );
+          })
+          .join("");
+        return (
+          heading +
+          '<div class="card pad row"><span class="tile-icon">' +
+          icon("history") +
+          '</span><strong class="num">' +
+          (state === "empty" ? 0 : registerRows.filter((row) => !row.settled).length) +
+          "</strong> <span>Nierozliczone przelewy</span></div>" +
+          (rowNotice ? notice(rowNotice, "success") : "") +
+          '<section class="card"><div class="table-tools"><h2 id="register-title">Rejestr przelewów</h2></div>' +
+          (rows.length
+            ? '<p class="scroll-hint small muted">Przewiń tabelę, aby zobaczyć stan i działania.</p><div class="scroll" role="region" aria-label="Tabela przelewów" tabindex="0"><table class="register" aria-labelledby="register-title"><colgroup><col style="width:14%"><col style="width:27%"><col style="width:13%"><col style="width:16%"><col style="width:30%"></colgroup><thead><tr><th scope="col">Data</th><th scope="col">Nadawca i tytuł</th><th scope="col">Kwota</th><th scope="col">Stan</th><th scope="col">Działania</th></tr></thead><tbody>' +
+              body +
+              "</tbody></table></div>"
+            : '<p class="table-tools muted">Nie ma jeszcze żadnych przelewów.</p>') +
+          (rows.length && registerRows.some(({ id }) => id === "history")
+            ? pager(transfers, page, {}, "Strony rejestru")
+            : "") +
+          "</section>"
+        );
+      }
+      const formField = (id, label, type, value = "", extra = "", full = false) =>
+        '<div class="field' +
+        (full ? " full" : "") +
+        '"><label for="' +
+        id +
+        '">' +
+        label +
+        '</label><input id="' +
+        id +
+        '" name="' +
+        id +
+        '" type="' +
+        type +
+        '" value="' +
+        escapeText(value) +
+        '" ' +
+        extra +
+        " /></div>";
+      const back = () => link(transfers, "Wróć do rejestru", "");
+      const wrapForm = (heading, content) =>
+        '<div class="form-wrap flow"><div class="breadcrumbs">' +
+        back() +
+        "</div>" +
+        title(heading) +
+        '<div class="card pad stack">' +
+        content +
+        "</div></div>";
+      function transferDetails(transfer) {
+        return (
+          '<dl class="details"><div><dt>Data przelewu</dt><dd>' +
+          escapeText(dateLabel(transfer.date)) +
+          '</dd></div><div><dt>Kwota</dt><dd class="num">' +
+          escapeText(transfer.amount) +
+          " zł</dd></div><div><dt>Nadawca</dt><dd>" +
+          escapeText(transfer.sender) +
+          "</dd></div><div><dt>Tytuł</dt><dd>" +
+          escapeText(transfer.title) +
+          "</dd></div></dl>"
+        );
+      }
+      function addOrEdit(state, transfer, edit) {
+        return wrapForm(
+          edit ? "Edytuj przelew" : "Dodaj przelew",
+          '<form class="stack" data-form="' +
+            (edit ? "edit" : "new") +
+            '">' +
+            (state === "error" ? notice("Nie udało się zapisać przelewu.", "error") : "") +
+            '<div class="form-grid">' +
+            formField("date", "Data przelewu", "date", transfer.date, "required") +
+            formField(
+              "amount",
+              "Kwota (zł)",
+              "text",
+              transfer.amount,
+              'required inputmode="decimal"',
+            ) +
+            formField("sender", "Nadawca", "text", transfer.sender, "required", true) +
+            formField("title", "Tytuł", "text", transfer.title, "required", true) +
+            '</div><div class="row">' +
+            button(edit ? "Zapisz" : "Zapisz przelew", "primary", 'type="submit" value="save"') +
+            (edit
+              ? link(transferRoute(route.split("/").at(-2), "delete"), "Usuń przelew", "danger")
+              : button("Zapisz i rozlicz", "outline", 'type="submit" value="settle"')) +
+            back() +
+            "</div></form>",
+        );
+      }
+      function importPage(state) {
+        const upload =
+          '<form class="stack" data-form="csv"><div class="field"><label for="csv">Plik CSV z banku</label><input id="csv" type="file" accept=".csv,text/csv"></div>' +
+          (state === "error" ? notice("Wybierz plik w formacie CSV.", "error") : "") +
+          '<div class="row">' +
+          button("Wczytaj plik", "primary", 'type="submit"') +
+          "</div></form>";
+        const preview =
+          '<form class="stack" data-form="import"><div><h2>Podgląd importu</h2><p class="muted lead">Operacji w pliku: 3. Do wyboru: 2. Pominięto 1 operację wychodzącą.</p></div>' +
+          '<div class="stack">' +
+          [sample, registerRows[1]]
+            .map(
+              (entry, i) =>
+                '<label class="row notice"><input type="checkbox" name="row" value="' +
+                i +
+                '"><span><strong>' +
+                entry.sender +
+                "</strong> · " +
+                entry.amount +
+                ' zł<br><span class="small muted">' +
+                entry.title +
+                "</span></span></label>",
+            )
+            .join("") +
+          "</div>" +
+          '<div class="row">' +
+          button("Importuj zaznaczone (0)", "primary", 'type="submit" disabled') +
+          link(transfers + "/import", "Wybierz inny plik") +
+          "</div></form>";
+        return wrapForm("Importuj z pliku CSV", state === "preview" ? preview : upload);
+      }
+      function settlePage(state, transfer) {
+        if (state === "split" && settlement.length === 0)
+          settlement = ["Nowak Ewa (#0001)", "Wiśniewski Kuba (#0002)"];
+        return wrapForm(
+          "Rozlicz przelew",
+          transferDetails(transfer) +
+            '<form class="stack" data-form="settle"><h2>Przypisanie składek</h2>' +
+            (state === "error" ? notice("Nie udało się zapisać rozliczenia.", "error") : "") +
+            '<div class="field"><label for="settle-member">Członek</label><div class="row"><select id="settle-member" style="flex: 1"><option value="">Wybierz członka</option><option>Nowak Ewa (#0001)</option><option>Wiśniewski Kuba (#0002)</option></select>' +
+            button("Dodaj członka", "outline", 'type="button" data-add-member disabled') +
+            "</div></div>" +
+            settlement
+              .map(
+                (name, i) =>
+                  '<fieldset class="card pad form-grid"><legend>' +
+                  name +
+                  "</legend>" +
+                  formField("year-" + i, "Rok", "number", "2026", "required") +
+                  formField(
+                    "amount-" + i,
+                    "Kwota (zł)",
+                    "text",
+                    "120,00",
+                    'required inputmode="decimal"',
+                  ) +
+                  "</fieldset>",
+              )
+              .join("") +
+            '<p class="muted num">Pozostało do przypisania: ' +
+            money(
+              Math.max(0, Number(transfer.amount.replace(",", ".")) - 120 * settlement.length),
+            ) +
+            '</p><div class="row">' +
+            button(
+              "Zapisz rozliczenie",
+              "primary",
+              'type="submit"' + (settlement.length ? "" : " disabled"),
+            ) +
+            link(transfers, "Rozlicz później") +
+            "</div></form>",
+        );
+      }
+      function deletePage(state, transfer) {
+        const hasAllocations = transfer.settled && state !== "unsettled";
+        return wrapForm(
+          "Usuń przelew",
+          transferDetails(transfer) +
+            (hasAllocations
+              ? '<section class="stack"><h2>Skutek usunięcia</h2><div class="notice"><strong>Wiśniewski Tomasz (#0008)</strong><p>Składka opłacona do: 31.12.2027 → 31.12.2026</p><p>2027 · pozostanie do zapłaty 120,00 zł</p></div></section>'
+              : "<p>Ten przelew nie ma przypisań składek.</p>") +
+            '<form class="row" data-form="delete">' +
+            button(
+              hasAllocations ? "Usuń przelew i jego przypisania" : "Usuń przelew",
+              "danger",
+              'type="submit"',
+            ) +
+            back() +
+            "</form>",
+        );
+      }
+      function authPage(state) {
+        const isSignIn = route === signIn;
+        const body = isSignIn
+          ? '<form class="stack" data-form="sign-in">' +
+            (state === "error" ? notice("Nieprawidłowy e-mail lub hasło.", "error") : "") +
+            formField("email", "E-mail", "email", savedSignInEmail, "required") +
+            formField("password", "Hasło", "password", "", "required") +
+            button("Zaloguj się", "primary", 'type="submit"') +
+            "</form>"
+          : '<p class="muted">Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.</p><div>' +
+            logout() +
+            "</div>";
+        return (
+          '<main id="main" class="auth" tabindex="-1"><div class="card pad stack auth-panel">' +
+          brand(false) +
+          title(paths[route]) +
+          body +
+          "</div></main>"
+        );
+      }
+      function render() {
+        const [path, search] = location.hash.slice(1).split("?");
+        params = new URLSearchParams(search);
+        route = path || roleHome[role];
+        const transferSubpage = route.match(
+          /^\/backoffice\/transfers\/(demo|marek|zofia|tomasz|history|added-\d+|imported-\d+)\/(edit|settle|delete)$/,
+        );
+        const configPath = transferSubpage ? transferRoute("demo", transferSubpage[2]) : route;
+        if (
+          !Object.hasOwn(paths, configPath) ||
+          (route.startsWith(me) && !["member", "dual"].includes(role)) ||
+          (route.startsWith(office) && !["operator", "dual"].includes(role)) ||
+          (route === noRole && role !== "none") ||
+          (route === signIn && role !== "anonymous")
+        ) {
+          const next = url(roleHome[role]);
+          if (next !== location.hash) location.replace(next);
+          return;
+        }
+        const state = params.get("state") || "";
+        document.querySelector("#login-hint").hidden = route !== signIn;
+        roleControl.value = role;
+        screenControl.replaceChildren();
+        for (const [key, label] of Object.entries(paths)) {
+          const allowed = key.startsWith(office)
+            ? ["dual", "operator"].includes(role)
+            : key.startsWith(me)
+              ? ["dual", "member"].includes(role)
+              : key === roleHome[role];
+          if (allowed) screenControl.add(new Option(label, key, false, configPath === key));
+        }
+        stateControl.replaceChildren();
+        for (const [id, label] of states[configPath] || ordinary)
+          stateControl.add(
+            new Option(
+              label,
+              id,
+              false,
+              id === (state || (params.get("view") === "matrix" ? "matrix" : "")),
+            ),
+          );
+        document.title = paths[configPath] + " · Open Members · #86";
+        let screen;
+        if (route === signIn || route === noRole) screen = authPage(state);
+        else if (route.startsWith(me)) screen = shell("member", memberPage(state));
+        else if (route === office) screen = shell("operator", overview(state));
+        else if (route === members) screen = shell("operator", membersPage(state));
+        else if (route === transfers) screen = shell("operator", register(state));
+        else {
+          const requested = transferSubpage?.[1];
+          const transfer = registerRows.find(({ id }) => id === requested) || sample;
+          const form = route.endsWith("/import")
+            ? importPage(state)
+            : route === transfers + "/new"
+              ? addOrEdit(state, formDraft || sample, false)
+              : route.endsWith("/settle")
+                ? settlePage(state, transfer)
+                : route.endsWith("/edit")
+                  ? addOrEdit(state, transfer, true)
+                  : deletePage(state, transfer);
+          screen = shell("operator", form);
+        }
+        app.innerHTML = screen;
+        if (focusNext) {
+          window.scrollTo(0, 0);
+          app.querySelector("main").focus({ preventScroll: true });
+          focusNext = 0;
+        }
+      }
+      roleControl.onchange = () => {
+        role = roleControl.value;
+        go(roleHome[role]);
+      };
+      screenControl.onchange = () => {
+        settlement = [];
+        go(
+          screenControl.value === transferRoute("demo", "delete")
+            ? transferRoute("tomasz", "delete")
+            : screenControl.value,
+        );
+      };
+      stateControl.onchange = () => {
+        const state = stateControl.value;
+        if (route === members && state === "matrix") go(route, { view: "matrix" });
+        else if (route === members && state === "long")
+          go(route, {
+            view: params.get("view") || undefined,
+            year: params.get("year") || undefined,
+            state,
+          });
+        else go(route, { state });
+      };
+      window.addEventListener("hashchange", render);
+      app.addEventListener("click", (event) => {
+        const drawer = app.querySelector("#drawer");
+        const opener = app.querySelector("#open-menu");
+        if (event.target.closest("#open-menu")) {
+          drawer.showModal();
+          opener.setAttribute("aria-expanded", "true");
+          drawer.addEventListener(
+            "close",
+            () => {
+              opener.setAttribute("aria-expanded", "false");
+              opener.focus();
+            },
+            { once: true },
+          );
+        }
+        if (event.target === drawer || event.target.closest("#close-menu")) drawer?.close();
+        if (event.target.closest("[data-sign-out]")) {
+          role = "anonymous";
+          go(signIn);
+        }
+        if (event.target.closest("[data-add-member]")) {
+          const selected = app.querySelector("#settle-member").value;
+          if (selected && !settlement.includes(selected)) {
+            settlement.push(selected);
+            render();
+            app.querySelector("#settle-member").focus();
+          }
+        }
+        const anchor = event.target.closest("a[href^='#']");
+        if (anchor && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
+          drawer?.close();
+          if (anchor.hash !== location.hash) {
+            focusNext = 1;
+            if (!anchor.hash.includes("/settle")) settlement = [];
+          }
+        }
+      });
+      document.querySelector(".skip").addEventListener("click", (event) => {
+        event.preventDefault();
+        app.querySelector("main")?.focus();
+      });
+      app.addEventListener("change", ({ target }) => {
+        if (target.id === "settle-member")
+          app.querySelector("[data-add-member]").disabled =
+            !target.value || settlement.includes(target.value);
+        if (target.name === "row") {
+          const count = app.querySelectorAll("input[name=row]:checked").length;
+          const submit = target.form.querySelector("button[type=submit]");
+          submit.textContent = "Importuj zaznaczone (" + count + ")";
+          submit.disabled = count === 0;
+        }
+      });
+      let transferSequence = 0;
+      app.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = event.target;
+        const data = new FormData(form);
+        switch (form.dataset.form) {
+          case "sign-in": {
+            savedSignInEmail = String(data.get("email"));
+            const demoRole = {
+              "ewa@example.test": "dual",
+              "ola@example.test": "operator",
+              "kuba@example.test": "member",
+              "brak@example.test": "none",
+            }[savedSignInEmail];
+            if (demoRole) {
+              role = demoRole;
+              go(roleHome[role]);
+            } else go(signIn, { state: "error" });
+            break;
+          }
+          case "csv":
+            go(route, {
+              state: form.querySelector("#csv").files[0]?.name.toLowerCase().endsWith(".csv")
+                ? "preview"
+                : "error",
+            });
+            break;
+          case "import": {
+            const chosen = data.getAll("row").map((index) =>
+              index === "0"
+                ? sample
+                : {
+                    date: "2026-11-24",
+                    amount: "120,00",
+                    sender: "MAREK LEWANDOWSKI",
+                    title: "Składka 2026 M. Lewandowski",
+                  },
+            );
+            registerRows.unshift(
+              ...chosen.map((row) => ({
+                ...row,
+                id: "imported-" + ++transferSequence,
+                settled: false,
+              })),
+            );
+            go(transfers, { imported: chosen.length });
+            break;
+          }
+          case "new":
+          case "edit": {
+            formDraft = Object.fromEntries(data);
+            if (params.get("state") === "error") break;
+            const edit = form.dataset.form === "edit";
+            const id = edit ? route.split("/").at(-2) : "added-" + ++transferSequence;
+            const row = { ...formDraft, id, settled: false };
+            if (edit) registerRows = registerRows.map((entry) => (entry.id === id ? row : entry));
+            else registerRows.unshift(row);
+            formDraft = null;
+            if (event.submitter?.value === "settle") {
+              settlement = [];
+              go(transferRoute(id, "settle"), { from: "new" });
+            } else go(transfers, edit ? { corrected: id } : { saved: id });
+            break;
+          }
+          case "settle":
+            if (params.get("state") !== "error") {
+              const id = route.split("/").at(-2);
+              registerRows = registerRows.map((row) =>
+                row.id === id ? { ...row, settled: true } : row,
+              );
+              settlement = [];
+              go(transfers, { settled: id });
+            }
+            break;
+          case "delete":
+            registerRows = registerRows.filter((row) => row.id !== route.split("/").at(-2));
+            go(transfers, { deleted: 1 });
+            break;
+        }
+      });
+      const initial = new URLSearchParams(location.search).get("role");
+      if (Object.hasOwn(roleHome, initial)) role = initial;
+      render();
+    </script>
+  </body>
+</html>

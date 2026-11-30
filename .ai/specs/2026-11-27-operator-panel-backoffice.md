@@ -1,6 +1,7 @@
 # Operator panel: „Zaplecze” at /backoffice
 
 > ⚠️ Superseded by `.ai/specs/2026-11-27-access-landing.md` (2026-11-27) — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: shared navigation presentation only. Current state: see the new spec.
 
 Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear
 Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear

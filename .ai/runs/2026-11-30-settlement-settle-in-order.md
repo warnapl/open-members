@@ -87,6 +87,8 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
 
 ## Progress
 
+PR: #100
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Characterize

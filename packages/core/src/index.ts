@@ -59,6 +59,7 @@ export {
   type YearDues,
 } from "./dues-ledger.ts";
 export { offerAllocation } from "./allocation-offer.ts";
+export { normalizeNameText } from "./member-suggestion.ts";
 export { summarizeDues, type DuesSummary, type PaidYearRange } from "./dues-summary.ts";
 export {
   settleTransfer,

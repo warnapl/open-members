@@ -102,6 +102,7 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
 ### Phase 3: Settle screen
 
 - [x] 3.1 Add the buttons, Pomiń, notice, progress, queue pane and entry points — 83829a95
+- [x] Post-review fix: land on the register when the next lookup fails after a save — 4f3377ff
 
 ### Phase 4: Docs and archive
 

@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { formatCalendarDate } from "@/features/dates/format";
 import { formatMoney } from "@/features/money/format";
 import { TransferDetails } from "@/features/transfers/components/transfer-details";
-import { SETTLE_QUEUE_PATH, settleQueueHref, TRANSFERS_PATH } from "@/features/transfers/routes";
-import type { SettledAllocation, SettleTransfer } from "../queries";
+import {
+  SETTLE_QUEUE_PATH,
+  settleHref,
+  settleQueueHref,
+  TRANSFERS_PATH,
+} from "@/features/transfers/routes";
+import type { SettledAllocation, SettleQueue, SettleQueueItem, SettleTransfer } from "../queries";
 
 // The settle page's read-only parts (settle-transfer spec, section 5). Server Components;
 // the page loads the data.
@@ -61,9 +67,10 @@ export function SettleQueueDone({ unsettled }: { unsettled: number }) {
             <strong className="tabular-nums">{unsettled}</strong>.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href={SETTLE_QUEUE_PATH} className={buttonVariants({ size: "lg" })}>
+            {/* A plain link to the resolver (#87): see `settleQueueHref`. */}
+            <a href={SETTLE_QUEUE_PATH} className={buttonVariants({ size: "lg" })}>
               Zacznij od najstarszego
-            </Link>
+            </a>
             <Link
               href={TRANSFERS_PATH}
               className={buttonVariants({ size: "lg", variant: "outline" })}
@@ -74,6 +81,92 @@ export function SettleQueueDone({ unsettled }: { unsettled: number }) {
         </>
       )}
     </section>
+  );
+}
+
+/** „Przelew 3 z 7 nierozliczonych”: this Transfer's place among the unsettled ones (#87). */
+export function queueProgressText(queue: SettleQueue): string {
+  return `Przelew ${queue.earlier + 1} z ${queue.unsettledTotal} nierozliczonych`;
+}
+
+/**
+ * #87, at every width: the progress line and, while unsettled Transfers come earlier in
+ * order, how many with a new run from the oldest. Once a run started from the oldest, those
+ * are the Transfers it skipped.
+ */
+export function SettleQueueProgress({ queue }: { queue: SettleQueue }) {
+  return (
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-muted px-4 py-3 text-sm">
+      <p className="font-semibold tabular-nums">{queueProgressText(queue)}</p>
+      {queue.earlier > 0 ? (
+        <p className="tabular-nums">
+          Wcześniej na liście: {queue.earlier} ·{" "}
+          <a href={SETTLE_QUEUE_PATH} className="font-medium underline underline-offset-4">
+            Zacznij od najstarszego
+          </a>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function QueueItemText({ item }: { item: SettleQueueItem | SettleTransfer }) {
+  return (
+    <>
+      <span className="flex justify-between gap-2 tabular-nums">
+        <span>{formatCalendarDate(item.transferDate)}</span>
+        <span className="font-semibold whitespace-nowrap">
+          {formatMoney(item.amountMinor, item.currency)}
+        </span>
+      </span>
+      <span className="block truncate font-medium" title={item.sender}>
+        {item.sender}
+      </span>
+      <span className="block truncate text-muted-foreground" title={item.title}>
+        {item.title}
+      </span>
+    </>
+  );
+}
+
+/**
+ * #87, Q6: „Kolejne do rozliczenia” beside the form from `lg`: the current Transfer and up to
+ * 10 upcoming ones as links. Senders show only to Operators, who see them in the register.
+ */
+export function SettleQueuePane({
+  transfer,
+  queue,
+}: {
+  transfer: SettleTransfer;
+  queue: SettleQueue;
+}) {
+  return (
+    <nav
+      aria-labelledby="queue-title"
+      className="self-start overflow-hidden rounded-xl border bg-card text-sm max-lg:hidden"
+    >
+      <h2 id="queue-title" className="px-4 py-3 font-semibold">
+        Kolejne do rozliczenia
+      </h2>
+      <ol>
+        <li aria-current="page" className="border-t border-l-4 border-l-primary bg-muted px-3 py-3">
+          <QueueItemText item={transfer} />
+        </li>
+        {queue.upcoming.map((item) => (
+          <li key={item.id} className="border-t">
+            <Link
+              href={settleHref(item.id)}
+              className="block px-4 py-3 hover:bg-muted focus-visible:bg-muted"
+            >
+              <QueueItemText item={item} />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {queue.upcoming.length === 0 ? (
+        <p className="border-t px-4 py-3 text-muted-foreground">To ostatni przelew na liście.</p>
+      ) : null}
+    </nav>
   );
 }
 
@@ -132,9 +225,9 @@ export function SettledTransferView({
         </table>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Link href={settleQueueHref(cursor)} className={buttonVariants({ size: "lg" })}>
+        <a href={settleQueueHref(cursor)} className={buttonVariants({ size: "lg" })}>
           Przejdź do następnego
-        </Link>
+        </a>
         <Link href={TRANSFERS_PATH} className={buttonVariants({ size: "lg", variant: "outline" })}>
           Wróć do rejestru
         </Link>

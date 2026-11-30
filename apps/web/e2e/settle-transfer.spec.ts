@@ -21,6 +21,11 @@ async function newTransferToSettle(page: Page, transfer: { date: string; amount:
   await page.waitForLoadState("networkidle");
 }
 
+/** „Pomiń” and „Przejdź do następnego”: the queue after this Transfer's cursor (#87). */
+function afterCursorOf(date: string, transferId: string): RegExp {
+  return new RegExp(`^/backoffice/transfers/settle[?]after=${date}~[0-9]+~${transferId}$`);
+}
+
 /** The settle form's own status region (the arrival notice is another one). */
 const announcement = (page: Page) => page.locator("form p[role=status]");
 
@@ -33,7 +38,7 @@ function countPosts(page: Page): () => number {
   return () => posts;
 }
 
-test("saving lands on the register, „Rozlicz później” leaves, and a settled Transfer is read only", async ({
+test("„Zapisz i zamknij” lands on the register, „Pomiń” moves on, and a settled Transfer offers the next one (#87)", async ({
   page,
   signIn,
 }) => {
@@ -48,11 +53,13 @@ test("saving lands on the register, „Rozlicz później” leaves, and a settle
     "href",
     `/backoffice/transfers?saved=${transferId}`,
   );
-  // Opened from the register, it returns to the register.
+  await expect(page.getByRole("link", { name: "Pomiń" })).toHaveCount(0);
+  // Opened from the register, „Pomiń” goes on after this Transfer instead.
   await page.goto(settleUrl.pathname, { waitUntil: "networkidle" });
-  await expect(page.getByRole("link", { name: "Rozlicz później" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Rozlicz później" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Pomiń" })).toHaveAttribute(
     "href",
-    "/backoffice/transfers",
+    afterCursorOf("2026-06-10", transferId),
   );
 
   await chooseMember(page, "Michalski Łukasz (#0018)", "michalski");
@@ -60,16 +67,19 @@ test("saving lands on the register, „Rozlicz później” leaves, and a settle
   await amount.fill("120");
   await amount.press("Tab");
   await expect(page.getByText("Przypisano: 120,00 zł z 120,00 zł.")).toBeVisible();
-  await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
+  await page.getByRole("button", { name: "Zapisz i zamknij" }).click();
   await expect(page).toHaveURL(`/backoffice/transfers?settled=${transferId}`);
   await expect(page.getByText("Przelew został rozliczony.")).toBeVisible();
 
   await page.goto(settleUrl.pathname);
   await expect(page.getByText("Ten przelew jest już rozliczony.")).toBeVisible();
   await expect(page.locator("main form")).toHaveCount(0);
-  await expect(
-    page.getByRole("main").getByRole("link", { name: "Wróć do rejestru" }),
-  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Wróć do rejestru" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Przejdź do następnego" })).toHaveAttribute(
+    "href",
+    afterCursorOf("2026-06-10", transferId),
+  );
 
   // Łukasz's dues stay as the other journeys expect them.
   await page.goto(`/backoffice/transfers/${transferId}/delete`, { waitUntil: "networkidle" });
@@ -84,7 +94,8 @@ test("settlement keeps invalid input and clears errors only after an edit", asyn
   await signIn(DEMO.ola);
   await newTransferToSettle(page, { date: "2026-01-15", amount: "200" });
 
-  const save = page.getByRole("button", { name: "Zapisz rozliczenie" });
+  // A refused save keeps the rows and the reason, and does not move on (#87).
+  const save = page.getByRole("button", { name: "Zapisz i przejdź do następnego" });
   await save.click();
   const emptyError = page.getByText("Dodaj co najmniej jednego członka.");
   await expect(emptyError).toBeVisible();
@@ -113,6 +124,7 @@ test("settlement keeps invalid input and clears errors only after an edit", asyn
 
   await save.click();
   await expect(destination).toHaveAttribute("aria-invalid", "true");
+  await expect(page).toHaveURL(/\/settle\?from=new$/);
   await expect(destination).toHaveValue("20,001");
   await destination.fill("20");
   await expect(destination).not.toHaveAttribute("aria-invalid", "true");

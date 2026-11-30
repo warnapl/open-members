@@ -180,7 +180,7 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
   await addOffered(page, EWA);
   await addOffered(page, KUBA);
   await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
-  await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
+  await page.getByRole("button", { name: "Zapisz i zamknij" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
   await expect(sceneRow(page)).toContainText("Rozliczony");
 

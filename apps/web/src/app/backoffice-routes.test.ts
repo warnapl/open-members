@@ -40,6 +40,7 @@ describe("Operator panel routes", () => {
     expect(routes).toEqual(
       expect.arrayContaining([
         "/backoffice/transfers/settle",
+        "/backoffice/transfers/settle/done",
         "/backoffice/transfers/[transferId]/settle",
       ]),
     );

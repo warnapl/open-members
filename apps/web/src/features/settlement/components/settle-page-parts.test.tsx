@@ -13,8 +13,12 @@ import {
   SettledPreviousNotice,
   SettledTransferView,
   SettleQueueDone,
+  SettleQueuePane,
+  SettleQueueProgress,
   SettleTransferDetails,
 } from "./settle-page-parts";
+import { SettleHeading } from "./settle-heading";
+import type { SettleQueueItem } from "../queries";
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
   if (!result.ok) throw new Error(result.error);
@@ -127,5 +131,88 @@ describe("SettleQueueDone (#87)", () => {
       /<a[^>]*href="\/backoffice\/transfers\/settle"[^>]*>Zacznij od najstarszego<\/a>/,
     );
     expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+  });
+});
+
+function upcoming(index: number): SettleQueueItem {
+  return {
+    id: `0195f1a0-0000-7000-8000-00000000010${index}`,
+    transferDate: unwrap(calendarDateFromIso(`2026-11-2${index}`)),
+    amountMinor: money(12_000),
+    currency: unwrap(currencyFromCode("PLN")),
+    sender: `Nadawca ${index}`,
+    title: `Składka ${index} z bardzo długim tytułem, który się nie mieści`,
+  };
+}
+
+describe("SettleQueueProgress (#87)", () => {
+  it("Next: shows „Przelew 1 z 2 nierozliczonych” and nothing earlier", () => {
+    const html = renderToStaticMarkup(
+      <SettleQueueProgress queue={{ unsettledTotal: 2, earlier: 0, upcoming: [] }} />,
+    );
+
+    expect(text(html)).toBe("Przelew 1 z 2 nierozliczonych");
+  });
+
+  it("Skip: counts the Transfers earlier in order and starts again from the oldest", () => {
+    const html = renderToStaticMarkup(
+      <SettleQueueProgress queue={{ unsettledTotal: 3, earlier: 1, upcoming: [] }} />,
+    );
+
+    expect(text(html)).toBe(
+      "Przelew 2 z 3 nierozliczonych Wcześniej na liście: 1 · Zacznij od najstarszego",
+    );
+    expect(html).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/settle"[^>]*>Zacznij od najstarszego<\/a>/,
+    );
+  });
+});
+
+describe("SettleQueuePane (#87, Q6)", () => {
+  it("lists the current Transfer, then the upcoming ones as links, from lg only", () => {
+    const html = renderToStaticMarkup(
+      <SettleQueuePane
+        transfer={transfer}
+        queue={{ unsettledTotal: 3, earlier: 0, upcoming: [upcoming(1), upcoming(2)] }}
+      />,
+    );
+
+    expect(html).toMatch(/^<nav aria-labelledby="queue-title" class="[^"]*max-lg:hidden/);
+    expect(html).toContain(
+      '<h2 id="queue-title" class="px-4 py-3 font-semibold">Kolejne do rozliczenia</h2>',
+    );
+    const items = [...html.matchAll(/<li([^>]*)>(.*?)<\/li>/g)];
+    expect(items.map((match) => text(match[2] ?? ""))).toEqual([
+      `20.11.2026 240,00${NBSP}zł Ewa &lt;b&gt;Nowak&lt;/b&gt; Składka 2026 Ewa i Kuba`,
+      `21.11.2026 120,00${NBSP}zł Nadawca 1 Składka 1 z bardzo długim tytułem, który się nie mieści`,
+      `22.11.2026 120,00${NBSP}zł Nadawca 2 Składka 2 z bardzo długim tytułem, który się nie mieści`,
+    ]);
+    expect(items[0]?.[1]).toContain('aria-current="page"');
+    expect(items[0]?.[2]).not.toContain("<a");
+    expect(items[1]?.[2]).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/0195f1a0-0000-7000-8000-000000000101\/settle"/,
+    );
+    // The full title stays available where it is truncated.
+    expect(html).toContain('title="Składka 1 z bardzo długim tytułem, który się nie mieści"');
+    expect(html).not.toContain("To ostatni przelew na liście.");
+  });
+
+  it("says when the current Transfer is the last one", () => {
+    const html = renderToStaticMarkup(
+      <SettleQueuePane
+        transfer={transfer}
+        queue={{ unsettledTotal: 1, earlier: 0, upcoming: [] }}
+      />,
+    );
+
+    expect(html).toContain("To ostatni przelew na liście.");
+  });
+});
+
+describe("SettleHeading (#87)", () => {
+  it("is a heading that can take focus but is not in the tab order", () => {
+    expect(renderToStaticMarkup(<SettleHeading>Rozlicz przelew</SettleHeading>)).toMatch(
+      /^<h1 tabindex="-1"[^>]*>Rozlicz przelew<\/h1>$/,
+    );
   });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { settleAfterSettledHref, settleHref, settleQueueHref, SETTLE_QUEUE_PATH } from "./routes";
+import {
+  settleAfterSettledHref,
+  settleHref,
+  settleQueueDoneHref,
+  settleQueueHref,
+  SETTLE_QUEUE_PATH,
+} from "./routes";
 
 // Synthetic values only (engineering standards, principle 5).
 const ID = "0195f1a0-0000-7000-8000-000000000001";
@@ -17,6 +23,11 @@ describe("the settle queue's addresses (#87)", () => {
     expect(settleQueueHref(CURSOR, true)).toBe(
       `/backoffice/transfers/settle?after=${CURSOR}&settled=1`,
     );
+  });
+
+  it("ends at the completion state, with or without the settled notice", () => {
+    expect(settleQueueDoneHref()).toBe("/backoffice/transfers/settle/done");
+    expect(settleQueueDoneHref(true)).toBe("/backoffice/transfers/settle/done?settled=1");
   });
 
   it("opens a Transfer's settle screen with the settled notice", () => {

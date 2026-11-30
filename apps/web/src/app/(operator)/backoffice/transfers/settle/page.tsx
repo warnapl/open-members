@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import {
-  SettledPreviousNotice,
-  SettleQueueDone,
-} from "@/features/settlement/components/settle-page-parts";
 import { resolveSettleQueue } from "@/features/settlement/queries";
-import { settleAfterSettledHref, settleHref } from "@/features/transfers/routes";
+import {
+  settleAfterSettledHref,
+  settleHref,
+  settleQueueDoneHref,
+} from "@/features/transfers/routes";
 import { requireOperator } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Rozliczaj po kolei · Open Members" };
 
 type Props = PageProps<"/backoffice/transfers/settle">;
 
-// The settle queue's resolver (#87 spec, Architecture › Web): the only place that decides
-// "next", so „Pomiń”, „Zapisz i przejdź do następnego” and „Rozliczaj po kolei” share one
-// rule. It opens the next unsettled Transfer after `?after=`, or the oldest, or renders the
-// completion state. The guard, the search parameters and the database are read inside the
-// boundary (Cache Components).
+// The settle queue's resolver (#87 spec, Architecture › Web). Its query, `resolveSettleQueue`,
+// is the only place that decides "next", so „Pomiń”, „Zapisz i przejdź do następnego” and
+// „Rozliczaj po kolei” share one rule. It opens the next unsettled Transfer after `?after=`,
+// or the oldest, or else the completion state at `/backoffice/transfers/settle/done`. It
+// renders nothing of its own and is reached by full loads only (`settleQueueHref`). The
+// guard, the search parameters and the database are read inside the boundary.
 export default function SettleQueuePage({ searchParams }: Props) {
   return (
     <Suspense fallback={null}>
@@ -26,7 +27,7 @@ export default function SettleQueuePage({ searchParams }: Props) {
   );
 }
 
-async function SettleQueue({ searchParams }: Pick<Props, "searchParams">) {
+async function SettleQueue({ searchParams }: Pick<Props, "searchParams">): Promise<never> {
   const ctx = await requireOperator();
   const params = await searchParams;
   // A repeated or malformed `after` is ignored: the run starts from the oldest.
@@ -38,12 +39,5 @@ async function SettleQueue({ searchParams }: Pick<Props, "searchParams">) {
   if (step.kind === "next") {
     redirect(settled ? settleAfterSettledHref(step.transferId) : settleHref(step.transferId));
   }
-
-  return (
-    <>
-      <h1 className="text-3xl font-semibold tracking-tight">Koniec listy</h1>
-      {settled ? <SettledPreviousNotice /> : null}
-      <SettleQueueDone unsettled={step.unsettled} />
-    </>
-  );
+  redirect(settleQueueDoneHref(settled));
 }

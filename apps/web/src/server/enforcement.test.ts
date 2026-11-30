@@ -436,8 +436,10 @@ describe("the real tree", () => {
     );
   });
 
-  it("guards the settle queue's resolver page (#87)", () => {
-    const page = "src/app/(operator)/backoffice/transfers/settle/page.tsx";
+  it.each([
+    "src/app/(operator)/backoffice/transfers/settle/page.tsx",
+    "src/app/(operator)/backoffice/transfers/settle/done/page.tsx",
+  ])("guards the settle queue's page %s (#87)", (page) => {
     const file = files.find((candidate) => candidate.path === page);
     expect(file, page).toBeDefined();
     expect(classifyRouteFile(file ?? { path: page, text: "" })).toEqual({

@@ -24,7 +24,7 @@ import {
 } from "@/features/transfers/queries";
 import {
   settleHref,
-  settleQueueHref,
+  settleQueueDoneHref,
   transferCorrectedHref,
   transferDeletedHref,
   transferSavedHref,
@@ -539,12 +539,9 @@ export const operatorOperations: OperatorOperation[] = [
       transferId: firstRow(world.b.transfers),
     }),
     missingTargetInput: (world) => ({ ...settleInputOfA(world), transferId: randomUUID() }),
-    // The next unsettled Transfer after A's settled one: never B's, which is dated later.
-    successRedirect: (world) => {
-      const [transfer] = world.a.transfers;
-      if (!transfer) throw new Error("The world has no Transfers in A.");
-      return settleQueueHref(queueCursor(transfer), true);
-    },
+    // No unsettled Transfer of A comes after the settled one, so the completion state: never
+    // B's Transfer, which is dated later.
+    successRedirect: () => settleQueueDoneHref(true),
     formData: true,
   },
   {

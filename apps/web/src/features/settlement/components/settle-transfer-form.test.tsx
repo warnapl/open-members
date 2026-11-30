@@ -29,6 +29,7 @@ import { memberItemText, NO_MEMBER_FOUND } from "./member-search";
 import {
   blocksImplicitSubmit,
   currentRowErrors,
+  formIdPrefix,
   rowErrorsOf,
   settleFormMessage,
   SettleTransferForm,
@@ -782,28 +783,51 @@ function render({
       rowErrors={rowErrors}
       pending={pending}
       from={from}
+      cursor={CURSOR}
       onEvent={() => {}}
       onSubmit={() => {}}
     />,
   );
 }
 
+/** The Transfer's queue cursor, as the page passes it. */
+const CURSOR = "2026-11-20~1794096000000~0195f1a0-0000-7000-8000-000000000001";
+const NEXT_HREF = `/backoffice/transfers/settle?after=${CURSOR}`;
+
+describe("formIdPrefix (#87)", () => {
+  it("gives each Transfer's form its own id prefix from the end of its UUID", () => {
+    expect(formIdPrefix("0195f1a0-0000-7000-8000-000000000001")).toBe("t000000000001-");
+    expect(formIdPrefix("0195f1a0-0000-7000-8000-0000000000e2")).not.toBe(
+      formIdPrefix("0195f1a0-0000-7000-8000-0000000000e3"),
+    );
+  });
+});
+
 describe("SettleTransferForm markup", () => {
   it("renders on the server with the picker, hidden fields and buttons", () => {
-    const html = renderToStaticMarkup(<SettleTransferForm data={formData()} from={null} />);
+    const html = renderToStaticMarkup(
+      <SettleTransferForm data={formData()} from={null} cursor={CURSOR} />,
+    );
 
     expect(html).toMatch(/<form[^>]*novalidate/i);
-    expect(html).toMatch(/<label[^>]*for="settle-member"[^>]*>Wyszukaj członka<\/label>/);
+    // Ids carry the Transfer's prefix (#87): a left settle page stays in the DOM, hidden.
     expect(html).toMatch(
-      /<input[^>]*role="combobox"[^>]*id="settle-member"[^>]*placeholder="Nazwisko lub imię"/,
+      /<label[^>]*for="t000000000001-settle-member"[^>]*>Wyszukaj członka<\/label>/,
     );
+    expect(html).toMatch(
+      /<input[^>]*role="combobox"[^>]*id="t000000000001-settle-member"[^>]*placeholder="Nazwisko lub imię"/,
+    );
+    expect(html).not.toMatch(/ (id|for)="(settle|row|block)-/);
     expect(html).not.toContain("<select");
     expect(html).toMatch(
       /<input type="hidden" name="transferId" value="0195f1a0-0000-7000-8000-000000000001"/,
     );
     expect(html).toMatch(/<input type="hidden" name="version" value="3"/);
     expect(html).toMatch(/<input type="hidden" name="allocations" value="\[\]"/);
-    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz rozliczenie<\/button>/);
+    const primary = /<button([^>]*)>Zapisz i przejdź do następnego<\/button>/.exec(html)?.[1];
+    expect(primary).toContain('type="submit"');
+    expect(primary).toContain('name="then"');
+    expect(primary).toContain('value="next"');
     expect(html).toContain('<p role="status" class="text-sm"></p>');
   });
 
@@ -934,25 +958,63 @@ describe("SettleTransferForm markup", () => {
     expect(html).toMatch(/<input[^>]*id="row-2-amount"[^>]*value="60"/);
   });
 
-  it("shows an already-settled refusal with a link back to the register", () => {
-    const html = render({ serverState: { ok: false, error: "settlement.already_settled" } });
+  it.each(["settlement.already_settled", "transfer.not_found"] as const)(
+    "offers „Przejdź do następnego” and the register after %s (#87)",
+    (error) => {
+      const html = render({ serverState: { ok: false, error } });
 
-    expect(html).toContain("Ten przelew jest już rozliczony.");
-    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+      expect(html).toContain(
+        error === "settlement.already_settled"
+          ? "Ten przelew jest już rozliczony."
+          : "Nie ma takiego przelewu w rejestrze.",
+      );
+      expect(html).toContain(`href="${NEXT_HREF}"`);
+      expect(html).toMatch(/<a[^>]*href="[^"]*after=[^"]*"[^>]*>Przejdź do następnego<\/a>/);
+      expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    },
+  );
+
+  it.each<[string, SettleTransferState]>([
+    ["a stale form", { ok: false, error: "settlement.stale" }],
+    ["a failed save", { ok: false, error: "settlement.save_failed" }],
+    ["a sum mismatch", { ok: false, formErrors: ["Przypisz całą kwotę."], fieldErrors: {} }],
+  ])("keeps the form and does not offer to move on after %s (#87)", (_, serverState) => {
+    expect(render({ serverState })).not.toContain("Przejdź do następnego");
   });
 
-  it("disables saving only while pending", () => {
-    expect(render({ pending: true })).toMatch(
+  it("orders the actions: save and move on, save and close, then „Pomiń” (#87)", () => {
+    const html = render();
+    const order = ["Zapisz i przejdź do następnego", "Zapisz i zamknij", "Pomiń"].map((label) =>
+      html.indexOf(label),
+    );
+
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((left, right) => left - right)).toEqual(order);
+    // „Zapisz i zamknij” sends no `then`, so the save lands on the register as before.
+    const close = /<button([^>]*)>Zapisz i zamknij<\/button>/.exec(html)?.[1];
+    expect(close).toContain('type="submit"');
+    expect(close).not.toContain("name=");
+    const skip = /<a([^>]*)>Pomiń<\/a>/.exec(html)?.[1];
+    expect(skip).toContain(`href="${NEXT_HREF}"`);
+    expect(html).not.toContain("Rozlicz później");
+  });
+
+  it("disables both saves only while pending", () => {
+    const pending = render({ pending: true });
+    expect(pending).toMatch(
       /<button[^>]*type="submit"[^>]*disabled=""[^>]*>Zapisywanie…<\/button>/,
     );
+    expect(pending).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Zapisz i zamknij/);
     expect(render()).not.toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
   });
 
-  it("sends „Rozlicz później” to the saved Transfer after „Zapisz i rozlicz” (P11), else to the register", () => {
-    expect(render({ from: "new" })).toMatch(
+  it("keeps „Rozlicz później” to the saved Transfer after „Zapisz i rozlicz” (P11), in place of „Pomiń”", () => {
+    const html = render({ from: "new" });
+
+    expect(html).toMatch(
       /<a[^>]*href="\/backoffice\/transfers\?saved=0195f1a0-0000-7000-8000-000000000001"[^>]*>Rozlicz później<\/a>/,
     );
-    expect(render()).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Rozlicz później<\/a>/);
+    expect(html).not.toContain("Pomiń");
   });
 
   it("shows the running total", () => {

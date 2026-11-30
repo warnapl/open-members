@@ -209,15 +209,8 @@ describe("the demo scene (#17)", () => {
 describe("`then` after a save (#87)", () => {
   const next = { then: "next" };
 
-  /** The queue cursor of a stored Transfer, as the resolver reads it. */
-  async function cursorOf(transferId: string): Promise<string> {
-    const row = await db.transfer.findUniqueOrThrow({ where: { id: transferId } });
-    const date = row.transferDate.toISOString().slice(0, 10);
-    return `${date}~${row.createdAt.getTime()}~${row.id}`;
-  }
-
   it.each<Encoding>(["object", "FormData"])(
-    "opens the queue after the saved Transfer with then=next from %s input",
+    "ends the run at the completion state when nothing comes after, from %s input",
     async (encoding) => {
       const { ewa, kuba, transfer } = await demoScene();
 
@@ -231,12 +224,36 @@ describe("`then` after a save (#87)", () => {
         next,
       );
 
-      expect(result).toEqual({
-        redirect: `/backoffice/transfers/settle?after=${await cursorOf(transfer.id)}&settled=1`,
-      });
+      expect(result).toEqual({ redirect: "/backoffice/transfers/settle/done?settled=1" });
       expect(await allocationsOf(transfer.id)).toHaveLength(2);
     },
   );
+
+  it("Next: opens the next unsettled Transfer after the saved one, skipping settled and earlier ones", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+    await buildTransfer(ctx.organizationId, { transferDate: "2026-11-01" });
+    const settledLater = await buildTransfer(ctx.organizationId, { transferDate: "2026-11-21" });
+    await buildAllocation(ctx.organizationId, {
+      transferId: settledLater.id,
+      memberId: ewa.id,
+      duesYear: 2027,
+    });
+    const next = await buildTransfer(ctx.organizationId, { transferDate: "2026-11-22" });
+    await buildTransfer(orgB, { transferDate: "2026-11-20" });
+
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "120" },
+      ],
+      "FormData",
+      { then: "next" },
+    );
+
+    // Straight to the Transfer: Next.js does not follow the resolver's second redirect.
+    expect(result).toEqual({ redirect: `/backoffice/transfers/${next.id}/settle?settled=1` });
+  });
 
   it.each([
     ["no then", {}],
@@ -293,7 +310,7 @@ describe("`then` after a save (#87)", () => {
     ]);
     expect(both).toEqual(
       expect.arrayContaining([
-        { redirect: expect.stringMatching(/^\/backoffice\/transfers\/settle\?after=/) },
+        { redirect: "/backoffice/transfers/settle/done?settled=1" },
         { result: { ok: false, error: "settlement.already_settled" } },
       ]),
     );

@@ -1,5 +1,7 @@
 # Settlement: an Operator settles a Transfer
 
+> ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Resolved decisions › Q5 (where the Operator lands after saving); Proposed Solution › 5. Pages and components, the Member picker without search, „Zapisz rozliczenie” and „Rozlicz później” outside the add-form arrival (D53, D54). Current state: see the new spec.
+
 > ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
 
 > ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-card.md` (2026-11-26) — sections: Data Model › Seed and builders, the sentence on Ola's unpaid 2025; Implementation Plan › Follow-ups, #25 line, in part (Ola's one demo Transfer). Current state: see the new spec.

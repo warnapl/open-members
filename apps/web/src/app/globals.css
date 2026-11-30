@@ -15,7 +15,7 @@
  * - `color-scheme` follows the same switch, so native controls the browser draws itself (the
  *   open list of a `<select>`, the date picker, scrollbars) match the page instead of showing
  *   light text on a white popup.
- * - No sidebar or chart tokens until a component needs them.
+ * - Rail and ledger surfaces follow the approved application layout.
  */
 
 @theme inline {
@@ -24,6 +24,7 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-rail: var(--rail);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -59,9 +60,10 @@
   color-scheme: light;
   --radius: 0.625rem;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
+  --rail: oklch(0.9876 0.0017 247.839);
+  --background: oklch(0.9749 0.0025 228.784);
+  --foreground: oklch(0.2404 0.0172 229.968);
+  --card: oklch(1 0 89.876);
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
@@ -69,26 +71,27 @@
   --primary-foreground: oklch(0.984 0.019 200.873);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.52 0.105 223.128);
-  --accent-foreground: oklch(0.984 0.019 200.873);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
+  --muted: oklch(0.9584 0.0045 214.329);
+  --muted-foreground: oklch(0.4642 0.0236 229.539);
+  --accent: oklch(0.9365 0.0154 212.002);
+  --accent-foreground: oklch(0.4178 0.0727 226.917);
+  --destructive: oklch(0.47 0.1564 21.001);
+  --border: oklch(0.9083 0.0086 225.09);
+  --input: oklch(0.625 0.0193 229.175);
+  --ring: oklch(0.479 0.0836 223.83);
 
-  /* Proposed in #30, pending confirmation in review. Text contrast on --background is at least 4.5:1. */
-  --success: oklch(0.527 0.154 150.069);
-  --attention: oklch(0.555 0.163 48.998);
+  /* Status text accompanies a visible label. */
+  --success: oklch(0.4373 0.0845 162.881);
+  --attention: oklch(0.4751 0.0983 67.905);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: oklch(0.141 0.005 285.823);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.21 0.006 285.885);
+    --rail: oklch(0.2238 0.0152 226.928);
+    --background: oklch(0.1954 0.011 229.641);
+    --foreground: oklch(0.9654 0.0079 216.624);
+    --card: oklch(0.2408 0.015 226.806);
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.21 0.006 285.885);
     --popover-foreground: oklch(0.985 0 0);
@@ -96,23 +99,27 @@
     --primary-foreground: oklch(0.302 0.056 229.695);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.274 0.006 286.033);
-    --muted-foreground: oklch(0.705 0.015 286.067);
-    --accent: oklch(0.45 0.085 224.283);
-    --accent-foreground: oklch(0.984 0.019 200.873);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.552 0.016 285.938);
+    --muted: oklch(0.289 0.0176 227.335);
+    --muted-foreground: oklch(0.7953 0.0193 227.349);
+    --accent: oklch(0.3428 0.039 225.296);
+    --accent-foreground: oklch(0.8802 0.0714 216.322);
+    --destructive: oklch(0.8363 0.0916 13.307);
+    --border: oklch(0.3661 0.0198 227.577);
+    --input: oklch(0.5986 0.0251 229.375);
+    --ring: oklch(0.8269 0.0879 216.241);
 
-    --success: oklch(0.792 0.209 151.711);
-    --attention: oklch(0.828 0.189 84.429);
+    --success: oklch(0.8509 0.0823 158.307);
+    --attention: oklch(0.8487 0.1087 80.781);
   }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   html {
     @apply font-sans;

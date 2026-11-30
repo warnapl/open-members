@@ -82,14 +82,27 @@ describe("design tokens in globals.css", () => {
     ["light", ":root {"],
     ["dark", "@media (prefers-color-scheme: dark) {"],
   ])("keeps status and primary text readable in %s mode", (_mode, marker) => {
-    const background = tokenColour(marker, "--background");
     const primary = tokenColour(marker, "--primary");
     // --primary is also text: the button "link" variant uses text-primary.
     const textColours = ["--success", "--attention", "--destructive", "--muted-foreground"];
-    for (const token of [...textColours, "--primary"]) {
-      const ratio = contrastRatio(tokenColour(marker, token), background);
-      expect(ratio, `${token} on --background`).toBeGreaterThanOrEqual(4.5);
+    for (const surface of ["--background", "--card", "--rail", "--muted"]) {
+      const background = tokenColour(marker, surface);
+      for (const token of [...textColours, "--primary", "--foreground"]) {
+        expect(
+          contrastRatio(tokenColour(marker, token), background),
+          token + " on " + surface,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const token of ["--ring", "--input"]) {
+        expect(
+          contrastRatio(tokenColour(marker, token), background),
+          token + " on " + surface,
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
+    expect(
+      contrastRatio(tokenColour(marker, "--accent-foreground"), tokenColour(marker, "--accent")),
+    ).toBeGreaterThanOrEqual(4.5);
     const buttonText = contrastRatio(tokenColour(marker, "--primary-foreground"), primary);
     expect(buttonText, "--primary-foreground on --primary").toBeGreaterThanOrEqual(4.5);
   });

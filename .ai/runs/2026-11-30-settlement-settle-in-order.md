@@ -74,6 +74,14 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
 
 - **Money (`risk-high`).** The save path is unchanged. `then` only chooses the redirect after a successful save, and the cursor comes from the claimed row. R03, R08 and R09 are still enforced server-side.
 - **Redirect from a streamed page.** The resolver redirects inside the Suspense boundary, as the guards already do. For a browser this is a client-side navigation; without JavaScript, a meta refresh.
+- **Decision during the run: the client router replays the resolver's earlier redirect.** Cache Components keep visited pages mounted, hidden (React Activity). After „Pomiń” had visited the resolver, a Server Action redirect to it (`then=next`) refreshed the Transfer left earlier instead of opening the next one; the E2E run caught it. Three changes keep the spec's behaviour:
+  - the action asks `resolveSettleQueue` itself and redirects straight to the next Transfer's settle screen with `?settled=1`;
+  - with nothing left, both the action and the resolver go to the completion state at `/backoffice/transfers/settle/done`, a page that never redirects;
+  - every link to the resolver is a plain `<a>`, so a full load asks the server each time.
+
+  `resolveSettleQueue` stays the only rule for "next". The resolver URL keeps its contract (`?after=`, `?settled=1`). The completion URL is an additive page URL, listed in BACKWARD_COMPATIBILITY.md.
+
+- **Duplicate ids in hidden pages.** For the same reason, a settle page the Operator left stays in the DOM. The settle form's ids are prefixed per Transfer, so a label, `aria-describedby` or focus target never resolves to the hidden form.
 - **Forged cursor.** It is never looked up; it only positions the run inside the caller's own Organization's queue (spec, Edge cases).
 - **E2E shares one seeded database.** The run test uses its own dated Transfers and asserts counts relative to them.
 
@@ -93,9 +101,9 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
 
 ### Phase 3: Settle screen
 
-- [ ] 3.1 Add the buttons, Pomiń, notice, progress, queue pane and entry points
+- [x] 3.1 Add the buttons, Pomiń, notice, progress, queue pane and entry points — 83829a95
 
 ### Phase 4: Docs and archive
 
-- [ ] 4.1 Update BACKWARD_COMPATIBILITY.md and docs/demo.md
-- [ ] 4.2 Archive the Phase 2 requirements into the settlement capability
+- [x] 4.1 Update BACKWARD_COMPATIBILITY.md and docs/demo.md — 9e509580
+- [x] 4.2 Archive the Phase 2 requirements into the settlement capability — 150deeae

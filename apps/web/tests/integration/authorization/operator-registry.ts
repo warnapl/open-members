@@ -24,10 +24,10 @@ import {
 } from "@/features/transfers/queries";
 import {
   settleHref,
+  settleQueueHref,
   transferCorrectedHref,
   transferDeletedHref,
   transferSavedHref,
-  transferSettledHref,
   transfersImportedHref,
 } from "@/features/transfers/routes";
 import {
@@ -309,6 +309,8 @@ function settleInputOfA(world: World): ActionInput {
       { memberId: first.id, duesYear: 2026, amount: "120" },
       { memberId: second.id, duesYear: 2026, amount: "120,00" },
     ]),
+    // „Zapisz i przejdź do następnego” (#87); settle-transfer.int.test.ts covers no `then`.
+    then: "next",
   };
 }
 
@@ -537,7 +539,12 @@ export const operatorOperations: OperatorOperation[] = [
       transferId: firstRow(world.b.transfers),
     }),
     missingTargetInput: (world) => ({ ...settleInputOfA(world), transferId: randomUUID() }),
-    successRedirect: (world) => transferSettledHref(firstRow(world.a.transfers)),
+    // The next unsettled Transfer after A's settled one: never B's, which is dated later.
+    successRedirect: (world) => {
+      const [transfer] = world.a.transfers;
+      if (!transfer) throw new Error("The world has no Transfers in A.");
+      return settleQueueHref(queueCursor(transfer), true);
+    },
     formData: true,
   },
   {

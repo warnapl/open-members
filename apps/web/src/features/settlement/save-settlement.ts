@@ -30,6 +30,7 @@ import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
 import { safeErrorLabel } from "@/server/safe-error";
 import { rowFieldKey, settlementIssueErrors, type SettlementErrors } from "./messages";
+import { queueCursorOf } from "./queue";
 import type { SettleTransferInput } from "./schemas";
 
 // The save of one Settlement (settle-transfer spec, section 4, "The save"). Everything runs
@@ -58,7 +59,12 @@ class RatesNotConfigured extends Error {
   }
 }
 
-export type SavedSettlement = { ok: true } | { ok: false; result: ActionResult<never> };
+/**
+ * A saved Settlement carries the settled Transfer's queue cursor, read from the claimed row,
+ * so `then=next` goes on after it (#87); a refusal carries the action's result.
+ */
+export type SavedSettlement =
+  { ok: true; cursor: string } | { ok: false; result: ActionResult<never> };
 
 function money(minorUnits: bigint | number): Money {
   // Every amount column's CHECK keeps it a positive safe integer.
@@ -202,6 +208,7 @@ export async function saveSettlement(
   action: string,
 ): Promise<SavedSettlement> {
   let claimFailure: ClaimFailure | null = null;
+  let cursor = "";
   try {
     await db.$transaction(async (tx) => {
       claimFailure = await claimTransfer(tx, ctx, input);
@@ -209,7 +216,13 @@ export async function saveSettlement(
 
       const transfer = await tx.transfer.findFirstOrThrow({
         where: { organizationId: ctx.organizationId, id: input.transferId },
-        select: { amountMinor: true, currency: true, transferDate: true },
+        select: {
+          id: true,
+          amountMinor: true,
+          currency: true,
+          transferDate: true,
+          createdAt: true,
+        },
       });
       const transferCurrency = currency(transfer.currency);
       const transferAmount = money(transfer.amountMinor);
@@ -289,6 +302,7 @@ export async function saveSettlement(
         })),
       });
       // `decided.value.events` (TransferSettled) has no consumer yet (spec, section 1).
+      cursor = queueCursorOf(transfer);
     });
   } catch (error) {
     if (error instanceof SettlementRefused) {
@@ -305,5 +319,5 @@ export async function saveSettlement(
     return { ok: false, result: { ok: false, error: "settlement.save_failed" } };
   }
   if (claimFailure) return { ok: false, result: { ok: false, error: claimFailure } };
-  return { ok: true };
+  return { ok: true, cursor };
 }

@@ -1,4 +1,4 @@
-# D49 — Members and Operators have distinct workspace navigation
+# D52 — Members and Operators have distinct workspace navigation
 
 - Date, owner: 2026-11-29, Damian Tarnacki (product owner).
 - Context: Q1 and Q4 of the #86 handoff chose separate workspaces. The owner accepted their layout and breakpoint in [specification revision 3](../../2026-11-29-application-layout.md).

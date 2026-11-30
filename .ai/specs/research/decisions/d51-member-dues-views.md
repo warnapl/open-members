@@ -1,4 +1,4 @@
-# D48 — The members list offers Lista and Lata
+# D51 — The members list offers Lista and Lata
 
 - Date, owner: 2026-11-29, Damian Tarnacki (product owner).
 - Context: D34 chose a text-only presentation for one row per Member. The owner subsequently chose both views in Q3 of the #86 handoff and approved the detailed behavior in [specification revision 3](../../2026-11-29-application-layout.md).

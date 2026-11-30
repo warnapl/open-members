@@ -357,7 +357,7 @@ The system SHALL use a consistent visual identity on Member and Operator pages, 
 
 ## 📝 Decisions in play
 
-The product brief says under D34, “The members list has one row per Member, with the paid years as text, not a column per year.” [D48](research/decisions/d48-member-dues-views.md) replaces the text-only restriction and retains one row per Member and the compact option. [D49](research/decisions/d49-distinct-workspace-navigation.md) replaces shared navigation and the older single-link Operator navigation presentation. D37–D41 role and landing semantics, D33, D35, D45, N02, R01/R06/R09 and D24 govern the design. D15/D17 matching changes are tracked in #87.
+The product brief says under D34, “The members list has one row per Member, with the paid years as text, not a column per year.” [D51](research/decisions/d51-member-dues-views.md) replaces the text-only restriction and retains one row per Member and the compact option. [D52](research/decisions/d52-distinct-workspace-navigation.md) replaces shared navigation and the older single-link Operator navigation presentation. D37–D41 role and landing semantics, D33, D35, D45, N02, R01/R06/R09 and D24 govern the design. D15/D17 matching changes are tracked in #87.
 
 ## 📋 Phasing
 

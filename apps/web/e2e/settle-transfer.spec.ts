@@ -116,3 +116,19 @@ test("settlement offers each Member's oldest unpaid year and swaps a block's Mem
     "2026 (należne 120,00 zł) – już wybrany",
   );
 });
+
+test("Enter in an amount field submits the settle form", async ({ page, signIn }) => {
+  await signIn(DEMO.ola);
+  await newTransferToSettle(page, { date: "2026-04-10", amount: "200" });
+
+  await page.getByLabel("Członek", { exact: true }).selectOption({ label: "Nowak Ewa (#0001)" });
+  await page.getByRole("button", { name: "Dodaj członka" }).click();
+  const amount = page.getByRole("group", { name: /wiersz 1$/ }).getByLabel("Kwota");
+  await expect(amount).toHaveValue("120,00");
+
+  await amount.press("Enter");
+  await expect(
+    page.getByText("Przypisz całą kwotę przelewu. Pozostało do przypisania: 80,00 zł."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/settle\?from=new$/);
+});

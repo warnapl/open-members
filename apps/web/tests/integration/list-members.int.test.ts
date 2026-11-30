@@ -210,6 +210,22 @@ describe("listMembers shows the years from the ledger (R06, D33, Q2)", () => {
     expect(row).toMatchObject({ paidYears: [{ from: 2026, to: 2026 }], partialYears: [] });
   });
 
+  it("keeps historic and advance years together in the default compact summary", async () => {
+    const member = await buildMemberProfile(ctxA.organizationId, { duesStartDate: "2010-01-01" });
+    await payYears(member, 2010, 2011, 2034);
+    await allocate(member, 2035, 1_234);
+
+    const { rows } = await listMembers(ctxA, { page: 1 });
+
+    expect(rows[0]).toMatchObject({
+      paidYears: [
+        { from: 2010, to: 2011 },
+        { from: 2034, to: 2034 },
+      ],
+      partialYears: [{ year: 2035, dueMinor: 10_766 }],
+    });
+  });
+
   it("lists several partial years oldest first and a Member with nothing paid", async () => {
     const ewa = await buildMemberProfile(ctxA.organizationId, {
       lastName: "A-Ewa",

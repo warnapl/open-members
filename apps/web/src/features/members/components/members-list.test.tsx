@@ -127,10 +127,11 @@ describe("MembersList", () => {
     expect(html).toBe("<p>W organizacji nie ma jeszcze członków.</p>");
   });
 
-  it("has no form control and no link besides the pager (N02)", () => {
+  it("offers only the pager, without controls for selecting a view or year window", () => {
     const html = render(list({ page: 2, pageCount: 3, total: 120 }));
 
     expect(html).not.toMatch(/<(form|input|select|textarea|button)\b/);
+    expect(html).not.toMatch(/>(Lista|Lata|Poprzednie lata|Następne lata)</);
     expect([...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((match) => match[1])).toEqual([
       "/backoffice/members?page=1",
       "/backoffice/members?page=3",

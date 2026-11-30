@@ -29,4 +29,10 @@ describe("parseMembersPageParams", () => {
       page: 2,
     });
   });
+
+  it("ignores the proposed view and year parameters on an existing page bookmark", () => {
+    expect(parseMembersPageParams({ page: "02", view: "matrix", year: "2024" })).toEqual({
+      page: 2,
+    });
+  });
 });

@@ -1,15 +1,16 @@
 # Access: an Operator who is not a Member uses only „Zaplecze”
 
-> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: navigation presentation only. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-29-application-layout.md` (2026-11-29) — sections: navigation presentation only. Current state: see the new spec.
 
-Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives
-Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile"
-Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”
-Extends: .ai/specs/2026-11-27-access-landing.md
+Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives
+Supersedes: .ai/specs/implemented/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile"
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-card.md — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”
+Extends: .ai/specs/implemented/2026-11-27-access-landing.md
 
 Status: **Approved (revision 2), 2026-11-28.** Revision 1 was written by `om-auto-write-spec` in autonomous mode and merged in PR #79 before review. Revision 2 (2026-11-28) applies the owner's answers to Q2–Q5 given in chat the same day: a general role table, Member derived rather than stored, the old role column dropped in this story (D46), and no legacy handling in the demo seed. The owner approved revision 2 on 2026-11-28, including the autonomous defaults Q1 and Q6, before implementation (PR #80).
+Implemented: [#81](https://github.com/warnapl/open-members/pull/81). Moved to `implemented/` on 2026-12-01.
 Story: [#69](https://github.com/warnapl/open-members/issues/69) `access/operator-without-membership` · Task: [#70](https://github.com/warnapl/open-members/issues/70) `role-schema` (built here) · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Depends on: [#68](https://github.com/warnapl/open-members/issues/68) (merged in PR #77)
-Design authority: [product brief](product-brief.md) (D37, D41, D44, D46; N02; A02) · [d37](research/decisions/d37-operator-need-not-be-member.md), [d41](research/decisions/d41-land-on-highest-role-panel.md), [d44](research/decisions/d44-demo-operator-not-member.md) and [d46](research/decisions/d46-drop-profile-role-column-now.md) records · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §1 Database schema
+Design authority: [product brief](../product-brief.md) (D37, D41, D44, D46; N02; A02) · [d37](../research/decisions/d37-operator-need-not-be-member.md), [d41](../research/decisions/d41-land-on-highest-role-panel.md), [d44](../research/decisions/d44-demo-operator-not-member.md) and [d46](../research/decisions/d46-drop-profile-role-column-now.md) records · [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md) §1 Database schema
 
 ## 📝 TLDR
 
@@ -400,6 +401,6 @@ Phase 1: an Operator without a member profile.
    Test: `npm run build` and `npm run test:e2e` pass.
 
 9. **Docs.** Update `AGENTS.md`, `apps/web/AGENTS.md` and the engineering standards (Proposed Solution step 10). Fix any README or `docs/` line that says Ola has a card or that an Operator is a Member (`git grep -n "Operator is also a Member\|31.12.2025"`). Test: `npm run format:check` passes.
-10. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, with `Source: .ai/specs/2026-11-28-access-operator-without-membership.md` on each touched requirement.
+10. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, with `Source: .ai/specs/implemented/2026-11-28-access-operator-without-membership.md` on each touched requirement.
 
 The PR title is `feat(web)!: let an Operator work without a member profile`, marked breaking for the dropped column (D46). Its body names #69 and #70 with closing keywords, so merging the implementation closes both, and carries the rollback SQL and the D46 waiver.

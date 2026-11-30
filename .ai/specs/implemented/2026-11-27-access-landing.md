@@ -1,12 +1,13 @@
 # Access: `/` only redirects, and each person lands on the panel of their highest role
 
-Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the landing on `/me` after sign-in (Q6, Proposed Solution step 6 of `signInAction`, `redirectIfSignedIn()`), E10, and the role matrix rows `GET /sign-in` and `/`
-Supersedes: .ai/specs/2026-11-27-operator-panel-backoffice.md — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card
-Extends: .ai/specs/2026-11-23-access-operator-only.md
+Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: the landing on `/me` after sign-in (Q6, Proposed Solution step 6 of `signInAction`, `redirectIfSignedIn()`), E10, and the role matrix rows `GET /sign-in` and `/`
+Supersedes: .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card
+Extends: .ai/specs/implemented/2026-11-23-access-operator-only.md
 
 Status: **Approved, 2026-11-27.** Written by `om-auto-write-spec` in autonomous mode; the owner approved it with the defaults under Resolved assumptions (Q1–Q3) on 2026-11-27, before implementation (PR #77).
+Implemented: [#77](https://github.com/warnapl/open-members/pull/77). Moved to `implemented/` on 2026-12-01.
 Story: [#68](https://github.com/warnapl/open-members/issues/68) `access/landing` · Epic [#5](https://github.com/warnapl/open-members/issues/5) · Depends on: [#66](https://github.com/warnapl/open-members/issues/66) (its implementation, which creates `/backoffice`)
-Design authority: [product brief](product-brief.md) (D40, D41; D37, D38, D45; N01–N04) · [d40](research/decisions/d40-root-redirects.md) and [d41](research/decisions/d41-land-on-highest-role-panel.md) records · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §3 Page URLs
+Design authority: [product brief](../product-brief.md) (D40, D41; D37, D38, D45; N01–N04) · [d40](../research/decisions/d40-root-redirects.md) and [d41](../research/decisions/d41-land-on-highest-role-panel.md) records · [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md) §3 Page URLs
 
 ## 📝 TLDR
 
@@ -220,6 +221,6 @@ Phase 1: land by the highest role.
 4. **`/` redirects.** Replace `src/app/page.tsx` with `src/app/route.ts` and add `redirectToLanding()`; update `enforcement.ts` (the `"landing route"` kind) and `enforcement.test.ts` (route.ts accepted with its guard, rejected without it; page.tsx no longer allow-listed). Add `tests/integration/landing.int.test.ts` for each scenario of „The start page only redirects”, including a throwing profile lookup (the same spy). Test: `npm run check`, `npm run test:integration` and `npm run build` pass; the build output marks `/` as dynamic (`ƒ`), not prerendered; and `git grep -n "Wersja rozwojowa\|W przygotowaniu" -- apps/web/src` finds nothing.
 5. **E2E.** Keep the `signIn(email)` fixture signature and resolve the expected landing from the seeded persona (Ewa and Kuba `/me`, Ola `/backoffice`). Wait for exactly that URL, so a wrong landing fails every journey. In `member-sees-card.spec.ts`, have Ola follow the `Mój panel` link from `/backoffice` to `/me` before asserting her existing card and paid-through date. In `member-signs-in.spec.ts`: `request.get("/", { maxRedirects: 0 })` answers 307 with `Location` `/sign-in` for an anonymous visitor; an anonymous visitor on `/` reaches `/sign-in`; Ewa lands on `/me` and from `/` stays on `/me`; Ola lands on `/backoffice`, opens „Mój panel” to reach `/me`, and from `/` and `/sign-in` returns to `/backoffice`. For the post-cookie failure, verify the built app against an isolated test database. Use a test database role that can access the Better Auth tables but temporarily cannot read `member_profiles`. Submit valid credentials and verify the unavailable error on the form and the session cookie. Restore the role's ability to read the table, then open `/` with the same browser session and verify the correct landing without entering credentials again. Test: `npm run build` and `npm run test:e2e` pass; the signed-in `/` journeys also pass against the OpenNext worker build (Cache Components off), or the PR names that check as not run.
 6. **Docs.** Update the engineering standards (Proposed Solution step 7) and `docs/development.md`. The local root redirects. Use `/healthz` to check database connectivity. Test: `npm run format:check` passes.
-7. **Archive the Delta** into `.ai/specs/capabilities/access.md`, with `Source: .ai/specs/2026-11-27-access-landing.md` on each touched requirement.
+7. **Archive the Delta** into `.ai/specs/capabilities/access.md`, with `Source: .ai/specs/implemented/2026-11-27-access-landing.md` on each touched requirement.
 
 The PR title is `feat(web): land each person on the panel of their highest role`, with `Closes #68`.

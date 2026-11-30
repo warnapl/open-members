@@ -11,4 +11,4 @@ The app's own copy (every string in its source, seed and tests) SHALL contain no
 - WHEN a tracked file under `apps/web`, outside `node_modules` and `.next`, contains „zarząd”, „Zarządu” or „zarzadem”
 - THEN `npm run check` fails and names the file and line
 
-Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
+Source: .ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md

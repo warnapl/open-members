@@ -74,7 +74,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **Status colours** are `success` and `attention` tokens, with `destructive` for errors and `muted-foreground` for muted text. Their values were proposed in #30 for confirmation in review.
 - **Copied components may be edited.** `label` and `field` dropped `"use client"` so form errors render without JavaScript, and `field` keeps only the parts a form needs.
 
-**Auth amendments (2026-11-23, sign-in story #11, approved by the owner; [spec](../../.ai/specs/2026-11-23-access-sign-in.md#-resolved-decisions-owner-2026-11-23)):**
+**Auth amendments (2026-11-23, sign-in story #11, approved by the owner; [spec](../../.ai/specs/implemented/2026-11-23-access-sign-in.md#-resolved-decisions-owner-2026-11-23)):**
 
 - **No Better Auth organization plugin (Q2).** Organizations, member profiles and the per-organisation role (`member` or `operator`) are our own `Organization` and `MemberProfile` tables. They follow the standards: UUID v7 keys and composite `organization_id` foreign keys, which the plugin's schema does not.
 - **No Better Auth HTTP route (Q10).** The `/api/auth/[...all]` catch-all is removed. Our code calls Better Auth only through its server API (`auth.api.*`), from the two Server Actions `signInAction` and `signOutAction`. That closes the account-changing endpoints (user update, email change, account deletion), which the read-only profile forbids. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
@@ -87,7 +87,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **Cache Components and partial prefetching are off in the Worker build only** (`OPEN_MEMBERS_WORKER_BUILD=1`). Workerd hung while resuming those responses on sign-in. The Node build keeps them on.
 - **Dependencies added:** `@opennextjs/cloudflare` (MIT) at runtime, because `src/server/db.ts` reads the Hyperdrive binding through `getCloudflareContext()`. Development only: `wrangler` (MIT or Apache-2.0) and, at the root, `@neon/config` (Apache-2.0, the configuration file read by the Neon CLI).
 
-**CSV amendment (2026-11-27, bank CSV import #16, approved by the owner; [spec](../../.ai/specs/2026-11-25-operator-panel-import-csv.md#-resolved-decisions-owner-2026-11-26), Q7):**
+**CSV amendment (2026-11-27, bank CSV import #16, approved by the owner; [spec](../../.ai/specs/implemented/2026-11-25-operator-panel-import-csv.md#-resolved-decisions-owner-2026-11-26), Q7):**
 
 - **`papaparse` replaces `csv-parse`**, which was never installed. The owner chose it "to avoid reinventing the wheel": it is MIT-licensed, has no runtime dependencies and parses a string in memory, which is all the import needs. It is pinned exactly at `5.7.1` (released 2026-11-11), with `@types/papaparse` `5.5.2` as a development dependency; the types lag the library, and the API used (`Papa.parse` on a string with `delimiter` and `skipEmptyLines`, array mode) is unchanged across those versions.
 - **Only the server imports it**, in `apps/web/src/features/transfers/import/read-bank-export.ts`, on Operator-supplied files of at most 1 MB and 1000 operations. The separator is always set from the bank format, never guessed.

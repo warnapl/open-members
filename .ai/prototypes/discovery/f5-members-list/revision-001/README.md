@@ -2,7 +2,7 @@
 
 - **Brief:** [.ai/specs/product-brief.md](../../../../specs/product-brief.md), Key flow **F5. An Operator checks the members list (outline)**, story #22
 - **Story:** issue #22's acceptance criteria. The list shows every Member with their fully paid dues years, and a partly paid year is not shown as paid. A Member is refused. There is no search, filter or export.
-- **Also kept:** the [member-panel-details spec](../../../../specs/2026-11-23-member-panel-details.md) (the members list shows no contact details), and the [sign-in spec](../../../../specs/2026-11-23-access-sign-in.md) (Members without an account are listed too).
+- **Also kept:** the [member-panel-details spec](../../../../specs/implemented/2026-11-23-member-panel-details.md) (the members list shows no contact details), and the [sign-in spec](../../../../specs/implemented/2026-11-23-access-sign-in.md) (Members without an account are listed too).
 - **Revision date:** 2026-11-25. **Previous revision:** none. **Related prototypes:** [F1](../../f1-add-transfer-and-settle/revision-001/README.md), [F3](../../f3-csv-import/revision-001/README.md).
 - **Panel report:** none. The brief records that no synthetic walkthrough has been run, so this revision contains no `[SYNTHETIC]` suggestions.
 - **Simulation boundary:** confirmed by the product owner in chat on 2026-11-25 with assumptions M01–M04 and the small/large club toggle. In the same exchange the product owner chose the partial-year display (M05), the layout (M06) and paging (M07). Confirmation approves the simulation only; every assumption below is still unverified.

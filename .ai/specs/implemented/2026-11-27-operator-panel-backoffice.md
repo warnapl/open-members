@@ -1,22 +1,23 @@
 # Operator panel: „Zaplecze” at /backoffice
 
-> ⚠️ Superseded by `.ai/specs/2026-11-27-access-landing.md` (2026-11-27) — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card. Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: shared navigation presentation only. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-access-landing.md` (2026-11-27) — sections: the Delta scenario „Operator signs in” (landing on `/me`) and the `/` placeholder card. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-29-application-layout.md` (2026-11-29) — sections: shared navigation presentation only. Current state: see the new spec.
 
-Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear
-Supersedes: .ai/specs/2026-11-23-access-operator-only.md — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear
-Supersedes: .ai/specs/2026-11-23-member-panel-details.md — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear
-Supersedes: .ai/specs/2026-11-24-operator-panel-add-transfer.md — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear
-Supersedes: .ai/specs/2026-11-25-operator-panel-import-csv.md — sections: the `/operator…` URLs, wherever they appear
-Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: the label „Panel zarządu” and the `/operator` URL in the manual test steps
-Supersedes: .ai/specs/2026-11-26-member-panel-transfer-history.md — sections: the label „Panel zarządu” in the navigation
-Supersedes: .ai/specs/2026-11-26-operator-panel-edit-transfer.md — sections: the `/operator…` URLs, wherever they appear
-Supersedes: .ai/specs/2026-11-26-operator-panel-members-list.md — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: the `/operator…` URLs, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-23-access-operator-only.md — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-23-member-panel-details.md — sections: the label „Panel zarządu” and the `/operator` URL, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-25-operator-panel-import-csv.md — sections: the `/operator…` URLs, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-card.md — sections: the label „Panel zarządu” and the `/operator` URL in the manual test steps
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md — sections: the label „Panel zarządu” in the navigation
+Supersedes: .ai/specs/implemented/2026-11-26-operator-panel-edit-transfer.md — sections: the `/operator…` URLs, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-26-operator-panel-members-list.md — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear
+Supersedes: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md — sections: the `/operator…` URLs, wherever they appear
 
 Status: **Approved, 2026-11-27.** The owner answered Q1 and Q2 and approved the spec on 2026-11-27. Q2 is recorded in the brief as D45.
+Implemented: [#73](https://github.com/warnapl/open-members/pull/73). Moved to `implemented/` on 2026-12-01.
 Story: [#66](https://github.com/warnapl/open-members/issues/66) `operator-panel/backoffice` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on: none
-Design authority: [product brief](product-brief.md) (D38, D39, D45; N01–N04) · [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md) §3 Page URLs · [d38](research/decisions/d38-operator-panel-zaplecze-backoffice.md) and [d45](research/decisions/d45-no-redirect-from-operator.md) records
+Design authority: [product brief](../product-brief.md) (D38, D39, D45; N01–N04) · [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md) §3 Page URLs · [d38](../research/decisions/d38-operator-panel-zaplecze-backoffice.md) and [d45](../research/decisions/d45-no-redirect-from-operator.md) records
 
 ## 📝 TLDR
 
@@ -260,6 +261,6 @@ Phase 1: „Zaplecze” at `/backoffice`.
 4. **Route-tree check.** Add `src/app/backoffice-routes.test.ts` (Proposed Solution step 4). Test: it passes, and fails when a scratch `(operator)/operator/` folder is added locally.
 5. **E2E.** Update `e2e/member-signs-in.spec.ts` (the anonymous loop and the Member's redirect use `/backoffice`; the Operator opens „Zaplecze” at `/backoffice`, sees the heading „Zaplecze” and a „Członkowie” link) and the other E2E specs' URLs, and assert the 404: an anonymous visitor on `/operator` and a signed-in Operator on `/operator/transfers?page=2` both get the not-found page, with the URL unchanged. Test: `npm run build` and `npm run test:e2e` pass.
 6. **Docs.** BACKWARD_COMPATIBILITY.md §3 Page URLs row lists `/backoffice`, `/backoffice/members` with `?page=`, `/backoffice/transfers` with `?page=`, `?saved=`, `?settled=`, `?corrected=`, `?deleted=` and `?imported=`, `/backoffice/transfers/new`, `/backoffice/transfers/import`, and `/backoffice/transfers/[transferId]/edit`, `/delete` and `/settle` with `?from=new`. Update `docs/architecture.md`, `apps/web/AGENTS.md` (the guarded-page example path) and every `(operator)/operator/…` row of the route table in `.ai/specs/engineering-standards.md`, including the planned `members/[memberId]` and `rates` rows. Test: `npm run format:check` passes, and `git grep -nE '(^|[^A-Za-z.])/operator([^A-Za-z-]|$)' -- apps docs BACKWARD_COMPATIBILITY.md` lists only the E2E 404 assertions and the route-tree test. On today's code the pattern finds the 34 files that use `/operator` as a URL or as the folder `(operator)/operator`, and skips the 3 that only import `./operator-registry`.
-7. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, and apply the prefix rewrite described at the top of the Delta to `members-list.md` and `transfers.md`, with `Source: .ai/specs/2026-11-27-operator-panel-backoffice.md` on each touched requirement.
+7. **Archive the Delta** into `.ai/specs/capabilities/access.md`, `member-panel.md` and `members-list.md`, and apply the prefix rewrite described at the top of the Delta to `members-list.md` and `transfers.md`, with `Source: .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` on each touched requirement.
 
 The PR title is `feat(web)!: rename the operator panel to zaplecze at /backoffice`, with a Breaking change section (Proposed Solution step 5).

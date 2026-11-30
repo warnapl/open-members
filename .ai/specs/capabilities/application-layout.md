@@ -21,7 +21,7 @@ The system SHALL offer „Zaplecze”, „Członkowie” and „Przelewy” in e
 - WHEN an Operator at 390 CSS px opens and dismisses the drawer with keyboard or touch
 - THEN all authorized destinations are reachable and focus returns appropriately; at wide width the sidebar supplies those same destinations.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 ## Requirement: Shared appearance and accessible layout
 
@@ -37,4 +37,4 @@ The system SHALL use a consistent visual identity on Member and Operator pages, 
 - WHEN `/sign-in` or `/no-membership` is displayed
 - THEN shared visual styling is applied without adding auth controls, changing access rules or exposing panel data.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md

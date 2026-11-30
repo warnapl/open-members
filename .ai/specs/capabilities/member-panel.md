@@ -16,7 +16,7 @@ The system SHALL show the signed-in Member's login email, first name and last na
 - WHEN a signed-in Operator opens „Moje dane”
 - THEN the same page shows the Operator's own email, first name and last name
 
-Source: .ai/specs/2026-11-23-member-panel-details.md
+Source: .ai/specs/implemented/2026-11-23-member-panel-details.md
 
 ## Requirement: Details is read-only
 
@@ -27,7 +27,7 @@ The system SHALL offer no control and no server operation that changes the email
 - WHEN `/me/details` is rendered
 - THEN its main content, outside the shared panel navigation, contains no form, input, textarea, select, editable element or button, and the only form on the page is #11's „Wyloguj” sign-out
 
-Source: .ai/specs/2026-11-23-member-panel-details.md
+Source: .ai/specs/implemented/2026-11-23-member-panel-details.md
 
 ## Requirement: Details never returns another Member's data
 
@@ -48,7 +48,7 @@ The system SHALL return only the caller's own details, whatever the request's pa
 - WHEN any client tries to read or change details other than by loading `/me/details`
 - THEN no Server Action or route handler exists for it, and no Member's data is returned or changed
 
-Source: .ai/specs/2026-11-23-member-panel-details.md
+Source: .ai/specs/implemented/2026-11-23-member-panel-details.md
 
 ## Requirement: Details requires membership
 
@@ -64,7 +64,7 @@ The system SHALL show Details only to a session with a member profile in the con
 - WHEN an account with no member profile in the configured Organization opens `/me/details`
 - THEN it is redirected to `/no-membership`
 
-Source: .ai/specs/2026-11-23-member-panel-details.md
+Source: .ai/specs/implemented/2026-11-23-member-panel-details.md
 
 ## Requirement: Member panel navigation
 
@@ -85,7 +85,7 @@ The system SHALL offer every Member „Mój panel”, „Historia wpłat” and 
 - WHEN a Member opens a page at 390 CSS px
 - THEN the three labelled destinations remain accessible at the bottom, and the content is not obscured.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 ## Requirement: Home shows the Member's own card
 
@@ -101,7 +101,7 @@ The system SHALL show on `/me` a card with the signed-in Member's membership num
 - WHEN a signed-in Operator with a member profile opens `/me`
 - THEN the card shows their own number, name and paid-through date
 
-Source: .ai/specs/2026-11-26-member-panel-card.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-card.md, modified by .ai/specs/implemented/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: The membership number has at least four digits
 
@@ -117,7 +117,7 @@ The system SHALL show the membership number as `#` followed by the number padded
 - WHEN a Member's membership number is 10000
 - THEN the card shows „#10000”
 
-Source: .ai/specs/2026-11-26-member-panel-card.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-card.md
 
 ## Requirement: The card's paid-through date follows the dues ledger
 
@@ -143,7 +143,7 @@ The system SHALL show the Member's paid-through date as `DD.MM.YYYY`, and „bra
 - WHEN an Operator settles a Transfer that completes the Member's next dues year
 - THEN the Member's card shows the new date the next time `/me` loads
 
-Source: .ai/specs/2026-11-26-member-panel-card.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-card.md
 
 ## Requirement: The card never shows the email
 
@@ -154,7 +154,7 @@ The system SHALL keep the Member's email off the card; it is shown on Details on
 - WHEN Ewa opens `/me`
 - THEN the page does not contain her email
 
-Source: .ai/specs/2026-11-26-member-panel-card.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-card.md
 
 ## Requirement: The card never shows another Member's data
 
@@ -175,7 +175,7 @@ The system SHALL return only the caller's own card, whatever the request's path,
 - WHEN any client tries to read a card other than by loading `/me`
 - THEN no Server Action or route handler exists for it, and no Member's data is returned
 
-Source: .ai/specs/2026-11-26-member-panel-card.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-card.md
 
 ## Requirement: Transfer history lists the Member's own settled Transfers
 
@@ -196,7 +196,7 @@ The system SHALL show on `/me/payments` one row per Transfer that has at least o
 - WHEN Ola, a signed-in Operator, opens „Historia wpłat”
 - THEN she sees her own settled Transfers only
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md
 
 ## Requirement: Only settled Transfers are in the history
 
@@ -222,7 +222,7 @@ The system SHALL keep a Transfer out of every Member's history until its Settlem
 - WHEN a Member has no Allocation
 - THEN the page shows „Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.”
 
-Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
+Source: .ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md
 
 ## Requirement: Transfer history shows only the Member's own part of a Transfer
 
@@ -238,7 +238,7 @@ The system SHALL show for each Transfer only its date and the Member's own Alloc
 - WHEN a Transfer titled „Składka Ewa i Kuba” is settled for both, and Kuba opens „Historia wpłat”
 - THEN the page contains neither the title nor the Sender
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md
 
 ## Requirement: Transfer history never returns another Member's data
 
@@ -259,7 +259,7 @@ The system SHALL return only the caller's own history, whatever the request's pa
 - WHEN any client tries to read a history other than by loading `/me/payments`
 - THEN no Server Action or route handler exists for it, and no Member's data is returned
 
-Source: .ai/specs/2026-11-26-member-panel-transfer-history.md
+Source: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md
 
 ## Requirement: Transfer history names no actor
 
@@ -270,7 +270,7 @@ The system SHALL explain the Transfer history without naming who settles Transfe
 - WHEN a Member opens „Historia wpłat”
 - THEN the note above the list reads „Tu widzisz rozliczone przelewy na Twoje składki. Jeśli przelew opłacał też składki innych osób, widzisz tylko swoją część.”
 
-Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md
+Source: .ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md
 
 ## Requirement: The membership card prioritizes the paid-through value
 
@@ -286,4 +286,4 @@ The system SHALL present the Member's existing card fields with the paid-through
 - WHEN the paid-through date is absent
 - THEN the card visibly states „brak opłaconej składki”.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md

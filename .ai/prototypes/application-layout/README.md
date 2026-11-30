@@ -1,6 +1,6 @@
 # Application layout proposal for issue #86
 
-Design revision 2 accompanies [approved specification revision 3](../../specs/2026-11-29-application-layout.md). The inspected application baseline is `aabe8d442eb68e6ebffbdcdb1115adc1189e0c6d`. The reviewed `index.html` has SHA-256 `3a657f5414a043ea67f5eb19d4be5d9bb797ddb5181dea6f3f17116aedf894e0`.
+Design revision 2 accompanies [approved specification revision 3](../../specs/implemented/2026-11-29-application-layout.md). The inspected application baseline is `aabe8d442eb68e6ebffbdcdb1115adc1189e0c6d`. The reviewed `index.html` has SHA-256 `3a657f5414a043ea67f5eb19d4be5d9bb797ddb5181dea6f3f17116aedf894e0`.
 
 ## Open the connected design
 
@@ -61,7 +61,7 @@ The comparison includes a [current build sign-in capture](evidence/baseline-sign
 
 Design: .ai/prototypes/application-layout/index.html
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 Verification: incomplete
 

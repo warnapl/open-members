@@ -3,8 +3,8 @@
 **Readiness: no-go.** The draft needs an unambiguous Organization input contract and a decision on when story #13's direct-call acceptance criterion is complete. Implementation also depends on #11 landing.
 
 - Reviewed 2026-11-23 on `draft-issue-13-spec` at `69dc6970fd5bbdf23dff9fa631eb6689d08d68fd`, with a clean working tree at review start.
-- Reviewed spec [2026-11-23-access-operator-only.md](../specs/2026-11-23-access-operator-only.md), Git blob `06eaac26dd17182e4eb37277ef5c774c8845a56e`. The draft has no revision number.
-- Compared with the [product brief](../specs/product-brief.md), live [story #13](https://github.com/warnapl/open-members/issues/13), approved [#11 spec revision 2](../specs/2026-11-23-access-sign-in.md), [engineering standards](../specs/engineering-standards.md), [code review rules](../../CODE_REVIEW.md), and [backward compatibility policy](../../BACKWARD_COMPATIBILITY.md).
+- Reviewed spec [2026-11-23-access-operator-only.md](../specs/implemented/2026-11-23-access-operator-only.md), Git blob `06eaac26dd17182e4eb37277ef5c774c8845a56e`. The draft has no revision number.
+- Compared with the [product brief](../specs/product-brief.md), live [story #13](https://github.com/warnapl/open-members/issues/13), approved [#11 spec revision 2](../specs/implemented/2026-11-23-access-sign-in.md), [engineering standards](../specs/engineering-standards.md), [code review rules](../../CODE_REVIEW.md), and [backward compatibility policy](../../BACKWARD_COMPATIBILITY.md).
 
 ## Findings
 

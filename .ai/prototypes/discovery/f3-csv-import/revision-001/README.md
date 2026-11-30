@@ -2,7 +2,7 @@
 
 - **Brief:** [.ai/specs/product-brief.md](../../../../specs/product-brief.md), Key flow **F3. An Operator imports a bank CSV export (outline)**, story #16
 - **Decision records:** [d19](../../../../specs/research/decisions/d19-csv-columns.md), [d22](../../../../specs/research/decisions/d22-sender-name-only.md), [d27](../../../../specs/research/decisions/d27-operator-selects-rows-to-import.md), [d28](../../../../specs/research/decisions/d28-import-marks-matching-rows.md); account [INT-2](../../../../specs/research/interviews/2026-11-24-treasurer-spreadsheet.md)
-- **Transfer rules and register wording:** the approved [#15 story spec](../../../../specs/2026-11-24-operator-panel-add-transfer.md), revision 4 (Q2, Q3, Q8, Q14–Q16)
+- **Transfer rules and register wording:** the approved [#15 story spec](../../../../specs/implemented/2026-11-24-operator-panel-add-transfer.md), revision 4 (Q2, Q3, Q8, Q14–Q16)
 - **Revision date:** 2026-11-25. **Previous revision:** none. **Related:** the F1 prototype, [f1-add-transfer-and-settle/revision-001](../../f1-add-transfer-and-settle/revision-001/README.md), simulates settling (F2).
 - **Panel report:** none. The brief records that no synthetic walkthrough has been run. This revision contains no `[SYNTHETIC]` suggestions.
 - **Simulation boundary:** confirmed by the product owner in chat on 2026-11-25, with assumptions S01–S08. In the same exchange the product owner chose two #16 policies, recorded as S09 and S10. Confirmation approves the simulation only. Every assumption below is still unverified.

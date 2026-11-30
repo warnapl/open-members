@@ -4,6 +4,7 @@ import {
   memberId,
   minorUnitDigits,
   moneyFromMinorUnits,
+  normalizeNameText,
   offerAllocation,
   organizationId,
   rateSchedule,
@@ -52,9 +53,8 @@ export interface MemberBlock {
 
 export interface SettleFormState {
   blocks: MemberBlock[];
-  /** The picker's value: a Member id, or "" for none. */
-  picked: string;
-  pickerError: string | null;
+  /** The Member whose block shows its „Zmień członka” search, or null (#87). */
+  changing: string | null;
   /** The last offer or R09 move, announced in the status region. */
   announcement: string;
   nextKey: number;
@@ -62,19 +62,19 @@ export interface SettleFormState {
 
 export const INITIAL_SETTLE_FORM_STATE: SettleFormState = {
   blocks: [],
-  picked: "",
-  pickerError: null,
+  changing: null,
   announcement: "",
   nextKey: 1,
 };
 
-export const PICK_MEMBER_MESSAGE = "Wybierz członka z listy.";
-
 export type SettleFormEvent =
-  | { type: "pick"; memberId: string }
-  | { type: "addMember" }
+  /** A Member chosen in the search (#87): added at once with their offer. */
+  | { type: "addMember"; memberId: string }
   | { type: "removeMember"; memberId: string }
-  /** The block's „Zmień członka” selector (#24 Q3): the block takes Member `to` and a fresh offer. */
+  /** „Zmień członka” opens the block's search; Escape closes it (#87). */
+  | { type: "startChange"; memberId: string }
+  | { type: "cancelChange" }
+  /** The block's „Zmień członka” search (#24 Q3): the block takes Member `to` and a fresh offer. */
   | { type: "changeMember"; memberId: string; to: string }
   | { type: "addRow"; memberId: string }
   | { type: "removeRow"; memberId: string; key: number }
@@ -338,25 +338,22 @@ function joinSentences(...sentences: string[]): string {
 export function settleFormReducer(context: SettleFormContext) {
   return (state: SettleFormState, event: SettleFormEvent): SettleFormState => {
     switch (event.type) {
-      case "pick":
-        return { ...state, picked: event.memberId, pickerError: null };
       case "addMember": {
-        if (state.picked === "" || !context.member(state.picked)) {
-          return { ...state, pickerError: PICK_MEMBER_MESSAGE };
+        const label = context.member(event.memberId)?.label;
+        // The search lists an added Member disabled; an unknown id is a programming error.
+        if (
+          label === undefined ||
+          state.blocks.some((block) => block.memberId === event.memberId)
+        ) {
+          return state;
         }
-        if (state.blocks.some((block) => block.memberId === state.picked)) {
-          return { ...state, picked: "", pickerError: null };
-        }
-        const label = context.member(state.picked)?.label ?? "";
-        const offered = offeredRow(context, state, state.picked, [], state.nextKey + 1);
+        const offered = offeredRow(context, state, event.memberId, [], state.nextKey + 1);
         return {
           ...state,
           blocks: [
             ...state.blocks,
-            { key: state.nextKey, memberId: state.picked, rows: [offered.row] },
+            { key: state.nextKey, memberId: event.memberId, rows: [offered.row] },
           ],
-          picked: "",
-          pickerError: null,
           announcement: joinSentences(`Dodano: ${label}.`, offerText(context, offered.offer)),
           nextKey: state.nextKey + 2,
         };
@@ -365,8 +362,15 @@ export function settleFormReducer(context: SettleFormContext) {
         return {
           ...state,
           blocks: state.blocks.filter((block) => block.memberId !== event.memberId),
+          changing: state.changing === event.memberId ? null : state.changing,
           announcement: "",
         };
+      case "startChange":
+        return state.blocks.some((block) => block.memberId === event.memberId)
+          ? { ...state, changing: event.memberId }
+          : state;
+      case "cancelChange":
+        return state.changing === null ? state : { ...state, changing: null };
       case "changeMember": {
         const block = state.blocks.find((candidate) => candidate.memberId === event.memberId);
         const label = context.member(event.to)?.label;
@@ -390,8 +394,7 @@ export function settleFormReducer(context: SettleFormContext) {
               ? { key: block.key, memberId: event.to, rows: [offered.row] }
               : candidate,
           ),
-          // The picker cannot keep a Member who now has a block: its option is disabled.
-          picked: state.picked === event.to ? "" : state.picked,
+          changing: null,
           announcement: joinSentences(
             `Zmieniono członka na: ${label}.`,
             offerText(context, offered.offer),
@@ -471,6 +474,17 @@ export function submittedRows(state: SettleFormState): { key: number; json: unkn
 /** The hidden `allocations` field: the rows as JSON (spec, section 4, Input). */
 export function serializeRows(state: SettleFormState): string {
   return JSON.stringify(submittedRows(state).map((row) => row.json));
+}
+
+/**
+ * Whether the search text finds a Member's label (#87): every word typed appears in the
+ * label, in any order, ignoring case and diacritics (`normalizeNameText`), so „lukasz” finds
+ * „Michalski Łukasz” and „ewa nowak” finds „Nowak Ewa”. Empty text finds everyone.
+ */
+export function matchesMemberSearch(label: string, query: string): boolean {
+  const words = normalizeNameText(query).split(" ").filter(Boolean);
+  const text = normalizeNameText(label);
+  return words.every((word) => text.includes(word));
 }
 
 export interface YearOption {

@@ -1,8 +1,8 @@
-// A native `<select>` styled like `Input` (#17, the settle form's Member and year pickers).
+// A native `<select>` styled like `Input` (#17, the settle form's year lists; the Member
+// picker became a searchable combobox in #87).
 // Not added with `npx shadcn add native-select`: that component draws its chevron with
 // `lucide-react`, a new dependency. The browser's own arrow is kept instead, and the
 // classes are `Input`'s, so focus, invalid and disabled states match the other fields.
-// D17: a native list keeps the browser's type-ahead, which is not search.
 import { cn } from "cn";
 
 function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {

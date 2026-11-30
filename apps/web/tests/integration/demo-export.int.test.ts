@@ -113,8 +113,7 @@ async function offeredSettlement(
   };
   let state = INITIAL_SETTLE_FORM_STATE;
   for (const label of labels) {
-    state = reduce(state, { type: "pick", memberId: idOf(label) });
-    state = reduce(state, { type: "addMember" });
+    state = reduce(state, { type: "addMember", memberId: idOf(label) });
   }
   for (const label of addYearFor) state = reduce(state, { type: "addRow", memberId: idOf(label) });
   const labelOf = (id: string) => form.members.find((entry) => entry.id === id)?.label ?? id;

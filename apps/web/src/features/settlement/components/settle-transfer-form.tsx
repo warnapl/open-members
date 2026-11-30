@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useReducer, useRef, useState, type RefObject } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
@@ -12,6 +21,7 @@ import { TRANSFERS_PATH, transferSavedHref } from "@/features/transfers/routes";
 import type { ActionResult } from "@/server/action-wrappers";
 import { settleTransferAction } from "../actions";
 import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
+import { MemberSearch } from "./member-search";
 import {
   editedRowKeys,
   heldYears,
@@ -69,11 +79,40 @@ export function settleFormMessage(state: SettleTransferState): string | null {
   return state.formErrors.length > 0 ? state.formErrors.join(" ") : null;
 }
 
+/** The parts of a keydown that decide whether Enter would submit the form implicitly. */
+export interface EnterKeyEvent {
+  key: string;
+  isComposing: boolean;
+  target: { tagName?: string; type?: string } | null;
+}
+
+/** Input types whose Enter does not submit a form on its own: buttons and toggles. */
+const NO_IMPLICIT_SUBMIT = new Set(["submit", "button", "image", "reset", "checkbox", "radio"]);
+
+/**
+ * Whether the form must swallow this keydown (#87): Enter in a text field (the Member search,
+ * „Zmień członka” or an amount) would submit the form implicitly, and only a save button saves.
+ * Enter that confirms an input method's composition is left alone.
+ */
+export function blocksImplicitSubmit({ key, isComposing, target }: EnterKeyEvent): boolean {
+  if (key !== "Enter" || isComposing || target?.tagName !== "INPUT") return false;
+  return !NO_IMPLICIT_SUBMIT.has((target.type ?? "text").toLowerCase());
+}
+
+function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+  const target = event.target as { tagName?: string; type?: string } | null;
+  if (
+    blocksImplicitSubmit({ key: event.key, isComposing: event.nativeEvent.isComposing, target })
+  ) {
+    event.preventDefault();
+  }
+}
+
 /**
  * The settle form (settle-transfer spec, section 5). With `noValidate`, the server decides
  * and every message is Polish. The rows are kept on a refusal (P08); an edit hides a stale
  * form-level message (prototype fix 2). Adding Members and rows needs JavaScript; a native
- * POST with valid fields still settles and redirects (M5).
+ * POST with valid fields still settles and redirects (M5). Enter never submits (#87).
  */
 export function SettleTransferForm({ data, from }: { data: SettleFormData; from: "new" | null }) {
   const [serverState, formAction, pending] = useActionState<SettleTransferState, FormData>(
@@ -86,11 +125,20 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
   const [dismissed, setDismissed] = useState<SettleTransferState>(null);
   const [submittedKeys, setSubmittedKeys] = useState<number[]>([]);
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<number>>(new Set());
-  const pickerRef = useRef<HTMLSelectElement>(null);
+  const pickerRef = useRef<HTMLInputElement>(null);
+  // The control to focus after the next render: a block's „Zmień członka” button once its
+  // search closes, since the search field itself is gone.
+  const focusAfterRender = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (focusAfterRender.current === null) return;
+    document.getElementById(focusAfterRender.current)?.focus();
+    focusAfterRender.current = null;
+  });
 
   function onEvent(event: SettleFormEvent) {
     // Only an edit makes a server message stale (prototype fix 2): leaving a field or using
-    // the picker changes nothing that was submitted.
+    // the search changes nothing that was submitted.
     const edited = editedRowKeys(state, reducer(state, event));
     dispatch(event);
     if (edited.length > 0) {
@@ -98,6 +146,10 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
       setEditedKeys((current) => new Set([...current, ...edited]));
     }
     if (event.type === "addMember") pickerRef.current?.focus();
+    if (event.type === "changeMember" || event.type === "cancelChange") {
+      const block = state.blocks.find((candidate) => candidate.memberId === state.changing);
+      if (block) focusAfterRender.current = changeButtonId(block);
+    }
   }
 
   return (
@@ -130,7 +182,7 @@ export interface SettleTransferFormViewProps {
   from: "new" | null;
   onEvent: (event: SettleFormEvent) => void;
   onSubmit: () => void;
-  pickerRef?: RefObject<HTMLSelectElement | null>;
+  pickerRef?: RefObject<HTMLInputElement | null>;
 }
 
 /** The form's markup for a given state. Separate from the hooks so it renders in tests. */
@@ -156,6 +208,7 @@ export function SettleTransferFormView({
     <form
       action={action}
       onSubmit={onSubmit}
+      onKeyDown={onFormKeyDown}
       noValidate
       className="flex w-full max-w-2xl flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6"
     >
@@ -163,49 +216,28 @@ export function SettleTransferFormView({
       <input type="hidden" name="version" value={String(transfer.version)} />
       <input type="hidden" name="allocations" value={serializeRows(state)} />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Field data-invalid={state.pickerError ? true : undefined}>
-          <FieldLabel htmlFor="settle-member">Członek</FieldLabel>
-          <NativeSelect
-            id="settle-member"
-            ref={pickerRef}
-            value={state.picked}
-            onChange={(event) => onEvent({ type: "pick", memberId: event.target.value })}
-            aria-invalid={state.pickerError ? true : undefined}
-            aria-describedby={state.pickerError ? "settle-member-error" : undefined}
-          >
-            <option value="">Wybierz członka</option>
-            {members.map((member) => (
-              <option key={member.id} value={member.id} disabled={added.has(member.id)}>
-                {added.has(member.id) ? `${member.label} – już dodany` : member.label}
-              </option>
-            ))}
-          </NativeSelect>
-          <FieldError
-            id="settle-member-error"
-            errors={state.pickerError ? [state.pickerError] : undefined}
-          />
-        </Field>
-        <Button
-          type="button"
-          variant="outline"
-          className="sm:mt-7"
-          onClick={() => onEvent({ type: "addMember" })}
-        >
-          Dodaj członka
-        </Button>
-      </div>
-
       {state.blocks.map((block) => (
         <MemberBlockView
           key={block.key}
           context={context}
           block={block}
+          changing={state.changing === block.memberId}
           added={added}
           rowErrors={rowErrors}
           onEvent={onEvent}
         />
       ))}
+
+      {/* After the blocks (#87 design): with Members added, it adds one more. */}
+      <MemberSearch
+        id="settle-member"
+        label={state.blocks.length > 0 ? "Dodaj członka" : "Wyszukaj członka"}
+        placeholder="Nazwisko lub imię"
+        members={members}
+        taken={added}
+        onChoose={(memberId) => onEvent({ type: "addMember", memberId })}
+        inputRef={pickerRef}
+      />
 
       <p role="status" className="text-sm">
         {state.announcement}
@@ -244,15 +276,23 @@ export function SettleTransferFormView({
   );
 }
 
+/** The id of a block's „Zmień członka” button, which takes focus back when its search closes. */
+function changeButtonId(block: MemberBlock): string {
+  return `block-${block.key}-change`;
+}
+
 function MemberBlockView({
   context,
   block,
+  changing,
   added,
   rowErrors,
   onEvent,
 }: {
   context: SettleFormContext;
   block: MemberBlock;
+  /** Whether the block shows its „Zmień członka” search. */
+  changing: boolean;
   /** The Members that have a block, this one included. */
   added: ReadonlySet<string>;
   rowErrors: RowErrors;
@@ -263,25 +303,18 @@ function MemberBlockView({
   return (
     <fieldset className="flex flex-col gap-4 rounded-2xl border p-4">
       <legend className="px-1 font-semibold">{label}</legend>
-      <Field>
-        <FieldLabel htmlFor={`block-${block.key}-member`}>Zmień członka</FieldLabel>
-        <NativeSelect
+      {changing ? (
+        <MemberSearch
           id={`block-${block.key}-member`}
-          value={block.memberId}
-          onChange={(event) =>
-            onEvent({ type: "changeMember", memberId: block.memberId, to: event.target.value })
-          }
-        >
-          {context.data.members.map((member) => {
-            const taken = member.id !== block.memberId && added.has(member.id);
-            return (
-              <option key={member.id} value={member.id} disabled={taken}>
-                {taken ? `${member.label} – już dodany` : member.label}
-              </option>
-            );
-          })}
-        </NativeSelect>
-      </Field>
+          label="Zmień członka"
+          placeholder="Wyszukaj innego członka"
+          members={context.data.members}
+          taken={added}
+          onChoose={(to) => onEvent({ type: "changeMember", memberId: block.memberId, to })}
+          onEscape={() => onEvent({ type: "cancelChange" })}
+          focusOnMount
+        />
+      ) : null}
       <div className="text-sm">
         <p>Składki należne od: {summary?.duesStart}</p>
         <p>Składka opłacona do: {summary?.paidThrough}</p>
@@ -308,6 +341,18 @@ function MemberBlockView({
           Dodaj rok
           <span className="sr-only"> dla: {label}</span>
         </Button>
+        {changing ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            id={changeButtonId(block)}
+            onClick={() => onEvent({ type: "startChange", memberId: block.memberId })}
+          >
+            Zmień członka
+            <span className="sr-only">: {label}</span>
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -392,6 +437,13 @@ function RowView({
               onEvent({ type: "setAmount", memberId, key: row.key, amount: event.target.value })
             }
             onBlur={() => onEvent({ type: "commitAmount", memberId, key: row.key })}
+            // Enter commits the amount as leaving the field does (R09); the form swallows
+            // the submit (#87).
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                onEvent({ type: "commitAmount", memberId, key: row.key });
+              }
+            }}
             aria-invalid={invalid("amount") || undefined}
             aria-describedby={describedBy("amount", [note ? `${id}-note` : null])}
           />

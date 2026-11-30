@@ -21,7 +21,7 @@ ANNA NOWAK pays 240 zł for Ewa and Kuba in one Transfer. Ola splits it into 120
 1. Download the [demo bank export](https://github.com/warnapl/open-members/blob/main/apps/web/prisma/demo/wyciag-klub-gumowej-kaczki-2026-11.csv) with GitHub's **Download raw file** button. Load the file as it is. A spreadsheet that saves it again with `;` between the fields makes the import refuse it.
 2. Sign in as Ola. She lands on „Zaplecze”. Open „Przelewy”, then „Importuj z pliku CSV”, choose the file and press „Wczytaj plik”.
 3. The preview reads „Operacji w pliku: 10. Do wyboru: 7.”. Three operations are left out: a payment in EUR and two outgoing payments. Nothing is ticked yet. Tick the 240,00 zł row from ANNA NOWAK and press „Importuj zaznaczone (1)”.
-4. In the register, press „Rozlicz” on that row. Pick Nowak Ewa (#0001) and press „Dodaj członka”, then do the same for Wiśniewski Kuba (#0002). The form offers 2026 and 120,00 zł for each, so there is nothing to type. Press „Zapisz rozliczenie”. The row now reads „Rozliczony”.
+4. In the register, press „Rozlicz” on that row. Type „nowak” in „Wyszukaj członka” and choose Nowak Ewa (#0001). Then type „kuba” in „Dodaj członka” and choose Wiśniewski Kuba (#0002). The search ignores case and Polish letters, so „wisniewski” works too. The form offers 2026 and 120,00 zł for each, so there is nothing else to type. Press „Zapisz rozliczenie”. The row now reads „Rozliczony”.
 5. Sign out and sign in as Kuba. His card reads „Składka opłacona do 31.12.2026”, and „Historia wpłat” shows one payment of 120,00 zł for 2026. Nothing shows the 240 zł, the Sender or the title.
 6. Sign in as Ewa. Her „Historia wpłat” shows her own 120,00 zł for 2026, and nothing of Kuba's.
 

@@ -33,6 +33,50 @@ function countPosts(page: Page): () => number {
   return () => posts;
 }
 
+test("saving lands on the register, „Rozlicz później” leaves, and a settled Transfer is read only", async ({
+  page,
+  signIn,
+}) => {
+  await signIn(DEMO.ola);
+  await newTransferToSettle(page, { date: "2026-06-10", amount: "120" });
+  const settleUrl = new URL(page.url());
+  settleUrl.search = "";
+  const transferId = settleUrl.pathname.split("/").at(-2) ?? "";
+
+  // From the add form, „Rozlicz później” returns to the register with the saved mark.
+  await expect(page.getByRole("link", { name: "Rozlicz później" })).toHaveAttribute(
+    "href",
+    `/backoffice/transfers?saved=${transferId}`,
+  );
+  // Opened from the register, it returns to the register.
+  await page.goto(settleUrl.pathname, { waitUntil: "networkidle" });
+  await expect(page.getByRole("link", { name: "Rozlicz później" })).toHaveAttribute(
+    "href",
+    "/backoffice/transfers",
+  );
+
+  await chooseMember(page, "Michalski Łukasz (#0018)", "michalski");
+  const amount = page.getByRole("group", { name: /wiersz 1$/ }).getByLabel("Kwota");
+  await amount.fill("120");
+  await amount.press("Tab");
+  await expect(page.getByText("Przypisano: 120,00 zł z 120,00 zł.")).toBeVisible();
+  await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
+  await expect(page).toHaveURL(`/backoffice/transfers?settled=${transferId}`);
+  await expect(page.getByText("Przelew został rozliczony.")).toBeVisible();
+
+  await page.goto(settleUrl.pathname);
+  await expect(page.getByText("Ten przelew jest już rozliczony.")).toBeVisible();
+  await expect(page.locator("main form")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Wróć do rejestru" }),
+  ).toBeVisible();
+
+  // Łukasz's dues stay as the other journeys expect them.
+  await page.goto(`/backoffice/transfers/${transferId}/delete`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Usuń przelew i jego przypisania" }).click();
+  await expect(page.getByText("Przelew został usunięty.")).toBeVisible();
+});
+
 test("settlement keeps invalid input and clears errors only after an edit", async ({
   page,
   signIn,

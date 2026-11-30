@@ -412,6 +412,24 @@ describe("refused Settlements save nothing and keep the version", () => {
     expect(await snapshotDatabase()).toEqual(before);
   });
 
+  it("refuses a retry of a saved form as already settled, keeping one set of Allocations", async () => {
+    // The response to the first save is lost and the Operator submits the same form again.
+    const { ewa, kuba, transfer } = await demoScene();
+    const rows = [
+      { memberId: ewa.id, duesYear: 2026, amount: "120" },
+      { memberId: kuba.id, duesYear: 2026, amount: "120" },
+    ];
+
+    expect(await settle(transfer, rows, "FormData")).toEqual({
+      redirect: `/backoffice/transfers?settled=${transfer.id}`,
+    });
+    expect(await settle(transfer, rows, "FormData")).toEqual({
+      result: { ok: false, error: "settlement.already_settled" },
+    });
+    expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    expect(await versionOf(transfer.id)).toBe(2);
+  });
+
   it.each([
     ["another Organization's Transfer", "B"],
     ["an unknown Transfer", "unknown"],

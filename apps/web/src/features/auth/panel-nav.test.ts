@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { panelNavItems } from "./panel-nav";
 
-describe("panelNavItems", () => {
-  it("offers a Member their own panel, history and details, in that order, and no Operator panel", () => {
-    expect(panelNavItems(["member"])).toEqual([
-      { href: "/me", label: "Mój panel" },
-      { href: "/me/payments", label: "Historia wpłat" },
-      { href: "/me/details", label: "Moje dane" },
+describe("workspace navigation", () => {
+  it("keeps Member and Operator primary destinations separate", () => {
+    const roles = ["member", "operator"] as const;
+    const member = panelNavItems("member", roles);
+    const operator = panelNavItems("operator", roles);
+    expect(member.items.map((item) => item.href)).toEqual(["/me", "/me/payments", "/me/details"]);
+    expect(operator.items.map((item) => item.href)).toEqual([
+      "/backoffice",
+      "/backoffice/members",
+      "/backoffice/transfers",
     ]);
+    expect(member.switchTo).toEqual(operator.items[0]);
+    expect(operator.switchTo).toEqual(member.items[0]);
   });
 
-  it("also offers an Operator who is a Member „Zaplecze” at /backoffice, last (AC2, D38)", () => {
-    expect(panelNavItems(["member", "operator"])).toEqual([
-      { href: "/me", label: "Mój panel" },
-      { href: "/me/payments", label: "Historia wpłat" },
-      { href: "/me/details", label: "Moje dane" },
-      { href: "/backoffice", label: "Zaplecze" },
-    ]);
-  });
-
-  it("offers an Operator who is not a Member only „Zaplecze” (D37, D41)", () => {
-    expect(panelNavItems(["operator"])).toEqual([{ href: "/backoffice", label: "Zaplecze" }]);
+  it("omits the switch for single-role callers and offers no unauthorized destinations", () => {
+    expect(panelNavItems("member", ["member"]).switchTo).toBeNull();
+    expect(panelNavItems("operator", ["operator"]).switchTo).toBeNull();
+    expect(panelNavItems("member", ["operator"])).toEqual({ items: [], switchTo: null });
+    expect(panelNavItems("operator", ["member"])).toEqual({ items: [], switchTo: null });
   });
 });

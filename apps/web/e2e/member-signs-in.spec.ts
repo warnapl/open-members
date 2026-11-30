@@ -79,7 +79,7 @@ test("a Member lands on /me, and / and /sign-in keep them there", async ({ page,
   }
 });
 
-test("an Operator who is not a Member lands on „Zaplecze” and sees only „Zaplecze” and „Wyloguj”", async ({
+test("an Operator who is not a Member lands on „Zaplecze” and sees the three Operator destinations", async ({
   page,
   signIn,
 }) => {
@@ -87,11 +87,12 @@ test("an Operator who is not a Member lands on „Zaplecze” and sees only „Z
 
   await expect(page).toHaveTitle("Zaplecze · Open Members");
   await expect(page.getByRole("heading", { level: 1, name: "Zaplecze" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Członkowie" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Członkowie" })).toBeVisible();
 
   const nav = panelNav(page);
-  await expect(nav.getByRole("link")).toHaveText(["Zaplecze"]);
-  await expect(nav.getByRole("button", { name: "Wyloguj" })).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText(["Zaplecze", "Członkowie", "Przelewy"]);
+  await expect(nav.getByRole("link", { name: "Zaplecze" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Wyloguj" })).toBeVisible();
   for (const name of ["Mój panel", "Historia wpłat", "Moje dane"]) {
     await expect(page.getByRole("link", { name })).toHaveCount(0);
   }
@@ -116,6 +117,45 @@ test("an Operator who is not a Member is sent from every Member page to „Zaple
   }
 });
 
+test("the narrow Operator drawer traps focus, dismisses and closes on navigation", async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signIn(DEMO.ola);
+  const trigger = page.getByRole("button", { name: "Otwórz menu" });
+  const drawer = page.getByRole("dialog", { name: "Menu Zaplecza" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const close = drawer.getByRole("button", { name: "Zamknij menu" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(drawer.getByRole("button", { name: "Wyloguj" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.mouse.click(355, 400);
+  await expect(drawer).toBeHidden();
+  await trigger.click();
+  await drawer.getByRole("link", { name: "Przelewy" }).click();
+  await expect(page).toHaveURL(atPath("/backoffice/transfers"));
+  await expect(drawer).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(trigger).toBeHidden();
+  await expect(panelNav(page).getByRole("link", { name: "Przelewy" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.goto("/backoffice/transfers/new");
+  await expect(panelNav(page).getByRole("link", { name: "Przelewy" })).not.toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
 test("a dual-role Operator can visit their Member panel and return to Zaplecze", async ({
   page,
   signIn,
@@ -136,13 +176,18 @@ test("a dual-role Operator can visit their Member panel and return to Zaplecze",
     try {
       await signIn(DEMO.ola);
       const nav = panelNav(page);
-      const combined = ["Mój panel", "Historia wpłat", "Moje dane", "Zaplecze"];
-      await expect(nav.getByRole("link")).toHaveText(combined);
-      await nav.getByRole("link", { name: "Mój panel" }).click();
+      await expect(nav.getByRole("link")).toHaveText(["Zaplecze", "Członkowie", "Przelewy"]);
+      // On narrow screens the workspace switch stays outside the closed drawer.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole("link", { name: "Mój panel", exact: true }).click();
       await expect(page).toHaveURL(atPath("/me"));
       await expect(page.getByRole("region", { name: "Karta członkowska" })).toBeVisible();
-      await expect(nav.getByRole("link")).toHaveText(combined);
-      await nav.getByRole("link", { name: "Zaplecze" }).click();
+      await expect(nav.getByRole("link")).toHaveText(["Mój panel", "Historia wpłat", "Moje dane"]);
+      await expect(nav.getByRole("link", { name: "Mój panel" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await page.getByRole("link", { name: "Zaplecze", exact: true }).click();
       await expect(page).toHaveURL(atPath("/backoffice"));
     } finally {
       await database.query("UPDATE member_profiles SET user_id = NULL WHERE id = $1", [
@@ -208,7 +253,7 @@ test("an Operator gets the not-found page on an old /operator URL, with no redir
 test("signing out ends the session", async ({ page, signIn }) => {
   await signIn(DEMO.ewa);
 
-  await panelNav(page).getByRole("button", { name: "Wyloguj" }).click();
+  await page.getByRole("button", { name: "Wyloguj" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
   await page.goto("/me");

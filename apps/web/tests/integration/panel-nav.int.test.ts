@@ -1,9 +1,7 @@
-// The panel navigation renders by the caller's roles (operator-without-membership spec,
-// „Navigation” and step 7). An Operator without a member profile sees only „Zaplecze”, and
-// the navigation never redirects them, which on `/backoffice` would be a loop.
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PanelNav } from "@/features/auth/components/panel-shell";
+import type { Workspace } from "@/features/auth/panel-nav";
 import { db } from "@/server/db";
 import { buildConfiguredOrganization, buildMember, buildOperator } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
@@ -15,58 +13,62 @@ let orgId: string;
 beforeAll(async () => {
   orgId = (await buildConfiguredOrganization()).id;
 });
-
-beforeEach(() => {
-  testRequest.reset();
-});
-
+beforeEach(() => testRequest.reset());
 afterAll(async () => {
   await db.$disconnect();
 });
 
-/** The navigation's link labels, in order, and whether it offers sign-out. */
-async function renderedNav(): Promise<{ links: string[]; signOut: boolean }> {
-  const html = renderToStaticMarkup(await PanelNav());
-  const links = [...html.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((match) => match[1] ?? "");
-  return { links, signOut: html.includes(">Wyloguj</button>") };
+/** Include both responsive variants. Browser tests cover which controls are visible. */
+async function destinations(workspace: Workspace) {
+  const html = renderToStaticMarkup(await PanelNav({ workspace }));
+  expect(html).toContain("Wyloguj");
+  return new Set([...html.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map((match) => match[1]));
 }
+
+const member = ["/me", "/me/payments", "/me/details"];
+const operator = ["/backoffice", "/backoffice/members", "/backoffice/transfers"];
 
 describe("PanelNav", () => {
   it("sends a signed-out visitor to sign-in before rendering panel links", async () => {
-    await expect(redirectTarget(PanelNav())).resolves.toBe("/sign-in");
+    await expect(redirectTarget(PanelNav({ workspace: "operator" }))).resolves.toBe("/sign-in");
   });
 
-  it("shows an Operator without a member profile only „Zaplecze” and sign-out, without redirecting", async () => {
-    const operator = await buildOperator(orgId);
-    await signInAs(operator.user.email, operator.password);
-
-    await expect(renderedNav()).resolves.toEqual({ links: ["Zaplecze"], signOut: true });
+  it("offers the Operator workspace to an Operator without a Member profile", async () => {
+    const account = await buildOperator(orgId);
+    await signInAs(account.user.email, account.password);
+    expect(await destinations("operator")).toEqual(new Set(operator));
   });
 
-  it("shows an Operator who is also a Member all four links", async () => {
-    const operator = await buildMember(orgId, { role: "operator" });
-    await signInAs(operator.user.email, operator.password);
+  it("server-renders the narrow menu as a disclosure with every destination and sign-out", async () => {
+    // Server rendering is what the browser shows before the drawer hydrates.
+    const account = await buildOperator(orgId);
+    await signInAs(account.user.email, account.password);
+    const html = renderToStaticMarkup(await PanelNav({ workspace: "operator" }));
+    const disclosure = /<details\b[^>]*>(.*?)<\/details>/.exec(html)?.[1] ?? "";
 
-    await expect(renderedNav()).resolves.toEqual({
-      links: ["Mój panel", "Historia wpłat", "Moje dane", "Zaplecze"],
-      signOut: true,
-    });
+    expect(disclosure).toMatch(/^<summary\b[^>]*>Otwórz menu<\/summary>/);
+    expect([...disclosure.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map((match) => match[1])).toEqual(
+      operator,
+    );
+    expect(disclosure).toMatch(/<form\b.*<button[^>]*type="submit".*<span>Wyloguj<\/span>/);
   });
 
-  it("shows a Member the three Member links and no „Zaplecze”", async () => {
-    const member = await buildMember(orgId);
-    await signInAs(member.user.email, member.password);
+  it("offers a switch to the other home only for a dual-role caller", async () => {
+    const account = await buildMember(orgId, { role: "operator" });
+    await signInAs(account.user.email, account.password);
+    expect(await destinations("operator")).toEqual(new Set([...operator, "/me"]));
+    expect(await destinations("member")).toEqual(new Set([...member, "/backoffice"]));
+  });
 
-    await expect(renderedNav()).resolves.toEqual({
-      links: ["Mój panel", "Historia wpłat", "Moje dane"],
-      signOut: true,
-    });
+  it("offers a Member only the three Member links", async () => {
+    const account = await buildMember(orgId);
+    await signInAs(account.user.email, account.password);
+    expect(await destinations("member")).toEqual(new Set(member));
   });
 
   it("sends an account without a role to /no-membership", async () => {
     const { user, password } = await buildUserWithPassword();
     await signInAs(user.email, password);
-
-    await expect(redirectTarget(PanelNav())).resolves.toBe("/no-membership");
+    await expect(redirectTarget(PanelNav({ workspace: "member" }))).resolves.toBe("/no-membership");
   });
 });

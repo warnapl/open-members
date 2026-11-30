@@ -1,4 +1,4 @@
-﻿const icons = {
+const icons = {
   card: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="2" />

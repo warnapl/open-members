@@ -1,51 +1,104 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { requireOrgContext } from "@/server/guards";
-import { panelNavItems } from "../panel-nav";
+import { panelNavItems, type Workspace } from "../panel-nav";
+import { OperatorMenu } from "./operator-menu";
 import { SignOutButton } from "./sign-out-button";
+import { WorkspaceBrand, WorkspaceIcon } from "./workspace-brand";
+import { WorkspaceLinks } from "./workspace-links";
 
-/**
- * Layout chrome for the Member and Operator panels. The navigation reads the session, so
- * it streams behind its own boundary (Cache Components). Layouts do not re-run on client
- * navigation, so every page still calls its own guard.
- */
-export function PanelShell({ children }: { children: React.ReactNode }) {
+export function PanelShell({
+  workspace,
+  children,
+}: {
+  workspace: Workspace;
+  children: React.ReactNode;
+}) {
+  const member = workspace === "member";
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-          <span className="font-semibold">Open Members</span>
-          <Suspense fallback={null}>
-            <PanelNav />
-          </Suspense>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-6 py-10">
+    <div
+      className={
+        member
+          ? "flex flex-1 flex-col"
+          : "flex flex-1 flex-col lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"
+      }
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3 focus:outline-2"
+      >
+        Przejdź do treści
+      </a>
+      <Suspense fallback={null}>
+        <PanelNav workspace={workspace} />
+      </Suspense>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={
+          member
+            ? "mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] max-lg:[&_:focus]:scroll-mb-28 sm:px-6 lg:pb-10 lg:pt-10"
+            : "flex w-full min-w-0 flex-col gap-6 px-4 py-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:px-8 lg:py-10"
+        }
+      >
         {children}
       </main>
     </div>
   );
 }
 
-/**
- * The panel navigation, by the caller's roles. It calls `requireOrgContext()`, not
- * `requireMember()`: an Operator without a member profile on `/backoffice` would otherwise
- * be redirected to `/backoffice` again, a loop (operator-without-membership spec, step 7).
- */
-export async function PanelNav() {
+/** Only the chrome uses the shared guard. Each destination checks its own role. */
+export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const context = await requireOrgContext();
+  const { items, switchTo } = panelNavItems(workspace, context.roles);
+  const switchLink = switchTo && (
+    <Link
+      href={switchTo.href}
+      className={buttonVariants({
+        variant: "outline",
+        className: "h-auto min-h-11 whitespace-normal",
+      })}
+    >
+      <WorkspaceIcon name="transfer" />
+      {switchTo.label}
+    </Link>
+  );
+  if (workspace === "member") {
+    return (
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <WorkspaceBrand />
+          <WorkspaceLinks items={items} member />
+          <div className="flex flex-wrap items-center gap-2">
+            {switchLink}
+            <SignOutButton compact />
+          </div>
+        </div>
+      </header>
+    );
+  }
+  const links = <WorkspaceLinks items={items} />;
   return (
-    <nav aria-label="Panel" className="flex items-center gap-4">
-      <ul className="flex items-center gap-4 text-sm">
-        {panelNavItems(context.roles).map((item) => (
-          <li key={item.href}>
-            <Link href={item.href} className="font-medium underline-offset-4 hover:underline">
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <SignOutButton />
-    </nav>
+    <>
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r bg-rail p-4 lg:flex">
+        <WorkspaceBrand />
+        {links}
+        <div className="mt-auto flex flex-col items-start gap-2 border-t pt-4">
+          {switchLink}
+          <SignOutButton />
+        </div>
+      </aside>
+      <header className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-3 lg:hidden">
+        <div className="mr-auto">
+          <WorkspaceBrand />
+        </div>
+        {switchLink}
+        <OperatorMenu>
+          {links}
+          <SignOutButton />
+        </OperatorMenu>
+      </header>
+    </>
   );
 }

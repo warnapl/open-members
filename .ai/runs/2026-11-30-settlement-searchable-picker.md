@@ -67,13 +67,13 @@ Phase 1 of the approved spec (plan steps 1–4) only. The spec's Phasing ships e
 
 ### Phase 1: Characterize
 
-- [ ] 1.1 Characterize the picker, „Zmień członka” and Enter in an amount field
+- [x] 1.1 Characterize the picker, „Zmień członka” and Enter in an amount field — 2e72024e
 
 ### Phase 2: Searchable picker
 
-- [ ] 2.1 Add the trimmed combobox UI wrapper
-- [ ] 2.2 Add normalizeNameText to the core
-- [ ] 2.3 Replace the picker and „Zmień członka” with the combobox and block Enter
+- [x] 2.1 Add the trimmed combobox UI wrapper — 5d371625
+- [x] 2.2 Add normalizeNameText to the core — 7944fe30
+- [x] 2.3 Replace the picker and „Zmień członka” with the combobox and block Enter — afc3e53f
 
 ### Phase 3: Docs and archive
 

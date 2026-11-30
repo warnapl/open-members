@@ -76,6 +76,7 @@ PR: #99
 - [x] 2.1 Add the trimmed combobox UI wrapper — 5d371625
 - [x] 2.2 Add normalizeNameText to the core — 7944fe30
 - [x] 2.3 Replace the picker and „Zmień członka” with the combobox and block Enter — afc3e53f
+- [x] Post-review fix: keep the R09 announcement when leaving an amount committed with Enter — 9ba46359
 
 ### Phase 3: Docs and archive
 

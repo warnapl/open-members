@@ -36,7 +36,11 @@ async function SettleTransfer({ params, searchParams }: Pick<Props, "params" | "
     return (
       <>
         <h1 className="text-3xl font-semibold tracking-tight">Rozlicz przelew</h1>
-        <SettledTransferView transfer={form.transfer} allocations={form.allocations} />
+        <SettledTransferView
+          transfer={form.transfer}
+          cursor={form.cursor}
+          allocations={form.allocations}
+        />
       </>
     );
   }

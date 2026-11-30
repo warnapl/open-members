@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/features/money/format";
 import { TransferDetails } from "@/features/transfers/components/transfer-details";
-import { TRANSFERS_PATH } from "@/features/transfers/routes";
+import { SETTLE_QUEUE_PATH, settleQueueHref, TRANSFERS_PATH } from "@/features/transfers/routes";
 import type { SettledAllocation, SettleTransfer } from "../queries";
 
 // The settle page's read-only parts (settle-transfer spec, section 5). Server Components;
@@ -22,6 +23,60 @@ export function SettleArrivalNotice() {
   );
 }
 
+export const SETTLED_PREVIOUS_NOTICE = "Poprzedni przelew został rozliczony.";
+
+/**
+ * #87: shown after „Zapisz i przejdź do następnego” saved the previous Transfer. Fixed text
+ * that reads no id, so a forged `?settled=1` reveals nothing (spec, API Contracts).
+ */
+export function SettledPreviousNotice() {
+  return (
+    <p
+      role="status"
+      className="w-full max-w-2xl rounded-2xl border border-success/50 px-3 py-2 text-sm text-success"
+    >
+      {SETTLED_PREVIOUS_NOTICE}
+    </p>
+  );
+}
+
+/**
+ * #87: the end of the settle queue. With nothing unsettled, the way back to „Zaplecze”;
+ * otherwise how many wait earlier in order, with a new run from the oldest.
+ */
+export function SettleQueueDone({ unsettled }: { unsettled: number }) {
+  return (
+    <section className="flex w-full max-w-2xl flex-col items-start gap-4 rounded-xl border bg-card p-4 sm:p-6">
+      {unsettled === 0 ? (
+        <>
+          <p>Wszystkie przelewy są rozliczone.</p>
+          <Link href="/backoffice" className={buttonVariants({ size: "lg" })}>
+            Wróć do Zaplecza
+          </Link>
+        </>
+      ) : (
+        <>
+          <p>
+            Do końca listy nie ma już przelewów do rozliczenia. Nierozliczone wcześniej:{" "}
+            <strong className="tabular-nums">{unsettled}</strong>.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href={SETTLE_QUEUE_PATH} className={buttonVariants({ size: "lg" })}>
+              Zacznij od najstarszego
+            </Link>
+            <Link
+              href={TRANSFERS_PATH}
+              className={buttonVariants({ size: "lg", variant: "outline" })}
+            >
+              Wróć do rejestru
+            </Link>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Q6: what the treasurer matches by, as the edit and delete pages show it too. */
 export function SettleTransferDetails({ transfer }: { transfer: SettleTransfer }) {
   return <TransferDetails transfer={transfer} />;
@@ -30,9 +85,12 @@ export function SettleTransferDetails({ transfer }: { transfer: SettleTransfer }
 /** Q8, P14: a settled Transfer's Allocations, read only, with no way to settle it again. */
 export function SettledTransferView({
   transfer,
+  cursor,
   allocations,
 }: {
   transfer: SettleTransfer;
+  /** This Transfer's queue cursor: „Przejdź do następnego” opens the one after it (#87). */
+  cursor: string;
   allocations: readonly SettledAllocation[];
 }) {
   return (
@@ -73,11 +131,14 @@ export function SettledTransferView({
           </tbody>
         </table>
       </div>
-      <p>
-        <Link href={TRANSFERS_PATH} className="font-medium underline underline-offset-4">
+      <div className="flex flex-wrap gap-3">
+        <Link href={settleQueueHref(cursor)} className={buttonVariants({ size: "lg" })}>
+          Przejdź do następnego
+        </Link>
+        <Link href={TRANSFERS_PATH} className={buttonVariants({ size: "lg", variant: "outline" })}>
           Wróć do rejestru
         </Link>
-      </p>
+      </div>
     </div>
   );
 }

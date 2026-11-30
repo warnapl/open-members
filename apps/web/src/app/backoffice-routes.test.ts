@@ -33,4 +33,15 @@ describe("Operator panel routes", () => {
 
     expect(operatorRoutes).toEqual([]);
   });
+
+  it("serves the settle queue beside each Transfer's settle screen (#87)", () => {
+    const routes = routeSegments(appDir).map((segments) => `/${segments.join("/")}`);
+
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        "/backoffice/transfers/settle",
+        "/backoffice/transfers/[transferId]/settle",
+      ]),
+    );
+  });
 });

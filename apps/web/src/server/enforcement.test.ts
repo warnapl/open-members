@@ -436,6 +436,16 @@ describe("the real tree", () => {
     );
   });
 
+  it("guards the settle queue's resolver page (#87)", () => {
+    const page = "src/app/(operator)/backoffice/transfers/settle/page.tsx";
+    const file = files.find((candidate) => candidate.path === page);
+    expect(file, page).toBeDefined();
+    expect(classifyRouteFile(file ?? { path: page, text: "" })).toEqual({
+      kind: "operator page",
+      problem: null,
+    });
+  });
+
   it('has "use server" only at the top of actions modules', () => {
     expect(findUseServerProblems(files)).toEqual([]);
   });

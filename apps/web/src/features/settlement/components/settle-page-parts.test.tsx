@@ -10,7 +10,9 @@ import type { SettleTransfer } from "../queries";
 import {
   ARRIVAL_NOTICE,
   SettleArrivalNotice,
+  SettledPreviousNotice,
   SettledTransferView,
+  SettleQueueDone,
   SettleTransferDetails,
 } from "./settle-page-parts";
 
@@ -68,6 +70,7 @@ describe("SettledTransferView (Q8, P14)", () => {
   const html = renderToStaticMarkup(
     <SettledTransferView
       transfer={transfer}
+      cursor={`2026-11-20~1~${transfer.id}`}
       allocations={[
         { memberLabel: `Nowak Ewa (${no(1)})`, duesYear: 2026, amountMinor: money(12_000) },
         { memberLabel: `Wiśniewski Kuba (${no(2)})`, duesYear: 2026, amountMinor: money(12_000) },
@@ -87,9 +90,42 @@ describe("SettledTransferView (Q8, P14)", () => {
     ]);
   });
 
-  it("offers no form, only the way back to the register", () => {
+  it("offers no form, only „Przejdź do następnego” after it and the way back (#87)", () => {
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<input");
+    expect(html).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/settle\?after=2026-11-20~1~0195f1a0-0000-7000-8000-000000000001"[^>]*>Przejdź do następnego<\/a>/,
+    );
+    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    expect(html.indexOf("Przejdź do następnego")).toBeLessThan(html.indexOf("Wróć do rejestru"));
+  });
+});
+
+describe("SettledPreviousNotice (#87)", () => {
+  it("says the previous Transfer was settled, with fixed text", () => {
+    expect(renderToStaticMarkup(<SettledPreviousNotice />)).toMatch(
+      /<p role="status"[^>]*>Poprzedni przelew został rozliczony\.<\/p>/,
+    );
+  });
+});
+
+describe("SettleQueueDone (#87)", () => {
+  it("All done: says every Transfer is settled and leads back to „Zaplecze”", () => {
+    const html = renderToStaticMarkup(<SettleQueueDone unsettled={0} />);
+
+    expect(text(html)).toBe("Wszystkie przelewy są rozliczone. Wróć do Zaplecza");
+    expect(html).toMatch(/<a[^>]*href="\/backoffice"[^>]*>Wróć do Zaplecza<\/a>/);
+  });
+
+  it("Skipped ones remain: counts them and starts again from the oldest", () => {
+    const html = renderToStaticMarkup(<SettleQueueDone unsettled={1} />);
+
+    expect(text(html)).toBe(
+      "Do końca listy nie ma już przelewów do rozliczenia. Nierozliczone wcześniej: 1 . Zacznij od najstarszego Wróć do rejestru",
+    );
+    expect(html).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/settle"[^>]*>Zacznij od najstarszego<\/a>/,
+    );
     expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
   });
 });

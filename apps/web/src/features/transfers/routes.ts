@@ -57,11 +57,12 @@ export const SETTLE_QUEUE_PATH = "/backoffice/transfers/settle";
  * `settled` carries „Poprzedni przelew został rozliczony.” to the Transfer it opens.
  */
 export function settleQueueHref(after?: string | null, settled = false): string {
-  const params = new URLSearchParams();
-  if (after) params.set("after", after);
-  if (settled) params.set("settled", "1");
-  const query = params.toString();
-  return query ? `${SETTLE_QUEUE_PATH}?${query}` : SETTLE_QUEUE_PATH;
+  // `encodeURIComponent` keeps the cursor's `~` readable, where URLSearchParams escapes it.
+  const params = [
+    ...(after ? [`after=${encodeURIComponent(after)}`] : []),
+    ...(settled ? ["settled=1"] : []),
+  ];
+  return params.length > 0 ? `${SETTLE_QUEUE_PATH}?${params.join("&")}` : SETTLE_QUEUE_PATH;
 }
 
 /** A Transfer's settle screen opened after the previous one was settled (#87). */

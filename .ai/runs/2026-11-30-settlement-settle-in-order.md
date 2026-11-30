@@ -83,13 +83,13 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
 
 ### Phase 1: Characterize
 
-- [ ] 1.1 Characterize the landing, „Rozlicz później”, the already-settled refusal and the settled view
+- [x] 1.1 Characterize the landing, „Rozlicz później”, the already-settled refusal and the settled view — 3b7da2ac
 
 ### Phase 2: Queue
 
-- [ ] 2.1 Add the queue cursor and queue queries
-- [ ] 2.2 Add the resolver page and completion state
-- [ ] 2.3 Add then to the settle action
+- [x] 2.1 Add the queue cursor and queue queries — 38468977
+- [x] 2.2 Add the resolver page and completion state — 6662c543
+- [x] 2.3 Add then to the settle action — 747a1bc8
 
 ### Phase 3: Settle screen
 

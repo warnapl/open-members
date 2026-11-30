@@ -63,6 +63,8 @@ Phase 1 of the approved spec (plan steps 1–4) only. The spec's Phasing ships e
 
 ## Progress
 
+PR: #99
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: Characterize
@@ -77,5 +79,5 @@ Phase 1 of the approved spec (plan steps 1–4) only. The spec's Phasing ships e
 
 ### Phase 3: Docs and archive
 
-- [ ] 3.1 Update docs/demo.md for the searchable picker
-- [ ] 3.2 Archive the Phase 1 requirements into the settlement capability
+- [x] 3.1 Update docs/demo.md for the searchable picker — fead2b99
+- [x] 3.2 Archive the Phase 1 requirements into the settlement capability — 3b3a114e

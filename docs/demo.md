@@ -21,13 +21,13 @@ ANNA NOWAK pays 240 zł for Ewa and Kuba in one Transfer. Ola splits it into 120
 1. Download the [demo bank export](https://github.com/warnapl/open-members/blob/main/apps/web/prisma/demo/wyciag-klub-gumowej-kaczki-2026-11.csv) with GitHub's **Download raw file** button. Load the file as it is. A spreadsheet that saves it again with `;` between the fields makes the import refuse it.
 2. Sign in as Ola. She lands on „Zaplecze”. Open „Przelewy”, then „Importuj z pliku CSV”, choose the file and press „Wczytaj plik”.
 3. The preview reads „Operacji w pliku: 10. Do wyboru: 7.”. Three operations are left out: a payment in EUR and two outgoing payments. Nothing is ticked yet. Tick the 240,00 zł row from ANNA NOWAK and press „Importuj zaznaczone (1)”.
-4. In the register, press „Rozlicz” on that row. Type „nowak” in „Wyszukaj członka” and choose Nowak Ewa (#0001). Then type „kuba” in „Dodaj członka” and choose Wiśniewski Kuba (#0002). The search ignores case and Polish letters, so „wisniewski” works too. The form offers 2026 and 120,00 zł for each, so there is nothing else to type. Press „Zapisz rozliczenie”. The row now reads „Rozliczony”.
+4. In the register, press „Rozlicz” on that row. Type „nowak” in „Wyszukaj członka” and choose Nowak Ewa (#0001). Then type „kuba” in „Dodaj członka” and choose Wiśniewski Kuba (#0002). The search ignores case and Polish letters, so „wisniewski” works too. The form offers 2026 and 120,00 zł for each, so there is nothing else to type. Press „Zapisz i zamknij”. The register opens again, and the row now reads „Rozliczony”.
 5. Sign out and sign in as Kuba. His card reads „Składka opłacona do 31.12.2026”, and „Historia wpłat” shows one payment of 120,00 zł for 2026. Nothing shows the 240 zł, the Sender or the title.
 6. Sign in as Ewa. Her „Historia wpłat” shows her own 120,00 zł for 2026, and nothing of Kuba's.
 
 ## More Transfers to settle
 
-The export holds five more dues Transfers. Import them, then press „Rozlicz” on each and add the Member or Members its title names. The form offers rows that settle each one exactly:
+The export holds five more dues Transfers. Import them, then press „Rozliczaj po kolei” on „Zaplecze” or above the register. The oldest unsettled Transfer opens. Add the Member or Members its title names and press „Zapisz i przejdź do następnego”: the next unsettled Transfer opens at once. „Pomiń” leaves a Transfer unsettled and moves on. After the last one, „Koniec listy” shows how many you skipped, with „Zacznij od najstarszego”. The form offers rows that settle each one exactly:
 
 | Transfer                                        | Add                                          | The form offers                                                                          |
 | ----------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ If you load the file a second time, the preview marks the rows you already impor
 
 - „Członkowie” lists all 64 Members on two pages, each with the years they have paid: for example „Opłacone: 2021–2025” for Lewandowski Marek, „Opłacone: 2022–2023, 2025” for Zieliński Piotr, and „Częściowo: 2026 (brakuje 60,00 zł)” for Kamińska Zofia before her second payment.
 - Choose „Lata” on the Members list to see four years side by side. „Poprzednie lata” and „Następne lata” change the window, and the URL keeps the selected page and years. Choose „Lista” to return to the paid-year ranges.
-- The „Zaplecze” home shows how many transfers still need settlement. Open the register from that count, or use the shortcuts to add or import a transfer.
+- The „Zaplecze” home shows how many transfers still need settlement. Settle them in order with „Rozliczaj po kolei”, open the register, or use the shortcuts to add or import a transfer.
 - „Przelewy” holds the club's settled Transfers back to 2021, 50 to a page.
 - „Usuń” on a settled Transfer shows which Allocations go and each Member's paid-through date before and after, before anything is deleted.
 

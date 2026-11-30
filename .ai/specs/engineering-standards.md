@@ -283,7 +283,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 ## Dependencies and supply chain
 
 - **Pinning:** exact versions only (`.npmrc`: `save-exact=true`), a committed `package-lock.json`, and `npm ci` in CI.
-- **Dependabot** opens weekly grouped updates with a 7-day cooldown. Major upgrades held back in ADR-0001 are ignored.
+- **Dependabot** opens security updates only: a PR when an advisory affects a dependency. Routine version updates are off (`open-pull-requests-limit: 0`). Major upgrades held back in ADR-0001 are ignored.
 - **Before adding a dependency:** check maintenance activity, adoption, licence and transitive size. Prefer the platform or a few lines of our own code.
 - **Licences:** MIT, Apache-2.0, BSD, ISC or MPL-2.0. No GPL or AGPL dependencies (paid modules must stay possible), and no commercially licensed libraries.
 - **Security overrides** in the root `package.json` `overrides` are recorded in ADR-0001, with the advisory and a removal condition.

@@ -24,7 +24,7 @@ Built-in tools are not restricted by the repository. With default settings both 
 | `.github/workflows/ci.yml`              | `contents: read`           | Triggers on `push` to `develop` and `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
 | `.github/workflows/pr-title.yml`        | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.                 |
 | `.github/workflows/cloudflare-demo.yml` | `contents: read`           | Manual (`workflow_dispatch`) only. Secrets reach only the deploy steps, through the `aitl-demo` environment.                   |
-| `.github/dependabot.yml`                | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.                  |
+| `.github/dependabot.yml`                | not a workflow             | Security updates only (version updates are off). No private registries, so no Dependabot secrets.                              |
 
 Only `cloudflare-demo.yml` references `secrets.*` or `vars.*`, and only in the steps that run when its deploy input is on (see [Cloudflare demo](#cloudflare-demo)).
 

@@ -1,9 +1,14 @@
 version: 2
+# Security updates only. `open-pull-requests-limit: 0` turns off routine version-bump PRs;
+# Dependabot security updates (repository Settings > Code security) still open a PR when an
+# advisory affects a dependency. The `ignore` rules apply to those too. Remove the limit to
+# bring back the weekly version updates, with their groups and cooldown.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     # Supply-chain hygiene: let new releases age a week before we adopt them.
     cooldown:
       default-days: 7
@@ -24,5 +29,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     cooldown:
       default-days: 7

@@ -183,6 +183,11 @@ test("the Member search ignores case and diacritics, and Enter never submits (#8
   await expect(announcement(page)).toHaveText(
     "Nadwyżkę przeniesiono na kolejne lata: 2027 – 120,00 zł.",
   );
+  // Leaving the field commits nothing new, so the announcement stays.
+  await amount.press("Tab");
+  await expect(announcement(page)).toHaveText(
+    "Nadwyżkę przeniesiono na kolejne lata: 2027 – 120,00 zł.",
+  );
   await expect(page).toHaveURL(/\/settle\?from=new$/);
   await expect(page.getByText(/Przypisz całą kwotę przelewu/)).toHaveCount(0);
   expect(posts()).toBe(0);

@@ -394,6 +394,9 @@ function RowView({
     undefined;
   // A Member error belongs to the whole row: it is announced with the year.
   const yearDescribedBy = describedBy("year", [invalid("member") ? `${id}-member-error` : null]);
+  // Whether Enter already committed the amount as typed: leaving the field then commits
+  // nothing new, and a second commit would clear the R09 announcement Enter just made.
+  const committedByEnter = useRef(false);
 
   return (
     <div
@@ -433,15 +436,20 @@ function RowView({
             inputMode="decimal"
             autoComplete="off"
             value={row.amount}
-            onChange={(event) =>
-              onEvent({ type: "setAmount", memberId, key: row.key, amount: event.target.value })
-            }
-            onBlur={() => onEvent({ type: "commitAmount", memberId, key: row.key })}
+            onChange={(event) => {
+              committedByEnter.current = false;
+              onEvent({ type: "setAmount", memberId, key: row.key, amount: event.target.value });
+            }}
+            onBlur={() => {
+              if (committedByEnter.current) committedByEnter.current = false;
+              else onEvent({ type: "commitAmount", memberId, key: row.key });
+            }}
             // Enter commits the amount as leaving the field does (R09); the form swallows
             // the submit (#87).
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 onEvent({ type: "commitAmount", memberId, key: row.key });
+                committedByEnter.current = true;
               }
             }}
             aria-invalid={invalid("amount") || undefined}

@@ -1,5 +1,7 @@
 # Demo: someone sets up the app and runs the Klub Gumowej Kaczki demo end to end
 
+> ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Delta › „The demo scene works end to end” and „Further Transfers fit the seeded dues”, in part (the Operator adds the Members by hand; D53). Current state: see the new spec.
+
 Extends: .ai/specs/2026-11-28-access-operator-without-membership.md
 Extends: .ai/specs/2026-11-25-operator-panel-import-csv.md
 Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: Demo seed contract, item 2 (the demo data), the line „All emails are on a reserved `.example` domain”

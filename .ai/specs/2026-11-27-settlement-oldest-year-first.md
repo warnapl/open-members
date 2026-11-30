@@ -1,5 +1,7 @@
 # Settlement: the settle form offers the oldest unpaid year first
 
+> ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Resolved decisions › Q3, in part (the block's Member selector lists every Member with no search; D54). Current state: see the new spec.
+
 Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part (the offer is its own core function, not a ledger field, and is capped at what the year owes, not through `spreadExcess`); Edge Cases › E8, in part (Q5: a row's year list disables a year the Member's other rows hold; the save still refuses a repeat)
 
 Status: **Approved, 2026-11-27.** The owner answered Q1–Q4 (Q4 was raised by the scope review) and approved the spec on 2026-11-27. Q5 was added by the owner on 2026-11-27, during implementation (PR #78).

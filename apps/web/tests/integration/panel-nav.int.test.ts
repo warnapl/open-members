@@ -32,6 +32,10 @@ async function renderedNav(): Promise<{ links: string[]; signOut: boolean }> {
 }
 
 describe("PanelNav", () => {
+  it("sends a signed-out visitor to sign-in before rendering panel links", async () => {
+    await expect(redirectTarget(PanelNav())).resolves.toBe("/sign-in");
+  });
+
   it("shows an Operator without a member profile only „Zaplecze” and sign-out, without redirecting", async () => {
     const operator = await buildOperator(orgId);
     await signInAs(operator.user.email, operator.password);

@@ -116,6 +116,44 @@ test("an Operator who is not a Member is sent from every Member page to „Zaple
   }
 });
 
+test("a dual-role Operator can visit their Member panel and return to Zaplecze", async ({
+  page,
+  signIn,
+}) => {
+  const database = new Client({ connectionString: e2eEnv("databaseUrl") });
+  await database.connect();
+  try {
+    // Give Ola the demo club's existing accountless Member #3 for this journey.
+    const { rows } = await database.query<{ id: string }>(
+      `UPDATE member_profiles p SET user_id = u.id
+         FROM users u JOIN organization_roles r ON r.user_id = u.id
+        WHERE u.email = $1 AND r.role = 'operator' AND r.organization_id = p.organization_id
+          AND p.membership_number = 3 AND p.user_id IS NULL
+        RETURNING p.id`,
+      [DEMO.ola],
+    );
+    expect(rows).toHaveLength(1);
+    try {
+      await signIn(DEMO.ola);
+      const nav = panelNav(page);
+      const combined = ["Mój panel", "Historia wpłat", "Moje dane", "Zaplecze"];
+      await expect(nav.getByRole("link")).toHaveText(combined);
+      await nav.getByRole("link", { name: "Mój panel" }).click();
+      await expect(page).toHaveURL(atPath("/me"));
+      await expect(page.getByRole("region", { name: "Karta członkowska" })).toBeVisible();
+      await expect(nav.getByRole("link")).toHaveText(combined);
+      await nav.getByRole("link", { name: "Zaplecze" }).click();
+      await expect(page).toHaveURL(atPath("/backoffice"));
+    } finally {
+      await database.query("UPDATE member_profiles SET user_id = NULL WHERE id = $1", [
+        rows[0]!.id,
+      ]);
+    }
+  } finally {
+    await database.end();
+  }
+});
+
 // The server connects as the container's superuser, which a revoked grant would not stop, so
 // the journey hides the table instead: renamed, it cannot be read for one sign-in. Better
 // Auth never reads member profiles, so only the landing lookup fails (access-landing spec, E2).

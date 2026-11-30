@@ -25,12 +25,27 @@ Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: The settle screen shows the Transfer and every Member
 
-The system SHALL show the Transfer's date, amount, Sender and title, and a Member picker listing every Member of the Organization, with no search; each added Member shows their dues start date, paid-through date, the amount still due per year, and a selector listing every Member that swaps the block's Member. A row's year list SHALL disable a year that another row of the same Member holds.
+The system SHALL show the Transfer's date, amount, Sender and title, and a searchable Member picker over every Member of the Organization; choosing a Member SHALL add them at once with their offer. Each added Member shows their dues start date, paid-through date and the amount still due per year, and a searchable „Zmień członka” selector that swaps the block's Member. A row's year list SHALL disable a year that another row of the same Member holds.
 
 ### Scenario: Picker
 
-- WHEN the Organization has 3 Members and the Operator opens the settle screen
-- THEN the picker lists those 3 as „Nazwisko Imię (#0000)”, sorted by last name, and no other Organization's Member
+- WHEN the Organization has 3 Members and the Operator opens the settle screen and the picker
+- THEN it lists those 3 as „Nazwisko Imię (#0000)”, sorted by last name, and no other Organization's Member
+
+### Scenario: Search
+
+- WHEN, in the demo club, the Operator types „wisniewski” in „Wyszukaj członka”
+- THEN only Wiśniewski Kuba (#0002) and Wiśniewski Tomasz (#0008) are listed, and choosing Kuba adds his block with his offer and announces „Dodano: …”
+
+### Scenario: Diacritics
+
+- WHEN, in the demo club, the Operator types „lukasz”
+- THEN Michalski Łukasz (#0018) is listed
+
+### Scenario: No match
+
+- WHEN the typed text matches no Member
+- THEN „Nie znaleziono członka.” is shown and nothing is added
 
 ### Scenario: Partly paid year
 
@@ -44,10 +59,10 @@ The system SHALL show the Transfer's date, amount, Sender and title, and a Membe
 
 ### Scenario: Changing the Member
 
-- WHEN Ewa's block holds 2026 – 120 zł of a 240 zł Transfer and the Operator chooses Kuba in its „Zmień członka” selector
-- THEN the block shows Kuba with his offer, 2026 – 120,00 zł if he owes 2026 in full, „Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok 2026: 120,00 zł.” is announced, Ewa is available in the picker again, and Kuba is disabled in it as „– już dodany”
+- WHEN Ewa's block holds 2026 – 120 zł of a 240 zł Transfer and the Operator searches and chooses Kuba in its „Zmień członka” selector
+- THEN the block shows Kuba with his offer, 2026 – 120,00 zł if he owes 2026 in full, „Zmieniono członka na: Wiśniewski Kuba (#0002). Proponowany rok 2026: 120,00 zł.” is announced, Ewa is available in the picker again, and Kuba is listed in it as „– już dodany”
 
-Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: A Settlement allocates exactly the Transfer's amount
 
@@ -297,3 +312,19 @@ The system SHALL fill a row added with „Dodaj rok” with the oldest year afte
 - THEN „Dodaj rok” adds an empty row and „Żaden kolejny rok nie jest należny.” is announced
 
 Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
+
+## Requirement: Enter in a field never submits the settle form
+
+The system SHALL save a Settlement only when a save button is pressed. Enter in the picker, a „Zmień członka” selector or an amount field SHALL NOT submit the form; in an amount field it SHALL commit the amount as leaving the field does.
+
+### Scenario: Enter after no match
+
+- WHEN the picker shows „Nie znaleziono członka.” and the Operator presses Enter
+- THEN nothing is submitted or saved, and the form is unchanged
+
+### Scenario: Enter in an amount field
+
+- WHEN the Operator types 240 in a row that owes 120 zł for 2026, with 2027 owing 120 zł, and presses Enter
+- THEN nothing is submitted, the row shows 120,00 zł, and a 2027 row with 120,00 zł appears (R09)
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md

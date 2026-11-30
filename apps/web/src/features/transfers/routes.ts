@@ -49,6 +49,26 @@ export function settleHref(id: string, from?: "new"): string {
   return from ? `${path}?from=${from}` : path;
 }
 
+/** The settle queue's resolver (#87): opens the next unsettled Transfer or the completion state. */
+export const SETTLE_QUEUE_PATH = "/backoffice/transfers/settle";
+
+/**
+ * The next unsettled Transfer after `after`, a queue cursor, or the oldest one without it.
+ * `settled` carries „Poprzedni przelew został rozliczony.” to the Transfer it opens.
+ */
+export function settleQueueHref(after?: string | null, settled = false): string {
+  const params = new URLSearchParams();
+  if (after) params.set("after", after);
+  if (settled) params.set("settled", "1");
+  const query = params.toString();
+  return query ? `${SETTLE_QUEUE_PATH}?${query}` : SETTLE_QUEUE_PATH;
+}
+
+/** A Transfer's settle screen opened after the previous one was settled (#87). */
+export function settleAfterSettledHref(id: string): string {
+  return `${settleHref(id)}?settled=1`;
+}
+
 /** A register page. Page links never carry `saved`, so the notice does not follow. */
 export function transfersPageHref(page: number): string {
   return `${TRANSFERS_PATH}?page=${page}`;

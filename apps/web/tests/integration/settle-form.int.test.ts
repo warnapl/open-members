@@ -94,6 +94,8 @@ describe("getSettleForm", () => {
         sender: "Ewa Nowak",
         title: "Składka 2026 Ewa i Kuba",
       },
+      cursor: `2026-11-20~${transfer.createdAt.getTime()}~${transfer.id}`,
+      queue: { unsettledTotal: 1, earlier: 0, upcoming: [] },
       rates: [
         { validFrom: "2026-01-01", rate: 12_000, currency: "PLN" },
         { validFrom: "2028-01-01", rate: 15_000, currency: "PLN" },
@@ -227,6 +229,7 @@ describe("getSettleForm", () => {
     expect(form).toEqual({
       kind: "settled",
       transfer: expect.objectContaining({ id: transfer.id, version: 2, amountMinor: 36_000 }),
+      cursor: expect.stringMatching(new RegExp(`~${transfer.id}$`)),
       allocations: [
         { memberLabel: "Nowak Ewa (#0001)", duesYear: 2026, amountMinor: 12_000 },
         { memberLabel: "Nowak Ewa (#0001)", duesYear: 2027, amountMinor: 12_000 },

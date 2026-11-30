@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import {
   settleAfterSettledHref,
   settleQueueDoneHref,
-  settleQueueHref,
   transferSettledHref,
 } from "@/features/transfers/routes";
 import { operatorAction, type ActionResult } from "@/server/action-wrappers";
@@ -18,9 +17,14 @@ import { settleTransferInputSchema } from "./schemas";
  * Where „Zapisz i przejdź do następnego” goes after a save (#87): the next unsettled Transfer
  * after the saved one, by the resolver's own rule (`resolveSettleQueue`), or the completion
  * state when none is left. Never the resolver itself: see `settleQueueHref`. If the lookup
- * fails, the save stands and the resolver decides on a full load.
+ * fails, the save stands and the Operator lands on the register with the settled mark, as
+ * „Zapisz i zamknij” does.
  */
-async function nextAfterSaveHref(ctx: OrgContext, cursor: string): Promise<string> {
+async function nextAfterSaveHref(
+  ctx: OrgContext,
+  cursor: string,
+  transferId: string,
+): Promise<string> {
   try {
     const step = await resolveSettleQueue(ctx, cursor);
     return step.kind === "next"
@@ -30,7 +34,7 @@ async function nextAfterSaveHref(ctx: OrgContext, cursor: string): Promise<strin
     // A label only, never the database message (no PII or input in logs).
     console.error({ event: "settlement.next_lookup_failed", error: safeErrorLabel(error) });
   }
-  return settleQueueHref(cursor, true);
+  return transferSettledHref(transferId);
 }
 
 /**
@@ -49,7 +53,7 @@ export const settleTransferAction = operatorAction(
     // Outside the transaction and the safe failure handling, as in #15.
     redirect(
       input.then === "next"
-        ? await nextAfterSaveHref(ctx, saved.cursor)
+        ? await nextAfterSaveHref(ctx, saved.cursor, input.transferId)
         : transferSettledHref(input.transferId),
     );
   },

@@ -7,6 +7,7 @@ import * as core from "@open-members/core";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleTransferAction } from "@/features/settlement/actions";
+import * as settlementQueries from "@/features/settlement/queries";
 import { createTransferAndSettleAction } from "@/features/transfers/actions";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
@@ -29,6 +30,12 @@ import { signInAs } from "./support/sessions";
 vi.mock("@open-members/core", async (importOriginal) => {
   const actual = await importOriginal<typeof core>();
   return { ...actual, settleTransfer: vi.fn(actual.settleTransfer) };
+});
+
+// A seam for a failed lookup of the next Transfer (#87): the real query, replaceable once.
+vi.mock("@/features/settlement/queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof settlementQueries>();
+  return { ...actual, resolveSettleQueue: vi.fn(actual.resolveSettleQueue) };
 });
 
 const NBSP = " ";
@@ -253,6 +260,37 @@ describe("`then` after a save (#87)", () => {
 
     // Straight to the Transfer: Next.js does not follow the resolver's second redirect.
     expect(result).toEqual({ redirect: `/backoffice/transfers/${next.id}/settle?settled=1` });
+  });
+
+  it("lands on the register when looking up the next Transfer fails, keeping the save", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+    // The save commits; the lookup of the next Transfer after it fails.
+    vi.mocked(settlementQueries.resolveSettleQueue).mockRejectedValueOnce(
+      new Error("Ewa Nowak lookup"),
+    );
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "120" },
+      ],
+      "FormData",
+      { then: "next" },
+    );
+
+    expect(result).toEqual({ redirect: `/backoffice/transfers?settled=${transfer.id}` });
+    expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    expect(logged.mock.calls).toEqual([
+      [
+        {
+          event: "settlement.next_lookup_failed",
+          error: expect.objectContaining({ name: "Error" }),
+        },
+      ],
+    ]);
+    expect(stableJson(logged.mock.calls)).not.toMatch(/Ewa|Nowak/);
   });
 
   it.each([

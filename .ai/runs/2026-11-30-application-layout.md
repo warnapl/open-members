@@ -1,4 +1,4 @@
-﻿# Application layout implementation
+# Application layout implementation
 
 Source doc: .ai/specs/2026-11-29-application-layout.md
 
@@ -10,17 +10,19 @@ Follow revision 3 and its approved prototype. Capture the existing UI and charac
 
 ## Progress
 
+PR: #97
+
 ### Phase 1 — Shared visual foundation
 
-- [ ] 1.1 Capture authenticated baseline and compare the prototype
-- [ ] 1.2 Implement and test semantic surfaces and controls
-- [ ] 1.3 Style sign-in and no-membership
+- [x] 1.1 Capture authenticated baseline and compare the prototype — 8403275
+- [x] 1.2 Implement and test semantic surfaces and controls — 8403275
+- [x] 1.3 Style sign-in and no-membership — 8403275
 
 ### Phase 2 — Workspaces and Member presentation
 
-- [ ] 2.1 Characterize current navigation and role journeys
+- [x] 2.1 Characterize current navigation and role journeys — 0f30c1e
 - [ ] 2.2 Implement workspace shells and accessible navigation
-- [ ] 2.3 Update Member card, history and details
+- [x] 2.3 Update Member card, history and details — 8403275
 
 ### Phase 3 — Operator overview and operations
 
@@ -29,7 +31,7 @@ Follow revision 3 and its approved prototype. Capture the existing UI and charac
 
 ### Phase 4 — Member dues views
 
-- [ ] 4.1 Characterize compact list and URL handling
+- [x] 4.1 Characterize compact list and URL handling — 0d6a351
 - [ ] 4.2 Implement bounded matrix projection and links
 - [ ] 4.3 Deliver accessible dues views and verify navigation
 

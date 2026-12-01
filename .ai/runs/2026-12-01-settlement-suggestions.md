@@ -49,7 +49,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 - **Money (`risk-high`).** A wrong fill is the main product risk (A03). The fill is only a proposal: nothing is saved without a save button, and the server still enforces R03, R08 and R09.
 - **Privacy.** The Sender is personal data (D14, D22). The history and the names stay on the server; the client gets Member ids, reason codes and rows. Nothing is logged.
-- **Performance.** Every load reads the Senders of settled Transfers. Budget and fallback: spec, Data Model. Baseline before this phase: `getSettleForm` median 55.9 ms and 57.8 ms over 20 loads (two runs, after 5 warm-up loads), with 500 Members, 10 settled years each (5,000 settled Transfers), on the integration test database.
+- **Performance.** Every load reads the Senders of settled Transfers. Budget and fallback: spec, Data Model. Baseline before this phase: `getSettleForm` median 55.9 ms and 57.8 ms over 20 loads (two runs, after 5 warm-up loads), with 500 Members, 10 settled years each (5,000 settled Transfers), on the integration test database. After Phase 3: 70.9 ms and 64.2 ms (about 1.2 times, within the 1.5 budget), so the five-year bound is not applied. The history read groups the settled Transfers by Sender first, so one payer's many Transfers are normalized once; a first version that read every settled Transfer's Sender measured 82.9 ms and 75.5 ms.
 - **Fixtures that open filled in.** Tests whose titles or Senders name Members, or whose Sender was settled before, now open filled. They are updated as an intended change.
 
 ## Progress
@@ -66,7 +66,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 ### Phase 3: Server
 
-- [ ] 3.1 Load the Sender history and the suggestion in getSettleForm
+- [x] 3.1 Load the Sender history and the suggestion in getSettleForm — de879fda
 
 ### Phase 4: Settle screen
 

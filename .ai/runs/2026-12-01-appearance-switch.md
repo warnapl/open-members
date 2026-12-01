@@ -75,3 +75,4 @@ All three phases of the spec in one PR. Phase 1 alone changes nothing visible, a
 
 - [x] 3.1 Update the theme and token rules in apps/web/AGENTS.md — 9ac10417
 - [x] 3.2 Archive the Delta into the application-layout capability — 89a158a2
+- [x] Post-review fix: hold the head script to the workspace path rule — 5a096954

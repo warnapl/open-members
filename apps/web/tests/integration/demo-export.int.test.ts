@@ -164,6 +164,41 @@ describe("the demo export (demo self-host spec)", () => {
     }
   });
 
+  it("suggests the filled rows of the spec's demo table for each Transfer the export offers (#87)", async () => {
+    const preview = await previewOfDemoExport();
+    const ids = await importRows(preview.rows);
+    const expected: Record<string, [string, string[]]> = {
+      "ANNA NOWAK": [
+        "filled",
+        ["Nowak Ewa (#0001) 2026 – 12000", "Wiśniewski Kuba (#0002) 2026 – 12000"],
+      ],
+      "MAREK LEWANDOWSKI": ["filled", ["Lewandowski Marek (#0003) 2026 – 12000"]],
+      "ZOFIA KAMIŃSKA": ["filled", ["Kamińska Zofia (#0004) 2026 – 6000"]],
+      "PIOTR ZIELIŃSKI": [
+        "filled",
+        ["Zieliński Piotr (#0005) 2024 – 12000", "Zieliński Piotr (#0005) 2026 – 12000"],
+      ],
+      "JAN KOWALSKI": [
+        "filled",
+        ["Kowalski Jan (#0006) 2026 – 12000", "Kowalska Maria (#0007) 2026 – 12000"],
+      ],
+      "TOMASZ WIŚNIEWSKI": ["filled", ["Wiśniewski Tomasz (#0008) 2027 – 12000"]],
+      "FUNDACJA KACZY STAW": ["none", []],
+    };
+
+    for (const [index, row] of preview.rows.entries()) {
+      const form = await getSettleForm(ctx, ids[index]!);
+      if (form?.kind !== "unsettled") throw new Error("The Transfer is not open to settle.");
+      const labelOf = (id: string) => form.members.find((entry) => entry.id === id)?.label ?? id;
+      const rows = (form.suggestion.fill ?? []).flatMap((entry) =>
+        entry.rows.map(
+          (offer) => `${labelOf(entry.memberId)} ${offer.year} – ${offer.amountMinor}`,
+        ),
+      );
+      expect([form.suggestion.outcome, rows], row.sender).toEqual(expected[row.sender]);
+    }
+  });
+
   it("settles the scene's 240 zł Transfer as 120 zł for Ewa's and for Kuba's 2026 with the offered rows", async () => {
     const preview = await previewOfDemoExport();
     const [transferId] = await importRows(preview.rows.slice(0, 1));

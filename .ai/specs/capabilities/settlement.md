@@ -407,3 +407,70 @@ The system SHALL offer „Rozliczaj po kolei” on the Operator overview and abo
 - THEN the Member and the visitor are refused like on every Operator page, and the Operator of A only ever opens A's Transfers
 
 Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: The settle screen suggests Members from the title and Sender
+
+The system SHALL list as candidates, with their reasons in words, at most 5 Members of the Organization named in the Transfer's title or Sender or settled earlier from the same Sender. It SHALL never suggest a Member from the amount or a membership number alone. Choosing a candidate's „Dodaj” SHALL add them with their offer.
+
+### Scenario: Initial and surname
+
+- WHEN, in the demo club, a Transfer from „TOMASZ WIŚNIEWSKI” is titled „Składka 2027 T. Wiśniewski”
+- THEN Wiśniewski Tomasz (#0008) is suggested with „imię i nazwisko w tytule” and „imię i nazwisko w nadawcy”, and Wiśniewski Kuba (#0002) is not filled in
+
+### Scenario: Names from different people do not combine
+
+- WHEN the Members include Jan Kowalski and Anna Kowalska but no Jan Nowak, and a 240 zł Transfer is titled „Składka Jan Nowak i Anna Kowalska”
+- THEN Jan Kowalski is not filled in; Anna Kowalska is suggested, and the form is not filled in unless her offer alone covers 240 zł
+
+### Scenario: Surname only
+
+- WHEN a Transfer from „BOGNA PSZCZÓŁKA” is titled „Składka Lewandowski”
+- THEN Lewandowski Marek is a candidate with „nazwisko w tytule”, nothing is filled in, and „Sprawdź sugerowanych członków i dodaj właściwych.” is shown
+
+### Scenario: Amount only
+
+- WHEN a 120 zł Transfer from „FUNDACJA KACZY STAW” is titled „Darowizna”, and several Members owe exactly 120 zł
+- THEN no Member is suggested and „Brak sugestii. Wyszukaj członka.” is shown
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: A complete, unambiguous suggestion is filled in for confirmation
+
+The system SHALL fill in the form with the suggested Members' offered rows only when no name span matches more than one Member, the Sender history used (if any) is consistent, and the rows give every suggested Member a positive amount and add up to the whole amount. It SHALL save nothing until the Operator presses a save button.
+
+### Scenario: The demo scene in one click
+
+- WHEN Ola opens „Rozlicz” on the imported 240 zł Transfer „Składka 2026 Ewa Nowak i Kuba Wiśniewski” from „ANNA NOWAK”
+- THEN the form shows Nowak Ewa 2026 – 120,00 zł and Wiśniewski Kuba 2026 – 120,00 zł, „Przypisano: 240,00 zł z 240,00 zł.”, and one press of „Zapisz i przejdź do następnego” settles it
+
+### Scenario: Plural surname
+
+- WHEN the 240 zł Transfer from „JAN KOWALSKI” is titled „Składka 2026 Jan i Maria Kowalscy”
+- THEN the form shows Kowalski Jan 2026 – 120,00 zł and Kowalska Maria 2026 – 120,00 zł
+
+### Scenario: One Member, two owing years
+
+- WHEN Piotr Zieliński owes 2024 and 2026 and his 240 zł Transfer „Składki zaległe P. Zieliński” is opened
+- THEN the form shows 2024 – 120,00 zł and 2026 – 120,00 zł for him
+
+### Scenario: Consistent Sender history
+
+- WHEN „ANNA NOWAK” sent one earlier Transfer, settled to Ewa and Kuba, both owe 2027 in full, and a new 240 zł Transfer from „Anna Nowak” is titled „Składka 2027”
+- THEN the form shows Nowak Ewa 2027 – 120,00 zł and Wiśniewski Kuba 2027 – 120,00 zł, each with „nadawca jak we wcześniejszych rozliczeniach: 1”
+
+### Scenario: Inconsistent Sender history
+
+- WHEN one earlier Transfer from a Sender was settled to Member A and another to Member B, and a new 240 zł Transfer from that Sender names nobody
+- THEN nothing is filled in, and A and B are candidates with „nadawca jak we wcześniejszych rozliczeniach: 1”
+
+### Scenario: Ambiguous
+
+- WHEN a Transfer is titled „Składka K. Wiśniewski” and two Members are Kuba Wiśniewski and Kamil Wiśniewski
+- THEN nothing is filled in, „Kilku członków pasuje do tego samego nazwiska. Wybierz właściwego.” is shown, and both are candidates
+
+### Scenario: Not the whole amount
+
+- WHEN, in the demo club, a 300 zł Transfer from „HALINA JASIŃSKA” is titled „Składka Halina Jasińska i Tadeusz Zawadzki”, and each owes 2028 in full
+- THEN nothing is filled in, „Sugerowani członkowie nie pokrywają całej kwoty.” is shown, and both are candidates
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md

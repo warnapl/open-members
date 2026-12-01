@@ -58,15 +58,21 @@ describe("the appearance cycle", () => {
   });
 });
 
-describe("isWorkspacePath", () => {
-  it.each(["/me", "/me/payments", "/backoffice", "/backoffice/members"])("%s is a workspace", (p) =>
-    expect(isWorkspacePath(p)).toBe(true),
-  );
+const WORKSPACE_PATHS = ["/me", "/me/payments", "/backoffice", "/backoffice/members"];
+const OTHER_PATHS = [
+  "/members",
+  "/meetings",
+  "/mebel",
+  "/backofficex",
+  "/sign-in",
+  "/no-membership",
+  "/",
+];
 
-  it.each(["/members", "/meetings", "/mebel", "/backofficex", "/sign-in", "/no-membership", "/"])(
-    "%s is not a workspace",
-    (p) => expect(isWorkspacePath(p)).toBe(false),
-  );
+describe("isWorkspacePath", () => {
+  it.each(WORKSPACE_PATHS)("%s is a workspace", (p) => expect(isWorkspacePath(p)).toBe(true));
+
+  it.each(OTHER_PATHS)("%s is not a workspace", (p) => expect(isWorkspacePath(p)).toBe(false));
 });
 
 describe("setAppearance", () => {
@@ -166,9 +172,10 @@ describe("the head script", () => {
     expect(runScript("/backoffice/members", saved(value))).toBe(value);
   });
 
-  it("does nothing outside the workspaces", () => {
-    for (const path of ["/sign-in", "/no-membership", "/", "/members"]) {
-      expect(runScript(path, saved("dark"))).toBeUndefined();
+  it("applies on exactly the paths isWorkspacePath accepts", () => {
+    // The script repeats the rule as a string literal, so the two must not drift apart.
+    for (const path of [...WORKSPACE_PATHS, ...OTHER_PATHS]) {
+      expect(runScript(path, saved("dark")), path).toBe(isWorkspacePath(path) ? "dark" : undefined);
     }
   });
 

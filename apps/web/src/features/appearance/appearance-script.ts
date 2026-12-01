@@ -2,8 +2,6 @@
 // (appearance-switch spec, Proposed Solution 2). Pure: it only builds a string.
 import { LAST_KEY_STORAGE, STORAGE_PREFIX, THEME_ATTRIBUTE } from "./appearance";
 
-export { isWorkspacePath } from "./appearance";
-
 const literal = (value: string) => JSON.stringify(value);
 
 /**

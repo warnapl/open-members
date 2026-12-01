@@ -60,10 +60,10 @@ All three phases of the spec in one PR. Phase 1 alone changes nothing visible, a
 
 ### Phase 1: Theme selection by attribute
 
-- [ ] 1.1 Characterize the OS-driven appearance of /me and /sign-in
-- [ ] 1.2 Select dark tokens through the custom dark variant
-- [ ] 1.3 Add the appearance helpers and the head script source
-- [ ] 1.4 Apply the choice with the head script, route guard and sync
+- [x] 1.1 Characterize the OS-driven appearance of /me and /sign-in — 35e8e983
+- [x] 1.2 Select dark tokens through the custom dark variant — 81cbc196
+- [x] 1.3 Add the appearance helpers and the head script source — f242a038
+- [x] 1.4 Apply the choice with the head script, route guard and sync — e9192dae
 
 ### Phase 2: The button
 

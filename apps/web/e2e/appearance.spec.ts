@@ -20,6 +20,45 @@ async function appearanceOf(page: Page): Promise<{ scheme: string; dark: boolean
   });
 }
 
+/** Whether an outline button's `dark:bg-transparent` applies (its light background is a card). */
+async function outlineIsTransparent(page: Page): Promise<boolean> {
+  const shortcut = page
+    .getByRole("region", { name: "Skróty" })
+    .getByRole("link", { name: "Dodaj przelew" });
+  return shortcut.evaluate((link) => {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = getComputedStyle(link).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    return context.getImageData(0, 0, 1, 1).data[3] === 0;
+  });
+}
+
+// The six OS × choice combinations of the spec's Q3 table. The choice is the attribute on
+// <html>; the tokens and the `dark:` utilities must both follow it.
+for (const os of ["light", "dark"] as const) {
+  test.describe(`with the OS in ${os} mode`, () => {
+    test.use({ colorScheme: os });
+
+    test("tokens, color-scheme and dark: utilities follow data-theme", async ({ page, signIn }) => {
+      await signIn(DEMO.ola);
+      for (const choice of [null, "light", "dark"] as const) {
+        await page.evaluate((value) => {
+          if (value) document.documentElement.setAttribute("data-theme", value);
+          else document.documentElement.removeAttribute("data-theme");
+        }, choice);
+        const dark = choice ? choice === "dark" : os === "dark";
+        const context = `OS ${os}, choice ${choice ?? "none"}`;
+        expect(await appearanceOf(page), context).toEqual({
+          scheme: dark ? "dark" : "light",
+          dark,
+        });
+        // The button animates its colours (transition-colors), so wait for the end state.
+        await expect.poll(() => outlineIsTransparent(page), { message: context }).toBe(dark);
+      }
+    });
+  });
+}
+
 for (const os of ["light", "dark"] as const) {
   test.describe(`with the OS in ${os} mode and no saved choice`, () => {
     test.use({ colorScheme: os });

@@ -82,6 +82,7 @@ Phase 2 of the approved spec (plan steps 5–11) only. Phase 1 shipped in #99. P
   `resolveSettleQueue` stays the only rule for "next". The resolver URL keeps its contract (`?after=`, `?settled=1`). The completion URL is an additive page URL, listed in BACKWARD_COMPATIBILITY.md.
 
 - **Duplicate ids in hidden pages.** For the same reason, a settle page the Operator left stays in the DOM. The settle form's ids are prefixed per Transfer, so a label, `aria-describedby` or focus target never resolves to the hidden form.
+- **Decision after review: the queue pane lists the whole queue.** The owner asked on 2026-12-01 why the Transfer left behind disappeared from the pane after choosing another one. The spec's pane listed only the current Transfer and the next 10. The owner chose to list every unsettled Transfer in order, the current one highlighted. Up to 100 on each side keep one page's read bounded, with a count past them. The spec's UI/UX records the amendment.
 - **Forged cursor.** It is never looked up; it only positions the run inside the caller's own Organization's queue (spec, Edge cases).
 - **E2E shares one seeded database.** The run test uses its own dated Transfers and asserts counts relative to them.
 
@@ -105,6 +106,7 @@ PR: #100
 
 - [x] 3.1 Add the buttons, Pomiń, notice, progress, queue pane and entry points — 83829a95
 - [x] Post-review fix: land on the register when the next lookup fails after a save — 4f3377ff
+- [x] Owner change: the queue pane lists every unsettled Transfer, the current one highlighted — 955ca76a
 
 ### Phase 4: Docs and archive
 

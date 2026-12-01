@@ -354,7 +354,9 @@ describe("getSettleForm's suggestion (#87)", () => {
     });
 
     // With one of A's own, only that one counts, compared without case or diacritics. It
-    // paid Ewa's 2026, so 2027 is offered.
+    // paid Ewa's 2026, so 2027 is offered. This is the assertion that catches a leak: the core
+    // drops Members it does not know, so B's two Transfers read here would count as two
+    // settled to nobody A knows, the history would disagree, and nothing would be filled in.
     await settledFrom(ctxA.organizationId, "ZENON ZIEBA", ewa.id);
     const form = await getSettleForm(ctxA, transfer.id);
     expect(form).toMatchObject({

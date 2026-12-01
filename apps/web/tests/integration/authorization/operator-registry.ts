@@ -309,8 +309,8 @@ function settleFormOfA(world: World): SettleForm {
     rates: [{ validFrom: "2026-01-01", rate: 12_000, currency: "PLN" }],
     lastYear: Number(transfer.transferDate.toISOString().slice(0, 4)) + 10,
     members,
-    // Every Member of A is a „Member” by surname, which the title and Sender never name; a
-    // query that read B's Senders or profiles would show here (#87).
+    // A's Transfer names none of A's Members (all surnamed „Member”), so nothing is suggested
+    // (#87). The isolation of the Sender history is tested in settle-form.int.test.ts.
     suggestion: { outcome: "none", candidates: [], fill: null },
   } as unknown as SettleForm;
 }

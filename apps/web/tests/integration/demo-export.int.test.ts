@@ -199,6 +199,35 @@ describe("the demo export (demo self-host spec)", () => {
     );
   });
 
+  it("saves a filled-in Transfer with „Zapisz i przejdź do następnego” and opens the next one filled in (#87)", async () => {
+    const preview = await previewOfDemoExport();
+    // Lewandowski's 23 November Transfer comes just before the scene's of 24 November.
+    const [scene, lewandowski] = await importRows(preview.rows.slice(0, 2));
+    const save = async (transferId: string) => {
+      const opened = await openedSettlement(transferId);
+      return redirectTarget(
+        settleTransferAction({
+          transferId,
+          version: String(opened.version),
+          allocations: serializeRows(opened.state),
+          then: "next",
+        }),
+      );
+    };
+
+    await expect(save(lewandowski!)).resolves.toBe(
+      `/backoffice/transfers/${scene!}/settle?settled=1`,
+    );
+    expect((await openedSettlement(scene!)).rows).toEqual([
+      "Nowak Ewa (#0001) 2026 – 120,00",
+      "Wiśniewski Kuba (#0002) 2026 – 120,00",
+    ]);
+    await expect(save(scene!)).resolves.toMatch(/^\/backoffice\/transfers\/settle\/done/);
+    expect(
+      await db.allocation.count({ where: { transferId: { in: [scene!, lewandowski!] } } }),
+    ).toBe(3);
+  });
+
   it("opens each further dues Transfer filled in, and saving the filled-in rows settles it", async () => {
     const preview = await previewOfDemoExport();
     const further = preview.rows.slice(1, 6);

@@ -74,4 +74,4 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 ### Phase 5: Archive
 
-- [ ] 5.1 Archive the Phase 3 requirements into the capabilities
+- [x] 5.1 Archive the Phase 3 requirements into the capabilities — e18087a5

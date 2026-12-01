@@ -34,7 +34,10 @@ export function AppearanceButton({
       className={buttonVariants({
         variant: "ghost",
         size: "sm",
-        className: compact ? "appearance-button size-11 p-0" : "appearance-button",
+        // The full button sits in a footer and fills it, left-aligned like the panel links.
+        className: compact
+          ? "appearance-button size-11 p-0"
+          : "appearance-button w-full justify-start gap-2",
       })}
     >
       <span className="appearance-icons" aria-hidden="true">

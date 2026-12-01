@@ -336,6 +336,43 @@ test.describe("Appearance choice per account", () => {
     await other.close();
   });
 
+  test("footer actions fill the sidebar and drawer like the panel links, with a pointer", async ({
+    page,
+    signIn,
+  }, testInfo) => {
+    await signIn(DEMO.ola);
+    /** Left edge, width and icon position of each footer action against a panel link. */
+    const alignment = async (scope: ReturnType<Page["getByRole"]>) => {
+      const link = scope.getByRole("link", { name: "Zaplecze", exact: true });
+      const actions = [
+        scope.getByRole("button", { name: /^Wygląd/ }),
+        scope.getByRole("button", { name: "Wyloguj" }),
+      ];
+      const box = async (locator: typeof link) => (await locator.boundingBox())!;
+      // The appearance button stacks three icons, two of them scaled down; measure their box.
+      const icon = async (locator: typeof link) =>
+        (await locator.locator(".appearance-icons, svg").first().boundingBox())!;
+      const reference = { row: await box(link), icon: await icon(link) };
+      for (const action of actions) {
+        const row = await box(action);
+        expect(Math.abs(row.x - reference.row.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(row.width - reference.row.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs((await icon(action)).x - reference.icon.x)).toBeLessThanOrEqual(1);
+        expect(await action.evaluate((element) => getComputedStyle(element).cursor)).toBe(
+          "pointer",
+        );
+      }
+    };
+
+    await alignment(page.getByRole("complementary"));
+    await page.screenshot({ path: testInfo.outputPath("sidebar-footer-1440.png") });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Otwórz menu" }).click();
+    await alignment(page.getByRole("dialog", { name: "Menu Zaplecza" }));
+    await page.screenshot({ path: testInfo.outputPath("drawer-footer-390.png") });
+  });
+
   test("the Operator's sidebar and drawer buttons agree", async ({ page, signIn }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await signIn(DEMO.ola);

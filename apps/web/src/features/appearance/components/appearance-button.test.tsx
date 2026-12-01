@@ -46,6 +46,13 @@ describe("AppearanceButton", () => {
     );
   });
 
+  it("fills its footer and starts at the left edge, like the panel links", () => {
+    const classes = /class="([^"]*)"/.exec(full)![1]!.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["w-full", "justify-start"]));
+    expect(classes).not.toContain("justify-center");
+    expect(compact).not.toContain("w-full");
+  });
+
   it("is styled so exactly one value and icon show for each choice", () => {
     for (const [selector, value] of [
       [":root:not([data-theme])", "system"],

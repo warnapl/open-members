@@ -57,18 +57,21 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const { items, switchTo } = panelNavItems(workspace, context.roles);
   const accountKey = await appearanceKey(context.userId);
   const sync = <AppearanceSync accountKey={accountKey} />;
-  const switchLink = switchTo && (
-    <Link
-      href={switchTo.href}
-      className={buttonVariants({
-        variant: "outline",
-        className: "h-auto min-h-11 whitespace-normal",
-      })}
-    >
-      <WorkspaceIcon name="transfer" />
-      {switchTo.label}
-    </Link>
-  );
+  // In a footer (sidebar, drawer) the actions fill the width and start at the left edge,
+  // like the panel links above them; in a header they stay compact and centred.
+  const switchLink = (footer = false) =>
+    switchTo && (
+      <Link
+        href={switchTo.href}
+        className={buttonVariants({
+          variant: "outline",
+          className: `h-auto min-h-11 whitespace-normal ${footer ? "justify-start gap-2" : ""}`,
+        })}
+      >
+        <WorkspaceIcon name="transfer" />
+        {switchTo.label}
+      </Link>
+    );
   if (workspace === "member") {
     return (
       <header className="border-b bg-card">
@@ -80,7 +83,7 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
           <WorkspaceBrand />
           <WorkspaceLinks items={items} member />
           <div className="flex flex-wrap items-center gap-2 max-[420px]:gap-0 max-[420px]:[&>a]:px-2 max-[420px]:[&>a>svg]:hidden">
-            {switchLink}
+            {switchLink()}
             <AppearanceButton accountKey={accountKey} compact />
             <SignOutButton compact />
           </div>
@@ -95,8 +98,8 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r bg-rail p-4 lg:flex">
         <WorkspaceBrand />
         {links}
-        <div className="mt-auto flex flex-col items-start gap-2 border-t pt-4">
-          {switchLink}
+        <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+          {switchLink(true)}
           <AppearanceButton accountKey={accountKey} />
           <SignOutButton />
         </div>
@@ -105,10 +108,10 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
         <div className="mr-auto">
           <WorkspaceBrand />
         </div>
-        {switchLink}
+        {switchLink()}
         <OperatorMenu>
           {links}
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col gap-2">
             <AppearanceButton accountKey={accountKey} />
             <SignOutButton />
           </div>

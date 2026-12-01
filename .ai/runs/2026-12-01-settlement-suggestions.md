@@ -62,7 +62,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 ### Phase 2: Core
 
-- [ ] 2.1 Add suggestSettlement to the core
+- [x] 2.1 Add suggestSettlement to the core — 880b4452
 
 ### Phase 3: Server
 

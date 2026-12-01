@@ -49,7 +49,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 - **Money (`risk-high`).** A wrong fill is the main product risk (A03). The fill is only a proposal: nothing is saved without a save button, and the server still enforces R03, R08 and R09.
 - **Privacy.** The Sender is personal data (D14, D22). The history and the names stay on the server; the client gets Member ids, reason codes and rows. Nothing is logged.
-- **Performance.** Every load reads the Senders of settled Transfers. Budget and fallback: spec, Data Model.
+- **Performance.** Every load reads the Senders of settled Transfers. Budget and fallback: spec, Data Model. Baseline before this phase: `getSettleForm` median 55.9 ms and 57.8 ms over 20 loads (two runs, after 5 warm-up loads), with 500 Members, 10 settled years each (5,000 settled Transfers), on the integration test database.
 - **Fixtures that open filled in.** Tests whose titles or Senders name Members, or whose Sender was settled before, now open filled. They are updated as an intended change.
 
 ## Progress
@@ -58,7 +58,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 ### Phase 1: Characterize
 
-- [ ] 1.1 Characterize the demo journeys and record the performance baseline
+- [x] 1.1 Characterize the demo journeys and record the performance baseline — 28c2c918
 
 ### Phase 2: Core
 

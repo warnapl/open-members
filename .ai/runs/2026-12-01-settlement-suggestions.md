@@ -70,7 +70,7 @@ Phase 3 of the approved spec (plan steps 12–16) only. Phase 1 shipped in #99 a
 
 ### Phase 4: Settle screen
 
-- [ ] 4.1 Fill the form from the suggestion and show candidates
+- [x] 4.1 Fill the form from the suggestion and show candidates — 0a20ceba
 
 ### Phase 5: Archive
 

@@ -144,12 +144,19 @@ for (const os of ["light", "dark"] as const) {
     test.use({ colorScheme: os });
     const expected = { scheme: os, dark: os === "dark" };
 
-    test("the Member workspace and /sign-in follow the OS", async ({ page, signIn }) => {
+    test("the Member workspace and /sign-in follow the OS at 360 and 1440 px", async ({
+      page,
+      signIn,
+    }) => {
       await page.goto("/sign-in");
       expect(await appearanceOf(page)).toEqual(expected);
 
       await signIn(DEMO.kuba);
-      expect(await appearanceOf(page)).toEqual(expected);
+      for (const width of [360, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await appearanceOf(page), `${width} px`).toEqual(expected);
+        await expect(page.getByRole("button", { name: "Wygląd: systemowy" })).toBeVisible();
+      }
     });
   });
 }
@@ -205,6 +212,183 @@ test("a dual-role Member's header keeps brand, Zaplecze, Wygląd and sign-out on
       for (const box of boxes)
         expect(box!.x + box!.width, `${width} px`).toBeLessThanOrEqual(width);
       await page.screenshot({ path: testInfo.outputPath(`member-header-${width}.png`) });
+    }
+  });
+});
+
+const wyglad = (page: Page) => page.getByRole("banner").getByRole("button", { name: /^Wygląd: / });
+const announcement = (page: Page) => page.getByRole("banner").locator("[aria-live=polite]");
+
+async function signOut(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Wyloguj" }).click();
+  await expect(page).toHaveURL(atPath("/sign-in"));
+}
+
+test.describe("Appearance choice per account", () => {
+  test("choose and keep: Jasny, then Ciemny, kept from the first paint after a reload", async ({
+    page,
+    signIn,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(DEMO.kuba);
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: systemowy");
+
+    await wyglad(page).click();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: jasny");
+    await expect(announcement(page)).toHaveText("Wygląd: jasny");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+
+    await wyglad(page).click();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+    await expect(announcement(page)).toHaveText("Wygląd: ciemny");
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+
+    await recordThemeChanges(page);
+    await page.reload();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+    expect((await themeChanges(page))[0]).toEqual({ value: "dark", readyState: "loading" });
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+  });
+
+  test("back to the device: Systemowy follows the OS as it changes", async ({ page, signIn }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(DEMO.kuba);
+    await saveChoice(page, "dark");
+    await page.reload();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+
+    await wyglad(page).click();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: systemowy");
+    await expect(announcement(page)).toHaveText("Wygląd: systemowy");
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+
+    await page.emulateMedia({ colorScheme: "light" });
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+
+    // Systemowy forgets the choice: a reload still follows the OS.
+    await page.reload();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: systemowy");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+  });
+
+  test("two accounts on one browser keep their own choice", async ({ page, signIn }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(DEMO.kuba);
+    await wyglad(page).click();
+    await wyglad(page).click();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+
+    await signOut(page);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+
+    await signIn(DEMO.ewa);
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: systemowy");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+    // A full load as Ewa, after Kuba was the last account here, settles on Ewa's choice.
+    await page.reload();
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: systemowy");
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+
+    await signOut(page);
+    await signIn(DEMO.kuba);
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+  });
+
+  test("keyboard: Enter and Space each move one step, announced, without turning icons", async ({
+    page,
+    signIn,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await signIn(DEMO.kuba);
+    await wyglad(page).focus();
+
+    await page.keyboard.press("Enter");
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: jasny");
+    await expect(announcement(page)).toHaveText("Wygląd: jasny");
+
+    await page.keyboard.press("Space");
+    await expect(wyglad(page)).toHaveAccessibleName("Wygląd: ciemny");
+    await expect(announcement(page)).toHaveText("Wygląd: ciemny");
+    await expect(wyglad(page)).toBeFocused();
+
+    const transforms = await wyglad(page)
+      .locator("[data-appearance-icon]")
+      .evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).transform));
+    expect(transforms).toEqual(["none", "none", "none"]);
+  });
+
+  test("another tab's change applies through the storage event", async ({ page, signIn }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(DEMO.kuba);
+    await accountKey(page);
+    const other = await page.context().newPage();
+    await other.emulateMedia({ colorScheme: "light" });
+    await other.goto("/me");
+    await accountKey(other);
+
+    await wyglad(page).click();
+    await wyglad(page).click();
+    await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(wyglad(other)).toHaveAccessibleName("Wygląd: ciemny");
+    await other.close();
+  });
+
+  test("the Operator's sidebar and drawer buttons agree", async ({ page, signIn }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(DEMO.ola);
+    const sidebar = page.getByRole("complementary").getByRole("button", { name: /^Wygląd/ });
+    await expect(sidebar).toHaveAccessibleName("Wygląd Systemowy");
+    await sidebar.click();
+    await expect(sidebar).toHaveAccessibleName("Wygląd Jasny");
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: "Wygląd" })).toHaveText(
+      "Wygląd: jasny",
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Otwórz menu" }).click();
+    const drawerButton = page
+      .getByRole("dialog", { name: "Menu Zaplecza" })
+      .getByRole("button", { name: /^Wygląd/ });
+    await expect(drawerButton).toHaveAccessibleName("Wygląd Jasny");
+    await drawerButton.click();
+    await expect(drawerButton).toHaveAccessibleName("Wygląd Ciemny");
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+  });
+
+  test("/no-membership follows the OS after an account with Ciemny loses its role", async ({
+    page,
+    signIn,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await signIn(DEMO.ewa);
+    await saveChoice(page, "dark");
+    const database = new Client({ connectionString: e2eEnv("databaseUrl") });
+    await database.connect();
+    try {
+      const { rows } = await database.query<{ id: string; user_id: string }>(
+        `UPDATE member_profiles p SET user_id = NULL FROM users u
+          WHERE p.user_id = u.id AND u.email = $1
+          RETURNING p.id, u.id AS user_id`,
+        [DEMO.ewa],
+      );
+      expect(rows).toHaveLength(1);
+      try {
+        // A full load: the head script applies Ewa's Ciemny, then the guard redirects.
+        await page.goto("/me");
+        await expect(page).toHaveURL(atPath("/no-membership"));
+        await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+        expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+      } finally {
+        await database.query("UPDATE member_profiles SET user_id = $2 WHERE id = $1", [
+          rows[0]!.id,
+          rows[0]!.user_id,
+        ]);
+      }
+    } finally {
+      await database.end();
     }
   });
 });

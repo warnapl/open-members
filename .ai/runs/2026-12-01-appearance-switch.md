@@ -67,9 +67,9 @@ All three phases of the spec in one PR. Phase 1 alone changes nothing visible, a
 
 ### Phase 2: The button
 
-- [ ] 2.1 Add the appearance button
-- [ ] 2.2 Place the button in the workspace chrome
-- [ ] 2.3 Cover the choice journeys end to end
+- [x] 2.1 Add the appearance button — e9f15db0
+- [x] 2.2 Place the button in the workspace chrome — 4d1bad8c
+- [x] 2.3 Cover the choice journeys end to end — 4bf951b6
 
 ### Phase 3: Record
 

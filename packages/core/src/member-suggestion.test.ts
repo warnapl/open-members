@@ -379,6 +379,42 @@ describe("suggestSettlement: names", () => {
     ]);
   });
 
+  it("ends a span at punctuation or a digit: „Jan Kowalski, Ewa Nowak” never names Ewa Kowalska", () => {
+    const roster = club([
+      ["Ewa", "Kowalska", "2026-01-01", []],
+      ["Jan", "Kowalski", "2026-01-01", []],
+      ["Ewa", "Nowak", "2026-01-01", []],
+    ]);
+    expect(
+      suggest({ title: "Składka Jan Kowalski, Ewa Nowak", sender: "X", amount: 24_000, roster }),
+    ).toEqual({
+      outcome: "filled",
+      fill: ["Kowalski Jan 2026 – 12000", "Nowak Ewa 2026 – 12000"],
+      candidates: [
+        "Kowalski Jan: name_in_title",
+        "Nowak Ewa: name_in_title",
+        "Kowalska Ewa: surname in title",
+      ],
+    });
+    const pairs = (title: string) =>
+      suggest({ title, sender: "X", amount: 12_000, roster }).candidates.filter((candidate) =>
+        candidate.includes("name_in_title"),
+      );
+    expect(pairs("Jan Kowalski. Ewa Nowak")).toEqual([
+      "Kowalski Jan: name_in_title",
+      "Nowak Ewa: name_in_title",
+    ]);
+    expect(pairs("Kowalski Ewa")).toEqual(["Kowalska Ewa: name_in_title"]);
+    expect(pairs("Kowalski 2026 Ewa")).toEqual([]);
+    expect(pairs("Kowalski (Ewa)")).toEqual([]);
+    expect(pairs("Kowalski / Ewa")).toEqual([]);
+    // Spaces, a hyphen or an apostrophe keep a span, and so does an initial's own dot.
+    expect(pairs("E.Kowalska")).toEqual(["Kowalska Ewa: name_in_title"]);
+    expect(pairs("Ewa - Kowalska")).toEqual(["Kowalska Ewa: name_in_title"]);
+    // „A i B S” stays within one segment too.
+    expect(pairs("Jan i, Ewa Kowalscy")).toEqual(["Kowalska Ewa: name_in_title"]);
+  });
+
   it("refuses an ambiguous span and lists both Members", () => {
     const roster = club([
       ["Kamil", "Wiśniewski", "2026-01-01", []],

@@ -112,7 +112,16 @@ interface Token {
   readonly word: string;
   /** A one-letter word directly followed by „.”, so the conjunction „i” never counts. */
   readonly initial: boolean;
+  /** Words of one segment may form a span; punctuation and digits start a new one. */
+  readonly segment: number;
 }
+
+/**
+ * What may stand between two words of one span: spaces, a hyphen or an apostrophe. Anything
+ * else — a comma, a dot after a whole word, a digit, a bracket — ends the span, so
+ * „Jan Kowalski, Ewa Nowak” never pairs „Kowalski Ewa”.
+ */
+const WITHIN_SPAN = /^[\s\-'’]*$/u;
 
 /** The surname triples (Q2): „Kowalski”, „Kowalska” and „Kowalscy” are one surname. */
 const SURNAME_TRIPLES: readonly (readonly [string, string, string])[] = [
@@ -138,10 +147,20 @@ function surnameFamily(word: string): string {
 
 function tokensOf(text: string): Token[] {
   const tokens: Token[] = [];
-  for (const match of text.normalize("NFC").matchAll(/(\p{L}+)(\.)?/gu)) {
+  const normalized = text.normalize("NFC");
+  let segment = 0;
+  // Where the text after the previous word starts, and whether a dot there ended it.
+  let gapStart = 0;
+  let endedByDot = false;
+  for (const match of normalized.matchAll(/(\p{L}+)(\.)?/gu)) {
     const word = normalizeNameText(match[1] ?? "");
     if (word === "") continue;
-    tokens.push({ word, initial: word.length === 1 && match[2] === "." });
+    const initial = word.length === 1 && match[2] === ".";
+    const gap = normalized.slice(gapStart, match.index);
+    if (tokens.length > 0 && (endedByDot || !WITHIN_SPAN.test(gap))) segment++;
+    tokens.push({ word, initial, segment });
+    gapStart = match.index + match[0].length;
+    endedByDot = match[2] === "." && !initial;
   }
   return tokens;
 }
@@ -186,16 +205,18 @@ interface Span {
 
 /**
  * The spans of one field that name anyone: each pair of adjacent words, and „A i B S”, which
- * gives „A S” (its „B S” is an adjacent pair). Words outside one span never combine.
+ * gives „A S” (its „B S” is an adjacent pair), all within one segment. Words outside one
+ * span never combine.
  */
 function spansOf(tokens: readonly Token[], names: readonly MemberName[]): Span[] {
   const pairs: [Token, Token, number][] = [];
+  const together = (from: number, to: number) => tokens[from]!.segment === tokens[to]!.segment;
   for (let at = 0; at + 1 < tokens.length; at++) {
-    pairs.push([tokens[at]!, tokens[at + 1]!, at]);
+    if (together(at, at + 1)) pairs.push([tokens[at]!, tokens[at + 1]!, at]);
   }
   for (let at = 0; at + 3 < tokens.length; at++) {
     const conjunction = tokens[at + 1]!;
-    if (conjunction.word === "i" && !conjunction.initial) {
+    if (conjunction.word === "i" && !conjunction.initial && together(at, at + 3)) {
       pairs.push([tokens[at]!, tokens[at + 3]!, at]);
     }
   }

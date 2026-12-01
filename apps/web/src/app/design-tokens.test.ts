@@ -150,6 +150,12 @@ describe("design tokens in globals.css", () => {
     expect(variant.match(/@slot;/g)).toHaveLength(2);
   });
 
+  it("shows a pointer over every enabled button, which Tailwind 4 no longer does", () => {
+    expect(css).toMatch(
+      /button:not\(:disabled\),\s*\[role="button"\]:not\(:disabled\) \{\s*cursor: pointer;/,
+    );
+  });
+
   it("uses the Geist font loaded in the root layout", () => {
     expect(css).toMatch(/--font-sans:\s*var\(--font-geist-sans\)/);
     expect(css).not.toMatch(/font-family:\s*Arial/);

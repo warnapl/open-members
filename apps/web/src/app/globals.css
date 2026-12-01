@@ -137,6 +137,11 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Tailwind 4 gives buttons the default arrow; an enabled one shows it can be pressed. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
   html {
     @apply font-sans;
   }

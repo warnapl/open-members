@@ -1,7 +1,9 @@
 // Appearance (appearance-switch spec, #101; application layout spec, #86). Without a saved
 // choice the workspaces and the signed-out pages follow the operating system.
 import type { Page } from "@playwright/test";
-import { DEMO, expect, test } from "./support/fixtures";
+import { Client } from "pg";
+import { e2eEnv } from "./support/env";
+import { DEMO, atPath, expect, test } from "./support/fixtures";
 
 /**
  * The page's `color-scheme`, and whether the body's background (the `--background` token)
@@ -151,3 +153,58 @@ for (const os of ["light", "dark"] as const) {
     });
   });
 }
+
+/** Runs `journey` with Ola also holding the demo club's accountless Member #3 (dual role). */
+async function asDualRole(journey: () => Promise<void>): Promise<void> {
+  const database = new Client({ connectionString: e2eEnv("databaseUrl") });
+  await database.connect();
+  try {
+    const { rows } = await database.query<{ id: string }>(
+      `UPDATE member_profiles p SET user_id = u.id
+         FROM users u JOIN organization_roles r ON r.user_id = u.id
+        WHERE u.email = $1 AND r.role = 'operator' AND r.organization_id = p.organization_id
+          AND p.membership_number = 3 AND p.user_id IS NULL
+        RETURNING p.id`,
+      [DEMO.ola],
+    );
+    expect(rows).toHaveLength(1);
+    try {
+      await journey();
+    } finally {
+      await database.query("UPDATE member_profiles SET user_id = NULL WHERE id = $1", [
+        rows[0]!.id,
+      ]);
+    }
+  } finally {
+    await database.end();
+  }
+}
+
+test("a dual-role Member's header keeps brand, Zaplecze, Wygląd and sign-out on one row", async ({
+  page,
+  signIn,
+}, testInfo) => {
+  await asDualRole(async () => {
+    await signIn(DEMO.ola);
+    await page.goto("/me");
+    await expect(page).toHaveURL(atPath("/me"));
+    const header = page.getByRole("banner");
+    const parts = [
+      header.getByText("Open Members"),
+      header.getByRole("link", { name: "Zaplecze", exact: true }),
+      header.getByRole("button", { name: /^Wygląd: / }),
+      header.getByRole("button", { name: "Wyloguj" }),
+    ];
+    for (const width of [360, 390, 420]) {
+      await page.setViewportSize({ width, height: 800 });
+      const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+      const centres = boxes.map((box) => box!.y + box!.height / 2);
+      for (const centre of centres) {
+        expect(Math.abs(centre - centres[0]!), `${width} px`).toBeLessThan(8);
+      }
+      for (const box of boxes)
+        expect(box!.x + box!.width, `${width} px`).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: testInfo.outputPath(`member-header-${width}.png`) });
+    }
+  });
+});

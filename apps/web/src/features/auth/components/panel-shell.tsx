@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { appearanceKey } from "@/features/appearance/appearance-key";
+import { AppearanceButton } from "@/features/appearance/components/appearance-button";
 import { AppearanceSync } from "@/features/appearance/components/appearance-sync";
 import { requireOrgContext } from "@/server/guards";
 import { panelNavItems, type Workspace } from "../panel-nav";
@@ -72,11 +73,15 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
     return (
       <header className="border-b bg-card">
         {sync}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        {/* Below 420 px the dual-role header (brand, „Zaplecze”, „Wygląd”, sign-out) gets
+            tighter padding and gaps and the switch drops its icon, so it stays on one row at
+            360 px (appearance-switch spec, Narrow header). */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 max-[420px]:gap-1 max-[420px]:px-2 sm:px-6">
           <WorkspaceBrand />
           <WorkspaceLinks items={items} member />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-[420px]:gap-0 max-[420px]:[&>a]:px-2 max-[420px]:[&>a>svg]:hidden">
             {switchLink}
+            <AppearanceButton accountKey={accountKey} compact />
             <SignOutButton compact />
           </div>
         </div>
@@ -92,6 +97,7 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
         {links}
         <div className="mt-auto flex flex-col items-start gap-2 border-t pt-4">
           {switchLink}
+          <AppearanceButton accountKey={accountKey} />
           <SignOutButton />
         </div>
       </aside>
@@ -102,7 +108,10 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
         {switchLink}
         <OperatorMenu>
           {links}
-          <SignOutButton />
+          <div className="flex flex-col items-start gap-2">
+            <AppearanceButton accountKey={accountKey} />
+            <SignOutButton />
+          </div>
         </OperatorMenu>
       </header>
     </>

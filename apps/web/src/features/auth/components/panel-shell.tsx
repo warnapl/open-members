@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { appearanceKey } from "@/features/appearance/appearance-key";
+import { AppearanceButton } from "@/features/appearance/components/appearance-button";
+import { AppearanceSync } from "@/features/appearance/components/appearance-sync";
 import { requireOrgContext } from "@/server/guards";
 import { panelNavItems, type Workspace } from "../panel-nav";
 import { OperatorMenu } from "./operator-menu";
@@ -52,26 +55,36 @@ export function PanelShell({
 export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const context = await requireOrgContext();
   const { items, switchTo } = panelNavItems(workspace, context.roles);
-  const switchLink = switchTo && (
-    <Link
-      href={switchTo.href}
-      className={buttonVariants({
-        variant: "outline",
-        className: "h-auto min-h-11 whitespace-normal",
-      })}
-    >
-      <WorkspaceIcon name="transfer" />
-      {switchTo.label}
-    </Link>
-  );
+  const accountKey = await appearanceKey(context.userId);
+  const sync = <AppearanceSync accountKey={accountKey} />;
+  // In a footer (sidebar, drawer) the actions fill the width and start at the left edge,
+  // like the panel links above them; in a header they stay compact and centred.
+  const switchLink = (footer = false) =>
+    switchTo && (
+      <Link
+        href={switchTo.href}
+        className={buttonVariants({
+          variant: "outline",
+          className: `h-auto min-h-11 whitespace-normal ${footer ? "justify-start gap-2" : ""}`,
+        })}
+      >
+        <WorkspaceIcon name="transfer" />
+        {switchTo.label}
+      </Link>
+    );
   if (workspace === "member") {
     return (
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        {sync}
+        {/* Below 420 px the dual-role header (brand, „Zaplecze”, „Wygląd”, sign-out) gets
+            tighter padding and gaps and the switch drops its icon, so it stays on one row at
+            360 px (appearance-switch spec, Narrow header). */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 max-[420px]:gap-1 max-[420px]:px-2 sm:px-6">
           <WorkspaceBrand />
           <WorkspaceLinks items={items} member />
-          <div className="flex flex-wrap items-center gap-2">
-            {switchLink}
+          <div className="flex flex-wrap items-center gap-2 max-[420px]:gap-0 max-[420px]:[&>a]:px-2 max-[420px]:[&>a>svg]:hidden">
+            {switchLink()}
+            <AppearanceButton accountKey={accountKey} compact />
             <SignOutButton compact />
           </div>
         </div>
@@ -81,11 +94,13 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const links = <WorkspaceLinks items={items} />;
   return (
     <>
+      {sync}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r bg-rail p-4 lg:flex">
         <WorkspaceBrand />
         {links}
-        <div className="mt-auto flex flex-col items-start gap-2 border-t pt-4">
-          {switchLink}
+        <div className="mt-auto flex flex-col gap-2 border-t pt-4">
+          {switchLink(true)}
+          <AppearanceButton accountKey={accountKey} />
           <SignOutButton />
         </div>
       </aside>
@@ -93,10 +108,13 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
         <div className="mr-auto">
           <WorkspaceBrand />
         </div>
-        {switchLink}
+        {switchLink()}
         <OperatorMenu>
           {links}
-          <SignOutButton />
+          <div className="flex flex-col gap-2">
+            <AppearanceButton accountKey={accountKey} />
+            <SignOutButton />
+          </div>
         </OperatorMenu>
       </header>
     </>

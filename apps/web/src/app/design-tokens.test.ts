@@ -5,20 +5,32 @@ import { describe, expect, it } from "vitest";
 const srcDir = path.join(import.meta.dirname, "..");
 const css = readFileSync(path.join(import.meta.dirname, "globals.css"), "utf8");
 
-/** Custom properties declared directly inside the first block that follows `marker`. */
-function declaredTokens(marker: string): Set<string> {
+const LIGHT = ":root {";
+const DARK = "@variant dark {";
+
+/**
+ * The declarations of one token block. The light set is `:root`'s own declarations, up to
+ * its nested `@variant dark {`; the dark set is that nested block's declarations.
+ */
+function blockText(marker: string): string {
   const start = css.indexOf(marker);
   if (start === -1) throw new Error(`"${marker}" not found in globals.css`);
   const open = css.indexOf("{", start);
-  const close = css.indexOf("}", open);
-  const block = css.slice(open + 1, close);
-  return new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
+  const end = marker === LIGHT ? css.indexOf(DARK, open) : css.indexOf("}", open);
+  if (end === -1) throw new Error(`The block after "${marker}" is not closed as expected`);
+  return css.slice(open + 1, end);
 }
 
-/** The `oklch(l c h)` value of `token` in the first block that follows `marker`. */
+/** Custom properties declared directly in the block that follows `marker`. */
+function declaredTokens(marker: string): Set<string> {
+  return new Set([...blockText(marker).matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
+}
+
+/** The `oklch(l c h)` value of `token` in the block that follows `marker`. */
 function tokenColour(marker: string, token: string): [number, number, number] {
-  const block = css.slice(css.indexOf(marker));
-  const match = new RegExp(`${token}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`).exec(block);
+  const match = new RegExp(`${token}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`).exec(
+    blockText(marker),
+  );
   if (!match) throw new Error(`${token} after "${marker}" is not an opaque oklch() colour`);
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
@@ -46,8 +58,8 @@ function contrastRatio(
 }
 
 describe("design tokens in globals.css", () => {
-  const light = declaredTokens(":root {");
-  const dark = declaredTokens("@media (prefers-color-scheme: dark) {");
+  const light = declaredTokens(LIGHT);
+  const dark = declaredTokens(DARK);
   const theme = declaredTokens("@theme inline {");
 
   it("gives every colour a dark value", () => {
@@ -56,12 +68,10 @@ describe("design tokens in globals.css", () => {
   });
 
   it("sets the colour scheme with the theme, so native controls such as a select's list match it", () => {
-    const declaration = (marker: string) => {
-      const open = css.indexOf("{", css.indexOf(marker));
-      return /color-scheme:\s*(\w+)\s*;/.exec(css.slice(open, css.indexOf("}", open)))?.[1];
-    };
-    expect(declaration(":root {")).toBe("light");
-    expect(declaration("@media (prefers-color-scheme: dark) {")).toBe("dark");
+    const declaration = (marker: string) =>
+      /color-scheme:\s*(\w+)\s*;/.exec(blockText(marker))?.[1];
+    expect(declaration(LIGHT)).toBe("light");
+    expect(declaration(DARK)).toBe("dark");
   });
 
   it("backs every Tailwind colour with a token defined for light mode", () => {
@@ -79,8 +89,8 @@ describe("design tokens in globals.css", () => {
   });
 
   it.each([
-    ["light", ":root {"],
-    ["dark", "@media (prefers-color-scheme: dark) {"],
+    ["light", LIGHT],
+    ["dark", DARK],
   ])("keeps status and primary text readable in %s mode", (_mode, marker) => {
     const primary = tokenColour(marker, "--primary");
     // --primary is also text: the button "link" variant uses text-primary.
@@ -105,6 +115,45 @@ describe("design tokens in globals.css", () => {
     ).toBeGreaterThanOrEqual(4.5);
     const buttonText = contrastRatio(tokenColour(marker, "--primary-foreground"), primary);
     expect(buttonText, "--primary-foreground on --primary").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the dark values inside :root and no other dark token block", () => {
+    const root = css.indexOf(LIGHT);
+    expect(css.indexOf(DARK)).toBeGreaterThan(root);
+    expect(css.indexOf(DARK)).toBeLessThan(css.indexOf("@layer base"));
+    expect(css.match(/@variant dark \{/g)).toHaveLength(1);
+    expect(css).not.toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root/);
+  });
+
+  it("selects dark mode by the OS unless Jasny is chosen, or by an explicit Ciemny", () => {
+    const start = css.indexOf("@custom-variant dark {");
+    expect(start).toBeGreaterThan(-1);
+    const variant = css.slice(start, css.indexOf("@theme inline {"));
+    const media = variant.slice(variant.indexOf("@media (prefers-color-scheme: dark)"));
+    // Each branch matches <html> itself as well as its descendants.
+    expect(media).toContain(
+      '&:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *)',
+    );
+    expect(variant).toContain('&:where([data-theme="dark"], [data-theme="dark"] *)');
+    // The explicit-dark branch sits outside the media query, so it applies with the OS light.
+    const mediaStart = variant.indexOf("@media");
+    let depth = 0;
+    let mediaEnd = -1;
+    for (let index = variant.indexOf("{", mediaStart); index < variant.length; index++) {
+      if (variant[index] === "{") depth++;
+      if (variant[index] === "}" && --depth === 0) {
+        mediaEnd = index;
+        break;
+      }
+    }
+    expect(variant.indexOf('&:where([data-theme="dark"]')).toBeGreaterThan(mediaEnd);
+    expect(variant.match(/@slot;/g)).toHaveLength(2);
+  });
+
+  it("shows a pointer over every enabled button, which Tailwind 4 no longer does", () => {
+    expect(css).toMatch(
+      /button:not\(:disabled\),\s*\[role="button"\]:not\(:disabled\) \{\s*cursor: pointer;/,
+    );
   });
 
   it("uses the Geist font loaded in the root layout", () => {

@@ -1,5 +1,7 @@
 # Application layout: distinct Member and Operator workspaces
 
+> ⚠️ Superseded by `.ai/specs/2026-12-01-appearance-switch.md` (2026-12-01) — sections: Architecture › Visual foundation, in part (no appearance switch; OS media query only). Current state: see the new spec.
+
 Status: **Approved (revision 3), 2026-11-29.** The product owner approved revision 3 in chat on 2026-11-29 (“approve rev 3”), including the referenced design revision 2 and the workspace breakpoint.
 
 Issue: [#86](https://github.com/warnapl/open-members/issues/86). Follow-up: [#87](https://github.com/warnapl/open-members/issues/87).

@@ -4,7 +4,7 @@
 // covers who may call `resolveSettleQueue` and `getSettleForm`.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getSettleForm, resolveSettleQueue } from "@/features/settlement/queries";
-import { queueCursorOf } from "@/features/settlement/queue";
+import { QUEUE_PANE_SIDE, queueCursorOf } from "@/features/settlement/queue";
 import { db } from "@/server/db";
 import { requireOperator } from "@/server/guards";
 import type { OrgContext } from "@/server/org-context";
@@ -155,7 +155,7 @@ describe("the completion state", () => {
 });
 
 describe("the settle screen's queue summary", () => {
-  it("counts the unsettled Transfers, those earlier, and lists up to 10 upcoming", async () => {
+  it("counts the unsettled Transfers, those earlier, and lists all of them around this one", async () => {
     const days = Array.from(
       { length: 14 },
       (_, index) => `2026-10-${String(index + 1).padStart(2, "0")}`,
@@ -176,8 +176,12 @@ describe("the settle screen's queue summary", () => {
     expect(form.cursor).toBe(queueCursorOf(current));
     expect(form.queue.unsettledTotal).toBe(14);
     expect(form.queue.earlier).toBe(2);
+    // The Transfers left before this one stay listed, in order (product owner, PR #100).
+    expect(form.queue.previous.map((item) => item.id)).toEqual(
+      transfers.slice(0, 2).map((transfer) => transfer.id),
+    );
     expect(form.queue.upcoming.map((item) => item.id)).toEqual(
-      transfers.slice(3, 13).map((transfer) => transfer.id),
+      transfers.slice(3).map((transfer) => transfer.id),
     );
     expect(form.queue.upcoming[0]).toEqual({
       id: transfers[3]?.id,
@@ -187,6 +191,38 @@ describe("the settle screen's queue summary", () => {
       sender: transfers[3]?.sender,
       title: transfers[3]?.title,
     });
+  });
+
+  it(`lists at most ${QUEUE_PANE_SIDE} on each side, the nearest ones`, async () => {
+    const createdAt = at("2026-11-01T10:00:00.000Z");
+    const rows = (count: number, day: string) =>
+      Array.from({ length: count }, (_, index) => ({
+        organizationId: ctx.organizationId,
+        transferDate: at(`${day}T00:00:00Z`),
+        amountMinor: 12_000n,
+        currency: "PLN",
+        sender: "Ewa Testowa",
+        title: `Składka ${index}`,
+        createdAt: new Date(createdAt.getTime() + index),
+      }));
+    const side = QUEUE_PANE_SIDE + 3;
+    await db.transfer.createMany({ data: rows(side, "2026-10-01") });
+    const current = await buildTransfer(ctx.organizationId, { transferDate: "2026-10-15" });
+    await db.transfer.createMany({ data: rows(side, "2026-10-30") });
+
+    const form = await getSettleForm(ctx, current.id);
+
+    if (form?.kind !== "unsettled") throw new Error("The Transfer should be unsettled.");
+    expect(form.queue).toMatchObject({ unsettledTotal: 2 * side + 1, earlier: side });
+    expect(form.queue.previous).toHaveLength(QUEUE_PANE_SIDE);
+    expect(form.queue.upcoming).toHaveLength(QUEUE_PANE_SIDE);
+    // The nearest ones: the last before this Transfer and the first after it, in order.
+    expect(form.queue.previous.map((item) => item.title)).toEqual(
+      Array.from({ length: QUEUE_PANE_SIDE }, (_, index) => `Składka ${index + 3}`),
+    );
+    expect(form.queue.upcoming.map((item) => item.title)).toEqual(
+      Array.from({ length: QUEUE_PANE_SIDE }, (_, index) => `Składka ${index}`),
+    );
   });
 
   it("gives a settled Transfer its cursor for „Przejdź do następnego”", async () => {

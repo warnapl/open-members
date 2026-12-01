@@ -183,6 +183,8 @@ The approved artifact is [settle workbench, revision 1](../prototypes/settlement
 - the current Transfer, highlighted;
 - up to 10 upcoming ones as links (date, amount, Sender, title truncated with the full text available).
 
+**Amended by the owner, 2026-12-01, on PR #100.** The pane, headed „Do rozliczenia”, lists every unsettled Transfer in queue order as links, earlier ones included, with the current one highlighted. A Transfer the Operator skipped or left by choosing another one stays in the list. The list scrolls inside the pane, which stays in view, and opens scrolled to the current Transfer. Up to 100 are listed on each side of the current one; past that, „Wcześniej jeszcze: N” and „Dalej jeszcze: N” count the rest. The queue in `getSettleForm` (Architecture › Web) carries those earlier ones too.
+
 Between 1024 and 1279 px, the pane narrows to 224 px. The right pane holds the Transfer's details and one „Przypisania” card:
 
 - the suggestion's status at its top;

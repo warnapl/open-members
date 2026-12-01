@@ -10,6 +10,7 @@ import {
   TRANSFERS_PATH,
 } from "@/features/transfers/routes";
 import type { SettledAllocation, SettleQueue, SettleQueueItem, SettleTransfer } from "../queries";
+import { QueuePaneScroll } from "./queue-pane-scroll";
 
 // The settle page's read-only parts (settle-transfer spec, section 5). Server Components;
 // the page loads the data.
@@ -129,9 +130,27 @@ function QueueItemText({ item }: { item: SettleQueueItem | SettleTransfer }) {
   );
 }
 
+function QueueLink({ item }: { item: SettleQueueItem }) {
+  return (
+    <li>
+      <Link
+        href={settleHref(item.id)}
+        className="block px-4 py-3 hover:bg-muted focus-visible:bg-muted"
+      >
+        <QueueItemText item={item} />
+      </Link>
+    </li>
+  );
+}
+
+const QUEUE_NOTE = "px-4 py-3 text-muted-foreground tabular-nums";
+
 /**
- * #87, Q6: „Kolejne do rozliczenia” beside the form from `lg`: the current Transfer and up to
- * 10 upcoming ones as links. Senders show only to Operators, who see them in the register.
+ * #87, Q6: „Do rozliczenia” beside the form from `lg`: every unsettled Transfer in queue order
+ * as links, the open one highlighted (product owner, 2026-12-01, on PR #100), so the one the
+ * Operator left stays in the list. Past `QUEUE_PANE_SIDE` on a side, a count stands in for the
+ * rest. The list scrolls inside the pane, which stays in view. Senders show only to Operators,
+ * who see them in the register.
  */
 export function SettleQueuePane({
   transfer,
@@ -140,32 +159,34 @@ export function SettleQueuePane({
   transfer: SettleTransfer;
   queue: SettleQueue;
 }) {
+  const moreBefore = queue.earlier - queue.previous.length;
+  const moreAfter = queue.unsettledTotal - queue.earlier - 1 - queue.upcoming.length;
   return (
     <nav
       aria-labelledby="queue-title"
-      className="self-start overflow-hidden rounded-xl border bg-card text-sm max-lg:hidden"
+      className="flex flex-col self-start overflow-hidden rounded-xl border bg-card text-sm max-lg:hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]"
     >
-      <h2 id="queue-title" className="px-4 py-3 font-semibold">
-        Kolejne do rozliczenia
+      <h2 id="queue-title" className="border-b px-4 py-3 font-semibold">
+        Do rozliczenia
       </h2>
-      <ol>
-        <li aria-current="page" className="border-t border-l-4 border-l-primary bg-muted px-3 py-3">
-          <QueueItemText item={transfer} />
-        </li>
-        {queue.upcoming.map((item) => (
-          <li key={item.id} className="border-t">
-            <Link
-              href={settleHref(item.id)}
-              className="block px-4 py-3 hover:bg-muted focus-visible:bg-muted"
-            >
-              <QueueItemText item={item} />
-            </Link>
+      <QueuePaneScroll className="min-h-0 divide-y overflow-y-auto overscroll-contain">
+        {moreBefore > 0 ? <p className={QUEUE_NOTE}>Wcześniej jeszcze: {moreBefore}</p> : null}
+        <ol className="divide-y">
+          {queue.previous.map((item) => (
+            <QueueLink key={item.id} item={item} />
+          ))}
+          <li aria-current="page" className="border-l-4 border-l-primary bg-muted px-3 py-3">
+            <QueueItemText item={transfer} />
           </li>
-        ))}
-      </ol>
-      {queue.upcoming.length === 0 ? (
-        <p className="border-t px-4 py-3 text-muted-foreground">To ostatni przelew na liście.</p>
-      ) : null}
+          {queue.upcoming.map((item) => (
+            <QueueLink key={item.id} item={item} />
+          ))}
+        </ol>
+        {moreAfter > 0 ? <p className={QUEUE_NOTE}>Dalej jeszcze: {moreAfter}</p> : null}
+        {queue.upcoming.length === 0 ? (
+          <p className={QUEUE_NOTE}>To ostatni przelew na liście.</p>
+        ) : null}
+      </QueuePaneScroll>
     </nav>
   );
 }

@@ -256,13 +256,13 @@ function matchKeysOfA(world: World): string[] {
 
 const SETTLEMENT = "src/features/settlement";
 
-/** A's first Transfer on its settle screen: unsettled, with every profile of A (D15). */
 /** A stored Transfer's settle queue cursor, built here rather than by the code under test. */
 function queueCursor(transfer: { id: string; transferDate: Date; createdAt: Date }): string {
   const date = transfer.transferDate.toISOString().slice(0, 10);
   return `${date}~${transfer.createdAt.getTime()}~${transfer.id}`;
 }
 
+/** A's first Transfer on its settle screen: unsettled, with every profile of A (D15). */
 function settleFormOfA(world: World): SettleForm {
   const [transfer] = world.a.transfers;
   if (!transfer) throw new Error("The world has no Transfers in A.");
@@ -291,7 +291,21 @@ function settleFormOfA(world: World): SettleForm {
     },
     cursor: queueCursor(transfer),
     // A's other Transfer is older; B's later one is never counted or listed.
-    queue: { unsettledTotal: 2, earlier: 1, upcoming: [] },
+    queue: {
+      unsettledTotal: 2,
+      earlier: 1,
+      previous: world.a.transfers
+        .filter((other) => other.id !== transfer.id)
+        .map((other) => ({
+          id: other.id,
+          transferDate: other.transferDate.toISOString().slice(0, 10),
+          amountMinor: Number(other.amountMinor),
+          currency: other.currency,
+          sender: other.sender,
+          title: other.title,
+        })),
+      upcoming: [],
+    },
     rates: [{ validFrom: "2026-01-01", rate: 12_000, currency: "PLN" }],
     lastYear: Number(transfer.transferDate.toISOString().slice(0, 4)) + 10,
     members,

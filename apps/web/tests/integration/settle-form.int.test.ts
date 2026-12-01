@@ -95,7 +95,7 @@ describe("getSettleForm", () => {
         title: "Składka 2026 Ewa i Kuba",
       },
       cursor: `2026-11-20~${transfer.createdAt.getTime()}~${transfer.id}`,
-      queue: { unsettledTotal: 1, earlier: 0, upcoming: [] },
+      queue: { unsettledTotal: 1, earlier: 0, previous: [], upcoming: [] },
       rates: [
         { validFrom: "2026-01-01", rate: 12_000, currency: "PLN" },
         { validFrom: "2028-01-01", rate: 15_000, currency: "PLN" },

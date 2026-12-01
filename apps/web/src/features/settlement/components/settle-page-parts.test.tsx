@@ -134,10 +134,10 @@ describe("SettleQueueDone (#87)", () => {
   });
 });
 
-function upcoming(index: number): SettleQueueItem {
+function queued(index: number, date = `2026-11-2${index}`): SettleQueueItem {
   return {
     id: `0195f1a0-0000-7000-8000-00000000010${index}`,
-    transferDate: unwrap(calendarDateFromIso(`2026-11-2${index}`)),
+    transferDate: unwrap(calendarDateFromIso(date)),
     amountMinor: money(12_000),
     currency: unwrap(currencyFromCode("PLN")),
     sender: `Nadawca ${index}`,
@@ -148,7 +148,7 @@ function upcoming(index: number): SettleQueueItem {
 describe("SettleQueueProgress (#87)", () => {
   it("Next: shows „Przelew 1 z 2 nierozliczonych” and nothing earlier", () => {
     const html = renderToStaticMarkup(
-      <SettleQueueProgress queue={{ unsettledTotal: 2, earlier: 0, upcoming: [] }} />,
+      <SettleQueueProgress queue={{ unsettledTotal: 2, earlier: 0, previous: [], upcoming: [] }} />,
     );
 
     expect(text(html)).toBe("Przelew 1 z 2 nierozliczonych");
@@ -156,7 +156,7 @@ describe("SettleQueueProgress (#87)", () => {
 
   it("Skip: counts the Transfers earlier in order and starts again from the oldest", () => {
     const html = renderToStaticMarkup(
-      <SettleQueueProgress queue={{ unsettledTotal: 3, earlier: 1, upcoming: [] }} />,
+      <SettleQueueProgress queue={{ unsettledTotal: 3, earlier: 1, previous: [], upcoming: [] }} />,
     );
 
     expect(text(html)).toBe(
@@ -169,43 +169,73 @@ describe("SettleQueueProgress (#87)", () => {
 });
 
 describe("SettleQueuePane (#87, Q6)", () => {
-  it("lists the current Transfer, then the upcoming ones as links, from lg only", () => {
+  it("lists every unsettled Transfer in order as links, the open one highlighted, from lg only", () => {
     const html = renderToStaticMarkup(
       <SettleQueuePane
         transfer={transfer}
-        queue={{ unsettledTotal: 3, earlier: 0, upcoming: [upcoming(1), upcoming(2)] }}
+        queue={{
+          unsettledTotal: 4,
+          earlier: 1,
+          previous: [queued(9, "2026-11-19")],
+          upcoming: [queued(1), queued(2)],
+        }}
       />,
     );
 
     expect(html).toMatch(/^<nav aria-labelledby="queue-title" class="[^"]*max-lg:hidden/);
+    // The pane stays in view and its list scrolls.
+    expect(html).toMatch(/^<nav[^>]*class="[^"]*lg:sticky/);
     expect(html).toContain(
-      '<h2 id="queue-title" class="px-4 py-3 font-semibold">Kolejne do rozliczenia</h2>',
+      '<h2 id="queue-title" class="border-b px-4 py-3 font-semibold">Do rozliczenia</h2>',
     );
     const items = [...html.matchAll(/<li([^>]*)>(.*?)<\/li>/g)];
     expect(items.map((match) => text(match[2] ?? ""))).toEqual([
+      `19.11.2026 120,00${NBSP}zł Nadawca 9 Składka 9 z bardzo długim tytułem, który się nie mieści`,
       `20.11.2026 240,00${NBSP}zł Ewa &lt;b&gt;Nowak&lt;/b&gt; Składka 2026 Ewa i Kuba`,
       `21.11.2026 120,00${NBSP}zł Nadawca 1 Składka 1 z bardzo długim tytułem, który się nie mieści`,
       `22.11.2026 120,00${NBSP}zł Nadawca 2 Składka 2 z bardzo długim tytułem, który się nie mieści`,
     ]);
-    expect(items[0]?.[1]).toContain('aria-current="page"');
-    expect(items[0]?.[2]).not.toContain("<a");
-    expect(items[1]?.[2]).toMatch(
+    // The Transfer the Operator left stays in the list and opens again.
+    expect(items[0]?.[2]).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/0195f1a0-0000-7000-8000-000000000109\/settle"/,
+    );
+    expect(items[1]?.[1]).toContain('aria-current="page"');
+    expect(items[1]?.[2]).not.toContain("<a");
+    expect(items[2]?.[2]).toMatch(
       /<a[^>]*href="\/backoffice\/transfers\/0195f1a0-0000-7000-8000-000000000101\/settle"/,
     );
     // The full title stays available where it is truncated.
     expect(html).toContain('title="Składka 1 z bardzo długim tytułem, który się nie mieści"');
     expect(html).not.toContain("To ostatni przelew na liście.");
+    expect(html).not.toContain("jeszcze:");
   });
 
-  it("says when the current Transfer is the last one", () => {
+  it("says when the open Transfer is the last one", () => {
     const html = renderToStaticMarkup(
       <SettleQueuePane
         transfer={transfer}
-        queue={{ unsettledTotal: 1, earlier: 0, upcoming: [] }}
+        queue={{ unsettledTotal: 2, earlier: 1, previous: [queued(9, "2026-11-19")], upcoming: [] }}
       />,
     );
 
-    expect(html).toContain("To ostatni przelew na liście.");
+    expect(text(html)).toContain("To ostatni przelew na liście.");
+  });
+
+  it("counts the Transfers past the listed ones on each side of a very long queue", () => {
+    const html = renderToStaticMarkup(
+      <SettleQueuePane
+        transfer={transfer}
+        queue={{
+          unsettledTotal: 250,
+          earlier: 120,
+          previous: [queued(9, "2026-11-19")],
+          upcoming: [queued(1), queued(2)],
+        }}
+      />,
+    );
+
+    expect(text(html)).toMatch(/^Do rozliczenia Wcześniej jeszcze: 119 19\.11\.2026/);
+    expect(text(html)).toMatch(/ Dalej jeszcze: 127$/);
   });
 });
 

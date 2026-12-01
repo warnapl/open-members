@@ -43,7 +43,7 @@ const sender = (page: Page) =>
     .locator("main dl")
     .getByText(/^Kolejka /)
     .filter({ visible: true });
-const queuePane = (page: Page) => page.getByRole("navigation", { name: "Kolejne do rozliczenia" });
+const queuePane = (page: Page) => page.getByRole("navigation", { name: "Do rozliczenia" });
 
 /** Gives the open Transfer's 120 zł to Łukasz, whose dues no other journey reads. */
 async function settleToLukasz(page: Page): Promise<void> {
@@ -110,12 +110,15 @@ test("an Operator skips one Transfer, settles the rest in order and reaches the 
   await shown(page, "Wyszukaj członka").click();
   await expect(page.getByRole("combobox", { name: "Wyszukaj członka" })).toBeFocused();
 
-  // At 1440 px the queue pane lists the current Transfer and the one after it.
+  // At 1440 px the queue pane lists every unsettled Transfer: those earlier, the skipped one
+  // among them, the current one highlighted, and the one after it.
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(queuePane(page)).toBeVisible();
   await expect(queuePane(page).locator('[aria-current="page"]')).toContainText(RUN[1].sender);
-  await expect(queuePane(page).getByRole("link")).toHaveCount(1);
-  await expect(queuePane(page).getByRole("link")).toContainText(RUN[2].sender);
+  const links = queuePane(page).getByRole("link");
+  await expect(links).toHaveCount(before + 2);
+  await expect(links.nth(before)).toContainText(RUN[0].sender);
+  await expect(links.nth(before + 1)).toContainText(RUN[2].sender);
   await noHorizontalScroll(page);
 
   // Next: saving opens the Transfer after it, with the notice.

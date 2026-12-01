@@ -16,8 +16,12 @@ import { formatQueueCursor, type QueueCursor } from "./queue-cursor";
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
-/** How many upcoming Transfers the queue pane lists (spec, UI/UX). */
-export const UPCOMING_LIMIT = 10;
+/**
+ * How many unsettled Transfers the queue pane lists on each side of the open one. The pane
+ * shows the whole queue (product owner, 2026-12-01, on PR #100), so a Transfer the Operator
+ * left stays in it; the bound only keeps one page's read finite for a very large backlog.
+ */
+export const QUEUE_PANE_SIDE = 100;
 
 /** What the queue order needs to know about a Transfer. */
 export interface QueueKey {
@@ -42,7 +46,9 @@ export interface SettleQueue {
   unsettledTotal: number;
   /** The unsettled Transfers before this one in order: „Wcześniej na liście”. */
   earlier: number;
-  /** Up to `UPCOMING_LIMIT` unsettled Transfers after this one, in order. */
+  /** Up to `QUEUE_PANE_SIDE` unsettled Transfers just before this one, in order. */
+  previous: SettleQueueItem[];
+  /** Up to `QUEUE_PANE_SIDE` unsettled Transfers after this one, in order. */
   upcoming: SettleQueueItem[];
 }
 
@@ -95,6 +101,21 @@ const QUEUE_ORDER = [
   { id: "asc" },
 ] as const satisfies object[];
 
+const QUEUE_ORDER_REVERSED = [
+  { transferDate: "desc" },
+  { createdAt: "desc" },
+  { id: "desc" },
+] as const satisfies object[];
+
+const QUEUE_ITEM = {
+  id: true,
+  transferDate: true,
+  amountMinor: true,
+  currency: true,
+  sender: true,
+  title: true,
+} as const;
+
 /** The id of the first unsettled Transfer after `key`, or of the oldest without one; else null. */
 export async function nextUnsettledAfter(
   tx: Tx,
@@ -137,29 +158,41 @@ export async function settleQueueSummary(
   const earlier = await tx.transfer.count({
     where: { ...unsettledIn(organizationId), ...before(current) },
   });
-  const rows = await tx.transfer.findMany({
+  // The nearest earlier ones, read backwards from this Transfer and then put back in order.
+  const previous = await tx.transfer.findMany({
+    where: { ...unsettledIn(organizationId), ...before(current) },
+    orderBy: [...QUEUE_ORDER_REVERSED],
+    take: QUEUE_PANE_SIDE,
+    select: QUEUE_ITEM,
+  });
+  const upcoming = await tx.transfer.findMany({
     where: { ...unsettledIn(organizationId), ...after(current) },
     orderBy: [...QUEUE_ORDER],
-    take: UPCOMING_LIMIT,
-    select: {
-      id: true,
-      transferDate: true,
-      amountMinor: true,
-      currency: true,
-      sender: true,
-      title: true,
-    },
+    take: QUEUE_PANE_SIDE,
+    select: QUEUE_ITEM,
   });
   return {
     unsettledTotal,
     earlier,
-    upcoming: rows.map((row) => ({
-      id: row.id,
-      transferDate: calendarDateFromDb(row.transferDate),
-      amountMinor: money(row.amountMinor),
-      currency: currency(row.currency),
-      sender: row.sender,
-      title: row.title,
-    })),
+    previous: previous.reverse().map(queueItem),
+    upcoming: upcoming.map(queueItem),
+  };
+}
+
+function queueItem(row: {
+  id: string;
+  transferDate: Date;
+  amountMinor: bigint;
+  currency: string;
+  sender: string;
+  title: string;
+}): SettleQueueItem {
+  return {
+    id: row.id,
+    transferDate: calendarDateFromDb(row.transferDate),
+    amountMinor: money(row.amountMinor),
+    currency: currency(row.currency),
+    sender: row.sender,
+    title: row.title,
   };
 }

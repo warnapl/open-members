@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { appearanceKey } from "@/features/appearance/appearance-key";
+import { AppearanceSync } from "@/features/appearance/components/appearance-sync";
 import { requireOrgContext } from "@/server/guards";
 import { panelNavItems, type Workspace } from "../panel-nav";
 import { OperatorMenu } from "./operator-menu";
@@ -52,6 +54,8 @@ export function PanelShell({
 export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const context = await requireOrgContext();
   const { items, switchTo } = panelNavItems(workspace, context.roles);
+  const accountKey = await appearanceKey(context.userId);
+  const sync = <AppearanceSync accountKey={accountKey} />;
   const switchLink = switchTo && (
     <Link
       href={switchTo.href}
@@ -67,6 +71,7 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
   if (workspace === "member") {
     return (
       <header className="border-b bg-card">
+        {sync}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <WorkspaceBrand />
           <WorkspaceLinks items={items} member />
@@ -81,6 +86,7 @@ export async function PanelNav({ workspace }: { workspace: Workspace }) {
   const links = <WorkspaceLinks items={items} />;
   return (
     <>
+      {sync}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r bg-rail p-4 lg:flex">
         <WorkspaceBrand />
         {links}

@@ -41,6 +41,8 @@ for (const os of ["light", "dark"] as const) {
 
     test("tokens, color-scheme and dark: utilities follow data-theme", async ({ page, signIn }) => {
       await signIn(DEMO.ola);
+      // Ola chose nothing; her sync would otherwise clear an attribute set before it runs.
+      await accountKey(page);
       for (const choice of [null, "light", "dark"] as const) {
         await page.evaluate((value) => {
           if (value) document.documentElement.setAttribute("data-theme", value);
@@ -58,6 +60,82 @@ for (const os of ["light", "dark"] as const) {
     });
   });
 }
+
+type ThemeChange = { value: string | null; readyState: DocumentReadyState };
+
+/** Records every change of `data-theme` on <html> from the start of each document. */
+async function recordThemeChanges(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const changes: ThemeChange[] = [];
+    Object.assign(window, { themeChanges: changes });
+    // <html> may not exist yet when an init script runs, so observe the whole document.
+    new MutationObserver(() =>
+      changes.push({
+        value: document.documentElement.getAttribute("data-theme"),
+        readyState: document.readyState,
+      }),
+    ).observe(document, { attributes: true, attributeFilter: ["data-theme"], subtree: true });
+  });
+}
+
+function themeChanges(page: Page): Promise<ThemeChange[]> {
+  return page.evaluate(() => (window as unknown as { themeChanges: ThemeChange[] }).themeChanges);
+}
+
+/**
+ * The signed-in account's storage key, once its workspace's `AppearanceSync` has run. The
+ * panel chrome streams in after the page, so the sync is waited for, not assumed.
+ */
+async function accountKey(page: Page): Promise<string> {
+  const read = () => page.evaluate(() => localStorage.getItem("om-appearance:last"));
+  await expect.poll(read).toMatch(/^[0-9a-f]{16}$/);
+  return (await read())!;
+}
+
+async function saveChoice(page: Page, value: "light" | "dark"): Promise<string> {
+  const key = await accountKey(page);
+  await page.evaluate(([k, v]) => localStorage.setItem(`om-appearance:${k}`, v!), [key, value]);
+  return key;
+}
+
+test.describe("a saved choice with the OS in light mode", () => {
+  test.use({ colorScheme: "light" });
+
+  test("applies from the first paint on a full load of /me", async ({ page, signIn }) => {
+    await signIn(DEMO.kuba);
+    await saveChoice(page, "dark");
+
+    await recordThemeChanges(page);
+    await page.reload();
+
+    await expect(page.getByRole("region", { name: "Karta członkowska" })).toBeVisible();
+    const changes = await themeChanges(page);
+    // The head script sets it while the HTML is still parsing, before the first paint and
+    // before hydration; nothing clears it afterwards.
+    expect(changes[0]).toEqual({ value: "dark", readyState: "loading" });
+    expect(changes.every((change) => change.value === "dark")).toBe(true);
+    expect(await appearanceOf(page)).toEqual({ scheme: "dark", dark: true });
+  });
+
+  test("/sign-in follows the OS, also when an expired session redirects from /me", async ({
+    page,
+    signIn,
+  }) => {
+    await signIn(DEMO.kuba);
+    await saveChoice(page, "dark");
+    await page.context().clearCookies();
+
+    await page.goto("/me");
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+
+    await page.goto("/sign-in");
+    await expect(page.getByRole("heading", { level: 1, name: "Zaloguj się" })).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    expect(await appearanceOf(page)).toEqual({ scheme: "light", dark: false });
+  });
+});
 
 for (const os of ["light", "dark"] as const) {
   test.describe(`with the OS in ${os} mode and no saved choice`, () => {

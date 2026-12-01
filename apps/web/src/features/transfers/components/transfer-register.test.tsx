@@ -119,9 +119,9 @@ describe("TransferRegister", () => {
       }),
     );
 
-    const settleLinks = [...html.matchAll(/<a[^>]*href="([^"]+\/settle)"[^>]*>(.*?)<\/a>/g)].map(
-      (match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")],
-    );
+    const settleLinks = [
+      ...html.matchAll(/<a[^>]*href="([^"]+\/[0-9a-f-]{36}\/settle)"[^>]*>(.*?)<\/a>/g),
+    ].map((match) => [match[1], (match[2] ?? "").replace(/<[^>]+>/g, "")]);
     expect(settleLinks).toEqual([
       [
         "/backoffice/transfers/0195f1a0-0000-7000-8000-00000000000b/settle",
@@ -358,6 +358,16 @@ describe("TransferRegister", () => {
 
     expect(html).toContain("Nierozliczone: 3");
     expect(html.indexOf("Nierozliczone: 3")).toBeLessThan(html.indexOf("<table"));
+  });
+
+  it("offers „Rozliczaj po kolei” above the table only while Transfers wait (#87)", () => {
+    const waiting = render(register({ unsettledTotal: 3, total: 5 }));
+
+    expect(waiting).toMatch(
+      /<a[^>]*href="\/backoffice\/transfers\/settle"[^>]*>Rozliczaj po kolei<\/a>/,
+    );
+    expect(waiting.indexOf("Rozliczaj po kolei")).toBeLessThan(waiting.indexOf("<table"));
+    expect(render(register({ unsettledTotal: 0, total: 5 }))).not.toContain("Rozliczaj po kolei");
   });
 
   it("links to the add form", () => {

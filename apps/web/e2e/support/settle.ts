@@ -4,10 +4,11 @@ import { expect } from "./fixtures";
 
 /**
  * The search that adds a Member. Located by id because its label reads „Wyszukaj członka”
- * on an empty form and „Dodaj członka” once a Member is added.
+ * on an empty form and „Dodaj członka” once a Member is added. The id carries the form's
+ * Transfer prefix, and a settle page left by a client navigation stays in the DOM, hidden.
  */
 export function memberSearch(page: Page): Locator {
-  return page.locator("#settle-member");
+  return page.locator('[id$="-settle-member"]').filter({ visible: true });
 }
 
 /** An option of the open search list, by its exact text. */

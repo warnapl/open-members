@@ -15,6 +15,17 @@ import { compareProfiles, memberLabel } from "@/features/members/member-label";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
+import {
+  countUnsettled,
+  nextUnsettledAfter,
+  queueCursorOf,
+  queueKeyOf,
+  settleQueueSummary,
+  type SettleQueue,
+} from "./queue";
+import { parseQueueCursor } from "./queue-cursor";
+
+export type { SettleQueue, SettleQueueItem } from "./queue";
 
 /** The Transfer as the settle screen shows it (settle-transfer spec, Q6). */
 export interface SettleTransfer {
@@ -53,6 +64,10 @@ export type SettleForm =
   | {
       kind: "unsettled";
       transfer: SettleTransfer;
+      /** This Transfer's queue cursor: „Pomiń” and „Przejdź do następnego” go on after it. */
+      cursor: string;
+      /** Where this Transfer stands among the unsettled ones (#87). */
+      queue: SettleQueue;
       /** The Organization's `dues_rates` rows (Q2). */
       rates: RateStep[];
       /** The newest year this Transfer may pay for (P10). */
@@ -60,7 +75,13 @@ export type SettleForm =
       /** Every Member of the Organization (D15, D17). */
       members: SettleMember[];
     }
-  | { kind: "settled"; transfer: SettleTransfer; allocations: SettledAllocation[] };
+  | {
+      kind: "settled";
+      transfer: SettleTransfer;
+      /** This Transfer's queue cursor, for „Przejdź do następnego” (#87). */
+      cursor: string;
+      allocations: SettledAllocation[];
+    };
 
 function money(minorUnits: bigint | number): Money {
   // Every amount column's CHECK keeps it a positive safe integer.
@@ -104,9 +125,11 @@ export async function getSettleForm(
           currency: true,
           sender: true,
           title: true,
+          createdAt: true,
         },
       });
       if (!row) return null;
+      const cursor = queueCursorOf(row);
       const transfer: SettleTransfer = {
         id: row.id,
         version: row.version,
@@ -136,7 +159,7 @@ export async function getSettleForm(
             duesYear: allocation.duesYear,
             amountMinor: money(allocation.amountMinor),
           }));
-        return { kind: "settled", transfer, allocations };
+        return { kind: "settled", transfer, cursor, allocations };
       }
 
       const rateRows = await tx.duesRate.findMany({
@@ -187,10 +210,41 @@ export async function getSettleForm(
       return {
         kind: "unsettled",
         transfer,
+        cursor,
+        queue: await settleQueueSummary(tx, organizationId, row),
         rates,
         lastYear: lastAllocatableYear(transfer.transferDate),
         members,
       };
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
+}
+
+/** What the settle queue's resolver does next (#87). */
+export type SettleQueueStep =
+  | { kind: "next"; transferId: string }
+  /** No unsettled Transfer after the cursor; `unsettled` still waiting earlier in order. */
+  | { kind: "done"; unsettled: number };
+
+/**
+ * The next unsettled Transfer of the caller's Organization after the cursor in `after`, or
+ * the oldest when `after` is missing or malformed (spec, Architecture › Web). The cursor is
+ * never looked up: one from another Organization or of a deleted Transfer only positions the
+ * run inside this Organization's queue. Without a next Transfer, the number still unsettled,
+ * read in the same snapshot.
+ */
+export async function resolveSettleQueue(
+  ctx: OrgContext,
+  after: string | undefined,
+): Promise<SettleQueueStep> {
+  const cursor = parseQueueCursor(after);
+  const organizationId = ctx.organizationId;
+  return db.$transaction(
+    async (tx): Promise<SettleQueueStep> => {
+      const next = await nextUnsettledAfter(tx, organizationId, cursor && queueKeyOf(cursor));
+      if (next) return { kind: "next", transferId: next };
+      return { kind: "done", unsettled: await countUnsettled(tx, organizationId) };
     },
     { isolationLevel: "RepeatableRead" },
   );

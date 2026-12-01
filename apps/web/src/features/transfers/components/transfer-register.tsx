@@ -5,6 +5,7 @@ import { formatCalendarDate } from "@/features/dates/format";
 import type { TransferPage, TransferRow } from "../queries";
 import {
   NEW_TRANSFER_PATH,
+  SETTLE_QUEUE_PATH,
   settleHref,
   TRANSFER_IMPORT_PATH,
   transferDeleteHref,
@@ -96,9 +97,21 @@ export function TransferRegister({ register }: { register: TransferPage }) {
     <div className="flex w-full min-w-0 flex-col items-start gap-4">
       {noticeElement}
       <div className="flex w-full flex-wrap items-center justify-between gap-4">
-        <p className="rounded-lg border bg-card px-4 py-3 font-semibold tabular-nums">
-          Nierozliczone: {register.unsettledTotal}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="rounded-lg border bg-card px-4 py-3 font-semibold tabular-nums">
+            Nierozliczone: {register.unsettledTotal}
+          </p>
+          {/* #87: opens the oldest unsettled Transfer; shown only while one waits. A plain link
+              to the resolver: see `settleQueueHref`. */}
+          {register.unsettledTotal > 0 ? (
+            <a
+              href={SETTLE_QUEUE_PATH}
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
+            >
+              Rozliczaj po kolei
+            </a>
+          ) : null}
+        </div>
         {addLink}
       </div>
       {/* `relative` keeps the links' visually hidden text inside the scroll box at 360 px. */}

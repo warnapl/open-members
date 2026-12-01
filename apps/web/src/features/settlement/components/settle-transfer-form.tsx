@@ -17,7 +17,7 @@ import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { currencySymbol } from "@/features/money/format";
-import { TRANSFERS_PATH, transferSavedHref } from "@/features/transfers/routes";
+import { settleQueueHref, TRANSFERS_PATH, transferSavedHref } from "@/features/transfers/routes";
 import type { ActionResult } from "@/server/action-wrappers";
 import { settleTransferAction } from "../actions";
 import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
@@ -108,13 +108,26 @@ function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
   }
 }
 
+/** Codes after which this Transfer cannot be settled here: the run moves on instead (#87). */
+const MOVE_ON_CODES = new Set(["settlement.already_settled", "transfer.not_found"]);
+
 /**
  * The settle form (settle-transfer spec, section 5). With `noValidate`, the server decides
  * and every message is Polish. The rows are kept on a refusal (P08); an edit hides a stale
  * form-level message (prototype fix 2). Adding Members and rows needs JavaScript; a native
- * POST with valid fields still settles and redirects (M5). Enter never submits (#87).
+ * POST with valid fields still settles and redirects (M5). Enter never submits; only the two
+ * save buttons save, and „Zapisz i przejdź do następnego” moves on to the next Transfer (#87).
  */
-export function SettleTransferForm({ data, from }: { data: SettleFormData; from: "new" | null }) {
+export function SettleTransferForm({
+  data,
+  from,
+  cursor,
+}: {
+  data: SettleFormData;
+  from: "new" | null;
+  /** This Transfer's queue cursor: „Pomiń” and „Przejdź do następnego” go on after it. */
+  cursor: string;
+}) {
   const [serverState, formAction, pending] = useActionState<SettleTransferState, FormData>(
     settleTransferAction,
     null,
@@ -126,6 +139,7 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
   const [submittedKeys, setSubmittedKeys] = useState<number[]>([]);
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<number>>(new Set());
   const pickerRef = useRef<HTMLInputElement>(null);
+  const idPrefix = formIdPrefix(data.transfer.id);
   // The control to focus after the next render: a block's „Zmień członka” button once its
   // search closes, since the search field itself is gone.
   const focusAfterRender = useRef<string | null>(null);
@@ -148,7 +162,7 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
     if (event.type === "addMember") pickerRef.current?.focus();
     if (event.type === "changeMember" || event.type === "cancelChange") {
       const block = state.blocks.find((candidate) => candidate.memberId === state.changing);
-      if (block) focusAfterRender.current = changeButtonId(block);
+      if (block) focusAfterRender.current = changeButtonId(idPrefix, block);
     }
   }
 
@@ -161,6 +175,8 @@ export function SettleTransferForm({ data, from }: { data: SettleFormData; from:
       rowErrors={currentRowErrors(rowErrorsOf(serverState, submittedKeys), editedKeys)}
       pending={pending}
       from={from}
+      cursor={cursor}
+      idPrefix={idPrefix}
       onEvent={onEvent}
       onSubmit={() => {
         setSubmittedKeys(submittedRows(state).map((row) => row.key));
@@ -180,6 +196,13 @@ export interface SettleTransferFormViewProps {
   rowErrors: RowErrors;
   pending: boolean;
   from: "new" | null;
+  cursor: string;
+  /**
+   * Prefixes every element id. Cache Components keep a left settle page in the DOM, hidden
+   * (React Activity), so ids are made unique per Transfer: a label, `aria-describedby` or
+   * focus target must never resolve to the hidden form. Empty in markup tests.
+   */
+  idPrefix?: string;
   onEvent: (event: SettleFormEvent) => void;
   onSubmit: () => void;
   pickerRef?: RefObject<HTMLInputElement | null>;
@@ -194,6 +217,8 @@ export function SettleTransferFormView({
   rowErrors,
   pending,
   from,
+  cursor,
+  idPrefix = "",
   onEvent,
   onSubmit,
   pickerRef,
@@ -202,7 +227,8 @@ export function SettleTransferFormView({
   const added = new Set(state.blocks.map((block) => block.memberId));
   const errorCode =
     serverState && !serverState.ok && "error" in serverState ? serverState.error : null;
-  const later = from === "new" ? transferSavedHref(transfer.id) : TRANSFERS_PATH;
+  // Plain links to the resolver (#87): see `settleQueueHref`.
+  const next = settleQueueHref(cursor);
 
   return (
     <form
@@ -219,6 +245,7 @@ export function SettleTransferFormView({
       {state.blocks.map((block) => (
         <MemberBlockView
           key={block.key}
+          idPrefix={idPrefix}
           context={context}
           block={block}
           changing={state.changing === block.memberId}
@@ -230,7 +257,7 @@ export function SettleTransferFormView({
 
       {/* After the blocks (#87 design): with Members added, it adds one more. */}
       <MemberSearch
-        id="settle-member"
+        id={`${idPrefix}settle-member`}
         label={state.blocks.length > 0 ? "Dodaj członka" : "Wyszukaj członka"}
         placeholder="Nazwisko lub imię"
         members={members}
@@ -247,9 +274,12 @@ export function SettleTransferFormView({
       </p>
 
       <div className="flex flex-col gap-2">
-        <FormError id="settle-error" message={settleFormMessage(serverState)} />
-        {errorCode === "settlement.already_settled" ? (
-          <p>
+        <FormError id={`${idPrefix}settle-error`} message={settleFormMessage(serverState)} />
+        {errorCode !== null && MOVE_ON_CODES.has(errorCode) ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-2">
+            <a href={next} className="font-medium underline underline-offset-4">
+              Przejdź do następnego
+            </a>
             <Link href={TRANSFERS_PATH} className="font-medium underline underline-offset-4">
               Wróć do rejestru
             </Link>
@@ -264,24 +294,54 @@ export function SettleTransferFormView({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Zapisywanie…" : "Zapisz rozliczenie"}
-        </Button>
-        <Link href={later} className={buttonVariants({ variant: "outline", size: "lg" })}>
-          Rozlicz później
-        </Link>
+      {/* Pinned to the viewport's bottom, so a filled-in form is confirmed without scrolling.
+          Below 520 px of form width the primary action takes the full width (#87 design). */}
+      <div className="@container sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-xl border-t bg-card px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+        <div className="grid grid-cols-2 gap-3 @min-[520px]:flex @min-[520px]:flex-wrap">
+          <Button
+            type="submit"
+            name="then"
+            value="next"
+            size="lg"
+            disabled={pending}
+            className="col-span-2"
+          >
+            {pending ? "Zapisywanie…" : "Zapisz i przejdź do następnego"}
+          </Button>
+          <Button type="submit" variant="outline" size="lg" disabled={pending}>
+            Zapisz i zamknij
+          </Button>
+          {/* From the add form, the Transfer was just saved: leave it for later (P11). */}
+          {from === "new" ? (
+            <Link
+              href={transferSavedHref(transfer.id)}
+              className={buttonVariants({ variant: "ghost", size: "lg" })}
+            >
+              Rozlicz później
+            </Link>
+          ) : (
+            <a href={next} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+              Pomiń
+            </a>
+          )}
+        </div>
       </div>
     </form>
   );
 }
 
+/** The id prefix of one Transfer's settle form: the end of its UUID, random in UUIDv7. */
+export function formIdPrefix(transferId: string): string {
+  return `t${transferId.replace(/-/g, "").slice(-12)}-`;
+}
+
 /** The id of a block's „Zmień członka” button, which takes focus back when its search closes. */
-function changeButtonId(block: MemberBlock): string {
-  return `block-${block.key}-change`;
+function changeButtonId(idPrefix: string, block: MemberBlock): string {
+  return `${idPrefix}block-${block.key}-change`;
 }
 
 function MemberBlockView({
+  idPrefix,
   context,
   block,
   changing,
@@ -289,6 +349,7 @@ function MemberBlockView({
   rowErrors,
   onEvent,
 }: {
+  idPrefix: string;
   context: SettleFormContext;
   block: MemberBlock;
   /** Whether the block shows its „Zmień członka” search. */
@@ -305,7 +366,7 @@ function MemberBlockView({
       <legend className="px-1 font-semibold">{label}</legend>
       {changing ? (
         <MemberSearch
-          id={`block-${block.key}-member`}
+          id={`${idPrefix}block-${block.key}-member`}
           label="Zmień członka"
           placeholder="Wyszukaj innego członka"
           members={context.data.members}
@@ -322,6 +383,7 @@ function MemberBlockView({
       {block.rows.map((row, index) => (
         <RowView
           key={row.key}
+          idPrefix={idPrefix}
           context={context}
           block={block}
           row={row}
@@ -346,7 +408,7 @@ function MemberBlockView({
             type="button"
             variant="ghost"
             size="sm"
-            id={changeButtonId(block)}
+            id={changeButtonId(idPrefix, block)}
             onClick={() => onEvent({ type: "startChange", memberId: block.memberId })}
           >
             Zmień członka
@@ -368,6 +430,7 @@ function MemberBlockView({
 }
 
 function RowView({
+  idPrefix,
   context,
   block,
   row,
@@ -376,6 +439,7 @@ function RowView({
   errors,
   onEvent,
 }: {
+  idPrefix: string;
   context: SettleFormContext;
   block: MemberBlock;
   row: FormRow;
@@ -384,7 +448,7 @@ function RowView({
   errors: Partial<Record<SettlementRowField, string[]>>;
   onEvent: (event: SettleFormEvent) => void;
 }) {
-  const id = `row-${row.key}`;
+  const id = `${idPrefix}row-${row.key}`;
   const note = rowNote(context, block, row);
   const memberId = block.memberId;
   const options = yearOptions(context, memberId, heldYears(block, row));

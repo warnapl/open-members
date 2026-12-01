@@ -17,7 +17,9 @@ import {
 // errors as form errors. The handler converts each amount in the Transfer's currency and the
 // core decides the Settlement.
 
-export const SETTLE_FIELDS = ["transferId", "version", "allocations"] as const;
+// `then` (#87) is optional: `next` sends the Operator on to the next unsettled Transfer after a
+// save; anything else, or nothing, lands on the register as before.
+export const SETTLE_FIELDS = ["transferId", "version", "allocations", "then"] as const;
 
 /** E7: more rows than any real Settlement needs is refused as unreadable. */
 export const MAX_SETTLEMENT_ROWS = 100;
@@ -29,10 +31,14 @@ export interface SettlementRowInput {
   amount: ParsedAmount;
 }
 
+/** Where a successful save goes: the next unsettled Transfer, or the register (`null`). */
+export type SettleThen = "next" | null;
+
 export interface SettleTransferInput {
   transferId: string;
   version: number;
   rows: SettlementRowInput[];
+  then: SettleThen;
 }
 
 // A row is only the three keys the form writes; anything else in it is ignored. Values of
@@ -98,7 +104,12 @@ export const settleTransferInputSchema = formInput(
   // their own keys.
   z
     .object(
-      { transferId: z.unknown(), version: z.unknown(), allocations: z.unknown() },
+      {
+        transferId: z.unknown(),
+        version: z.unknown(),
+        allocations: z.unknown(),
+        then: z.unknown().optional(),
+      },
       { error: UNREADABLE_FORM_MESSAGE },
     )
     .transform((fields, ctx): SettleTransferInput => {
@@ -127,6 +138,7 @@ export const settleTransferInputSchema = formInput(
         transferId: transferId.data.toLowerCase(),
         version: version.data,
         rows: parsedRows,
+        then: fields.then === "next" ? "next" : null,
       };
     }),
 );

@@ -4,11 +4,11 @@ Operators settle a Transfer by splitting its whole amount into Allocations per M
 
 ## Requirement: An Operator settles a Transfer across Members and dues years
 
-The system SHALL let an Operator split one unsettled Transfer's whole amount into Allocations, each for one Member of the Organization and one dues year, and save them as the Transfer's Settlement.
+The system SHALL let an Operator split one unsettled Transfer's whole amount into Allocations, each for one Member of the Organization and one dues year, and save them as the Transfer's Settlement with „Zapisz i przejdź do następnego” or „Zapisz i zamknij”.
 
 ### Scenario: The demo scene
 
-- WHEN the Rate is 120 zł, Ewa and Kuba start in 2026 with nothing allocated, and the Operator allocates a 240 zł Transfer as 120 zł to Ewa for 2026 and 120 zł to Kuba for 2026 and saves
+- WHEN the Rate is 120 zł, Ewa and Kuba start in 2026 with nothing allocated, the Operator allocates a 240 zł Transfer as 120 zł to Ewa for 2026 and 120 zł to Kuba for 2026, and presses „Zapisz i zamknij”
 - THEN the register shows „Przelew został rozliczony.”, the row reads „Rozliczony” and is marked „Właśnie rozliczony”, „Nierozliczone” is one lower, and both Members are paid through 31.12.2026
 
 ### Scenario: From the add form
@@ -16,12 +16,17 @@ The system SHALL let an Operator split one unsettled Transfer's whole amount int
 - WHEN the Operator fills in the add form and presses „Zapisz i rozlicz”
 - THEN the Transfer is saved unsettled and its settle screen opens with „Przelew został zapisany jako nierozliczony. Rozlicz go teraz albo wróć do niego później.”
 
-### Scenario: Settling later
+### Scenario: Settling later from the add form
 
-- WHEN the Operator opens the settle screen and leaves through „Rozlicz później” or the browser
+- WHEN the Operator arrived through „Zapisz i rozlicz” and leaves through „Rozlicz później” or the browser
 - THEN nothing is saved, the Transfer stays „Nierozliczony” and is still counted in „Nierozliczone”
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+### Scenario: A caller that sends no `then`
+
+- WHEN `settleTransferAction` is called with a valid Settlement and no `then` field, or an unknown value
+- THEN the Settlement is saved and the caller is redirected to `/backoffice/transfers?settled=<id>`, as before this change
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: The settle screen shows the Transfer and every Member
 
@@ -134,7 +139,7 @@ Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: A Settlement is saved whole or not at all
 
-The system SHALL save all Allocations of a Settlement in one transaction, or none, and refuse a Settlement of a Transfer that is already settled or changed since the form loaded.
+The system SHALL save all Allocations of a Settlement in one transaction, or none, and refuse a Settlement of a Transfer that is already settled or changed since the form loaded. A refusal SHALL keep the form and SHALL NOT move on; when the Transfer is already settled or gone, it SHALL offer „Przejdź do następnego”.
 
 ### Scenario: One Allocation fails
 
@@ -149,14 +154,19 @@ The system SHALL save all Allocations of a Settlement in one transaction, or non
 ### Scenario: Already settled
 
 - WHEN a second Operator saves a Settlement of a Transfer settled after their form loaded
-- THEN „Ten przelew jest już rozliczony.” is shown and nothing is written
+- THEN „Ten przelew jest już rozliczony.” is shown with „Przejdź do następnego” and „Wróć do rejestru”, and nothing is written
+
+### Scenario: Retry after a lost response
+
+- WHEN a `then=next` save succeeded, its response was lost, and the Operator submits the same form again
+- THEN the retry is refused as already settled, the Transfer keeps exactly one set of Allocations, and „Przejdź do następnego” opens the Transfer after it
 
 ### Scenario: Stale form
 
 - WHEN the Transfer's `version` changed after the form loaded
 - THEN „Przelew zmienił się w międzyczasie. Odśwież stronę i rozlicz go ponownie.” is shown and nothing is written
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: Only Operators settle, within their Organization
 
@@ -181,14 +191,14 @@ Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: A settled Transfer shows its Allocations, read only
 
-The system SHALL show, at a settled Transfer's settle URL, „Ten przelew jest już rozliczony.” and its Allocations (Member, dues year, amount), and SHALL offer no way to settle it again.
+The system SHALL show, at a settled Transfer's settle URL, „Ten przelew jest już rozliczony.” and its Allocations (Member, dues year, amount), SHALL offer no way to settle it again, and SHALL offer „Przejdź do następnego”.
 
 ### Scenario: Opening a settled Transfer
 
 - WHEN the Operator opens the settle URL of the demo Transfer after its Settlement
-- THEN the page lists „Nowak Ewa (#0001), 2026, 120,00 zł” and „Wiśniewski Kuba (#0002), 2026, 120,00 zł”, and has no form
+- THEN the page lists „Nowak Ewa (#0001), 2026, 120,00 zł” and „Wiśniewski Kuba (#0002), 2026, 120,00 zł”, has no form, and offers „Przejdź do następnego”
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: Rates come from the Organization's Rates by year
 
@@ -326,5 +336,74 @@ The system SHALL save a Settlement only when a save button is pressed. Enter in 
 
 - WHEN the Operator types 240 in a row that owes 120 zł for 2026, with 2027 owing 120 zł, and presses Enter
 - THEN nothing is submitted, the row shows 120,00 zł, and a 2027 row with 120,00 zł appears (R09)
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: Saving can move on to the next unsettled Transfer
+
+The system SHALL, after „Zapisz i przejdź do następnego” saves, open the oldest unsettled Transfer of the Organization that comes after the saved one by date, entry time and id, with „Poprzedni przelew został rozliczony.”. A refused save SHALL keep the rows and the reason and SHALL NOT move on.
+
+### Scenario: Next
+
+- WHEN three Transfers dated 1, 2 and 3 November are unsettled and the Operator saves the first with „Zapisz i przejdź do następnego”
+- THEN the settle screen of the 2 November Transfer opens with „Poprzedni przelew został rozliczony.” and „Przelew 1 z 2 nierozliczonych”
+
+### Scenario: Same date
+
+- WHEN two unsettled Transfers share a date and the Operator saves the one entered first
+- THEN the one entered later opens next
+
+### Scenario: Refused
+
+- WHEN the save is refused with „Przypisz całą kwotę przelewu. Pozostało do przypisania: 120,00 zł.”
+- THEN the same Transfer stays open with its rows and that message
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: Skipping leaves a Transfer unsettled
+
+The system SHALL, on „Pomiń”, save nothing and open the next unsettled Transfer after the current one; the skipped Transfer SHALL stay unsettled and counted.
+
+### Scenario: Skip
+
+- WHEN the Operator presses „Pomiń” on the 1 November Transfer of three unsettled ones
+- THEN the 2 November Transfer opens with „Przelew 2 z 3 nierozliczonych” and „Wcześniej na liście: 1”, and the 1 November one is still „Nierozliczony”
+
+### Scenario: The left Transfer is deleted
+
+- WHEN the 1 November Transfer is deleted by another Operator while the first Operator has it open, and they press „Przejdź do następnego” on the `transfer.not_found` message
+- THEN the 2 November Transfer opens, not the oldest one
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: The end of the list shows a completion state
+
+The system SHALL, when no unsettled Transfer comes after the cursor, show the completion state: „Wszystkie przelewy są rozliczone.” when none is unsettled, otherwise the number still unsettled with „Zacznij od najstarszego”.
+
+### Scenario: All done
+
+- WHEN the Operator saves the last unsettled Transfer with „Zapisz i przejdź do następnego”
+- THEN „Wszystkie przelewy są rozliczone.” is shown with „Wróć do Zaplecza”
+
+### Scenario: Skipped ones remain
+
+- WHEN the Operator skipped one Transfer and saved the rest
+- THEN the completion state says one is still unsettled, and „Zacznij od najstarszego” opens the skipped one
+
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
+
+## Requirement: An Operator starts settling in order
+
+The system SHALL offer „Rozliczaj po kolei” on the Operator overview and above the register when unsettled Transfers exist, opening the oldest one. The run SHALL be guarded and scoped like the settle screen.
+
+### Scenario: From the overview
+
+- WHEN an Operator with three unsettled Transfers presses „Rozliczaj po kolei” on `/backoffice`
+- THEN the oldest one's settle screen opens with „Przelew 1 z 3 nierozliczonych”
+
+### Scenario: Member, signed-out or another Organization's cursor
+
+- WHEN a Member or a signed-out visitor opens `/backoffice/transfers/settle`, or an Operator of A opens it with the cursor of a Transfer of B
+- THEN the Member and the visitor are refused like on every Operator page, and the Operator of A only ever opens A's Transfers
 
 Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md

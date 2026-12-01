@@ -24,10 +24,10 @@ import {
 } from "@/features/transfers/queries";
 import {
   settleHref,
+  settleQueueDoneHref,
   transferCorrectedHref,
   transferDeletedHref,
   transferSavedHref,
-  transferSettledHref,
   transfersImportedHref,
 } from "@/features/transfers/routes";
 import {
@@ -39,7 +39,12 @@ import { listTransferMatchKeys } from "@/features/transfers/import/queries";
 import { listMembers, type MemberListPage, type MemberListRow } from "@/features/members/queries";
 import { memberYearWindow } from "@/features/members/year-window";
 import { settleTransferAction } from "@/features/settlement/actions";
-import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
+import {
+  getSettleForm,
+  resolveSettleQueue,
+  type SettleForm,
+  type SettleQueueStep,
+} from "@/features/settlement/queries";
 import {
   calendarDateFromIso,
   currencyFromCode,
@@ -251,6 +256,12 @@ function matchKeysOfA(world: World): string[] {
 
 const SETTLEMENT = "src/features/settlement";
 
+/** A stored Transfer's settle queue cursor, built here rather than by the code under test. */
+function queueCursor(transfer: { id: string; transferDate: Date; createdAt: Date }): string {
+  const date = transfer.transferDate.toISOString().slice(0, 10);
+  return `${date}~${transfer.createdAt.getTime()}~${transfer.id}`;
+}
+
 /** A's first Transfer on its settle screen: unsettled, with every profile of A (D15). */
 function settleFormOfA(world: World): SettleForm {
   const [transfer] = world.a.transfers;
@@ -278,6 +289,23 @@ function settleFormOfA(world: World): SettleForm {
       sender: transfer.sender,
       title: transfer.title,
     },
+    cursor: queueCursor(transfer),
+    // A's other Transfer is older; B's later one is never counted or listed.
+    queue: {
+      unsettledTotal: 2,
+      earlier: 1,
+      previous: world.a.transfers
+        .filter((other) => other.id !== transfer.id)
+        .map((other) => ({
+          id: other.id,
+          transferDate: other.transferDate.toISOString().slice(0, 10),
+          amountMinor: Number(other.amountMinor),
+          currency: other.currency,
+          sender: other.sender,
+          title: other.title,
+        })),
+      upcoming: [],
+    },
     rates: [{ validFrom: "2026-01-01", rate: 12_000, currency: "PLN" }],
     lastYear: Number(transfer.transferDate.toISOString().slice(0, 4)) + 10,
     members,
@@ -295,6 +323,8 @@ function settleInputOfA(world: World): ActionInput {
       { memberId: first.id, duesYear: 2026, amount: "120" },
       { memberId: second.id, duesYear: 2026, amount: "120,00" },
     ]),
+    // „Zapisz i przejdź do następnego” (#87); settle-transfer.int.test.ts covers no `then`.
+    then: "next",
   };
 }
 
@@ -523,7 +553,9 @@ export const operatorOperations: OperatorOperation[] = [
       transferId: firstRow(world.b.transfers),
     }),
     missingTargetInput: (world) => ({ ...settleInputOfA(world), transferId: randomUUID() }),
-    successRedirect: (world) => transferSettledHref(firstRow(world.a.transfers)),
+    // No unsettled Transfer of A comes after the settled one, so the completion state: never
+    // B's Transfer, which is dated later.
+    successRedirect: () => settleQueueDoneHref(true),
     formData: true,
   },
   {
@@ -535,6 +567,27 @@ export const operatorOperations: OperatorOperation[] = [
       await getSettleForm(ctx, firstRow(world.b.transfers)),
     ],
     expectedForA: (world) => [settleFormOfA(world), null],
+  },
+  {
+    kind: "query",
+    key: `${SETTLEMENT}/queries.ts#resolveSettleQueue`,
+    // From the oldest, after A's older Transfer, and after B's Transfer, which is dated later
+    // than all of A's: a query that ignored the Organization would open B's or count it.
+    run: async (ctx, world) => {
+      const [newer, older] = world.a.transfers;
+      const [ofB] = world.b.transfers;
+      if (!newer || !older || !ofB) throw new Error("The world lost a Transfer.");
+      return [
+        await resolveSettleQueue(ctx, undefined),
+        await resolveSettleQueue(ctx, queueCursor(older)),
+        await resolveSettleQueue(ctx, queueCursor(ofB)),
+      ];
+    },
+    expectedForA: (world): SettleQueueStep[] => [
+      { kind: "next", transferId: world.a.transfers[1]?.id ?? "" },
+      { kind: "next", transferId: firstRow(world.a.transfers) },
+      { kind: "done", unsettled: 2 },
+    ],
   },
   {
     kind: "query",

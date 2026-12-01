@@ -1,20 +1,19 @@
 // The demo bank export on a freshly seeded demo (demo self-host spec, Delta: „Preview of the
-// demo export” and „Further Transfers fit the seeded dues”). The file is read as the import
-// screen reads it; each further Transfer is settled with the rows the settle form offers,
-// computed by the form's own reducer, and nothing typed.
+// demo export” and „Further Transfers fit the seeded dues”; #87 spec, Phase 3). The file is
+// read as the import screen reads it; each dues Transfer opens filled in from its title and
+// Sender, as the form's own initial state, and is settled with those rows and nothing typed.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { currencyFromCode } from "@open-members/core";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { settleTransferAction } from "@/features/settlement/actions";
 import {
-  INITIAL_SETTLE_FORM_STATE,
+  initialSettleFormState,
   serializeRows,
   settleFormContext,
-  settleFormReducer,
   type SettleFormState,
 } from "@/features/settlement/components/settle-form-state";
-import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
+import { getSettleForm } from "@/features/settlement/queries";
 import {
   importTransfersAction,
   previewTransferImportAction,
@@ -94,28 +93,15 @@ async function importRows(rows: readonly ImportPreviewRow[]): Promise<string[]> 
 }
 
 /**
- * Opens „Rozlicz” on a Transfer and adds the Members by label, then presses „Dodaj rok” for
- * each Member in `addYearFor`; returns the offered rows as `label year – amount` and the state.
+ * Opens „Rozlicz” on a Transfer: the state the form opens with, from the suggestion, and its
+ * rows as `label year – amount`. Nothing is added or typed.
  */
-async function offeredSettlement(
+async function openedSettlement(
   transferId: string,
-  labels: readonly string[],
-  addYearFor: readonly string[] = [],
 ): Promise<{ rows: string[]; state: SettleFormState; version: number }> {
   const form = await getSettleForm(ctx, transferId);
   if (form?.kind !== "unsettled") throw new Error("The Transfer is not open to settle.");
-  const context = settleFormContext(form);
-  const reduce = settleFormReducer(context);
-  const idOf = (label: string) => {
-    const member = form.members.find((entry) => entry.label === label);
-    if (!member) throw new Error(`${label} is not in the picker`);
-    return member.id;
-  };
-  let state = INITIAL_SETTLE_FORM_STATE;
-  for (const label of labels) {
-    state = reduce(state, { type: "addMember", memberId: idOf(label) });
-  }
-  for (const label of addYearFor) state = reduce(state, { type: "addRow", memberId: idOf(label) });
+  const state = initialSettleFormState(settleFormContext(form), form.suggestion.fill);
   const labelOf = (id: string) => form.members.find((entry) => entry.id === id)?.label ?? id;
   const rows = state.blocks.flatMap((block) =>
     block.rows.map((row) => `${labelOf(block.memberId)} ${row.year} – ${row.amount}`),
@@ -123,11 +109,14 @@ async function offeredSettlement(
   return { rows, state, version: form.transfer.version };
 }
 
-/** The rows the settle form opens with, as `label year – amount`. */
-function openingRows(form: Extract<SettleForm, { kind: "unsettled" }>): string[] {
-  const labelOf = (id: string) => form.members.find((entry) => entry.id === id)?.label ?? id;
-  return INITIAL_SETTLE_FORM_STATE.blocks.flatMap((block) =>
-    block.rows.map((row) => `${labelOf(block.memberId)} ${row.year} – ${row.amount}`),
+/** Saves the opened rows with „Zapisz i zamknij” and returns where the Operator lands. */
+async function saveOpened(transferId: string, opened: { state: SettleFormState; version: number }) {
+  return redirectTarget(
+    settleTransferAction({
+      transferId,
+      version: String(opened.version),
+      allocations: serializeRows(opened.state),
+    }),
   );
 }
 
@@ -153,15 +142,11 @@ describe("the demo export (demo self-host spec)", () => {
     expect(preview.rows.every((row) => !row.possibleDuplicate)).toBe(true);
   });
 
-  it("opens every dues Transfer of the export with no rows: the Operator adds each Member", async () => {
+  it("opens the donation empty: no Member is suggested from the amount alone (#87)", async () => {
     const preview = await previewOfDemoExport();
-    const ids = await importRows(preview.rows.slice(0, 6));
+    const [transferId] = await importRows(preview.rows.slice(6, 7));
 
-    for (const [index, transferId] of ids.entries()) {
-      const form = await getSettleForm(ctx, transferId);
-      if (form?.kind !== "unsettled") throw new Error("The Transfer is not open to settle.");
-      expect(openingRows(form), preview.rows[index]?.sender).toEqual([]);
-    }
+    expect((await openedSettlement(transferId!)).rows).toEqual([]);
   });
 
   it("suggests the filled rows of the spec's demo table for each Transfer the export offers (#87)", async () => {
@@ -199,78 +184,48 @@ describe("the demo export (demo self-host spec)", () => {
     }
   });
 
-  it("settles the scene's 240 zł Transfer as 120 zł for Ewa's and for Kuba's 2026 with the offered rows", async () => {
+  it("settles the scene's 240 zł Transfer as 120 zł for Ewa's and for Kuba's 2026 from the filled-in rows", async () => {
     const preview = await previewOfDemoExport();
     const [transferId] = await importRows(preview.rows.slice(0, 1));
 
-    const offered = await offeredSettlement(transferId!, [
-      "Nowak Ewa (#0001)",
-      "Wiśniewski Kuba (#0002)",
-    ]);
+    const opened = await openedSettlement(transferId!);
 
-    expect(offered.rows).toEqual([
+    expect(opened.rows).toEqual([
       "Nowak Ewa (#0001) 2026 – 120,00",
       "Wiśniewski Kuba (#0002) 2026 – 120,00",
     ]);
-    await expect(
-      redirectTarget(
-        settleTransferAction({
-          transferId: transferId!,
-          version: String(offered.version),
-          allocations: serializeRows(offered.state),
-        }),
-      ),
-    ).resolves.toMatch(/^\/backoffice\/transfers\?settled=/);
+    await expect(saveOpened(transferId!, opened)).resolves.toMatch(
+      /^\/backoffice\/transfers\?settled=/,
+    );
   });
 
-  it("settles each further dues Transfer with the rows the form offers for the Members its title names", async () => {
+  it("opens each further dues Transfer filled in, and saving the filled-in rows settles it", async () => {
     const preview = await previewOfDemoExport();
     const further = preview.rows.slice(1, 6);
     const ids = await importRows(further);
-    const plans: [string, string[], string[], string[]][] = [
-      [
-        "MAREK LEWANDOWSKI",
-        ["Lewandowski Marek (#0003)"],
-        [],
-        ["Lewandowski Marek (#0003) 2026 – 120,00"],
-      ],
-      ["ZOFIA KAMIŃSKA", ["Kamińska Zofia (#0004)"], [], ["Kamińska Zofia (#0004) 2026 – 60,00"]],
+    const plans: [string, string[]][] = [
+      ["MAREK LEWANDOWSKI", ["Lewandowski Marek (#0003) 2026 – 120,00"]],
+      ["ZOFIA KAMIŃSKA", ["Kamińska Zofia (#0004) 2026 – 60,00"]],
       [
         "PIOTR ZIELIŃSKI",
-        ["Zieliński Piotr (#0005)"],
-        ["Zieliński Piotr (#0005)"],
         ["Zieliński Piotr (#0005) 2024 – 120,00", "Zieliński Piotr (#0005) 2026 – 120,00"],
       ],
       [
         "JAN KOWALSKI",
-        ["Kowalski Jan (#0006)", "Kowalska Maria (#0007)"],
-        [],
         ["Kowalski Jan (#0006) 2026 – 120,00", "Kowalska Maria (#0007) 2026 – 120,00"],
       ],
-      [
-        "TOMASZ WIŚNIEWSKI",
-        ["Wiśniewski Tomasz (#0008)"],
-        [],
-        ["Wiśniewski Tomasz (#0008) 2027 – 120,00"],
-      ],
+      ["TOMASZ WIŚNIEWSKI", ["Wiśniewski Tomasz (#0008) 2027 – 120,00"]],
     ];
 
-    for (const [sender, labels, addYearFor, expected] of plans) {
+    for (const [sender, expected] of plans) {
       const index = further.findIndex((row) => row.sender === sender);
       const transferId = ids[index]!;
-      const offered = await offeredSettlement(transferId, labels, addYearFor);
+      const opened = await openedSettlement(transferId);
 
-      expect(offered.rows, sender).toEqual(expected);
-      await expect(
-        redirectTarget(
-          settleTransferAction({
-            transferId,
-            version: String(offered.version),
-            allocations: serializeRows(offered.state),
-          }),
-        ),
-        sender,
-      ).resolves.toMatch(/^\/backoffice\/transfers\?settled=/);
+      expect(opened.rows, sender).toEqual(expected);
+      await expect(saveOpened(transferId, opened), sender).resolves.toMatch(
+        /^\/backoffice\/transfers\?settled=/,
+      );
     }
     expect(await db.allocation.count({ where: { transferId: { in: ids } } })).toBe(7);
   });

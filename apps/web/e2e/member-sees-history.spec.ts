@@ -2,7 +2,8 @@
 // Test placement: "Operator imports CSV and settles; member sees updated history"). Ola, the
 // Operator who is not a Member (D44), imports the 240 zł Transfer from the club's demo bank
 // export, settles it as 120 zł for Ewa's 2026 and 120 zł for Kuba's with the rows the form
-// offers, and each of them sees only their own 120 zł. Then Ola deletes the Transfer again, so
+// opens with, filled in from the title (#87, one click), and each of them sees only their own
+// 120 zł. Then Ola deletes the Transfer again, so
 // member-sees-card.spec.ts and settle-transfer.spec.ts, on the same database, see an untouched
 // Ewa and Kuba whatever order the files run in; `afterAll` does it if the journey stopped
 // earlier (E11). The export's dates are fixed in November 2026, so nothing depends on today.
@@ -10,7 +11,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eEnv } from "./support/env";
-import { chooseMember, memberSearch } from "./support/settle";
+import { memberSearch } from "./support/settle";
 import { DEMO, expect, test } from "./support/fixtures";
 
 const DEMO_EXPORT = path.resolve(
@@ -129,9 +130,8 @@ async function openRegister(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Przelewy" })).toBeVisible();
 }
 
-/** Adds a Member to the settle form and checks the row the form offers, typing nothing. */
-async function addOffered(page: Page, member: string): Promise<void> {
-  await chooseMember(page, member);
+/** Checks the row the settle form opens with for a Member, filled in from the title. */
+async function expectFilled(page: Page, member: string): Promise<void> {
   const row = page.getByRole("group", { name: `${member}, wiersz 1` });
   await expect(row.getByLabel("Rok")).toHaveValue("2026");
   await expect(row.getByLabel("Kwota")).toHaveValue("120,00");
@@ -167,26 +167,28 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
   await page.getByRole("button", { name: "Importuj zaznaczone (1)" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?imported=1/);
 
-  // 3. „Rozlicz” on it: the form offers Ewa's and Kuba's 2026 at 120 zł each.
+  // 3. „Rozlicz” on it: the form opens with Ewa's and Kuba's 2026 at 120 zł each (#87).
   await expect(sceneRow(page)).toContainText("Nierozliczony");
   await sceneRow(page)
     .getByRole("link", { name: /^Rozlicz/ })
     .click();
   await expect(page).toHaveURL(/\/settle$/);
   await page.waitForLoadState("networkidle");
-  // The form opens empty: no Member is added until Ola adds one.
   const form = page.locator("main form").filter({ visible: true });
-  await expect(form.locator("fieldset")).toHaveCount(0);
-  await expect(memberSearch(page)).toHaveAccessibleName("Wyszukaj członka");
   await expect(
-    page.getByText("Przypisano: 0,00 zł z 240,00 zł. Pozostało do przypisania: 240,00 zł."),
+    page.getByText("Uzupełniono na podstawie tytułu i nadawcy. Sprawdź i zapisz."),
   ).toBeVisible();
-  // The search offers Members only: Ola has no member profile (D37).
+  await expect(form.locator("fieldset legend")).toHaveText([EWA, KUBA]);
+  await expectFilled(page, EWA);
+  await expectFilled(page, KUBA);
+  await expect(form.locator("fieldset").first()).toContainText("imię i nazwisko w tytule");
+  await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
+  // The search still offers Members only: Ola has no member profile (D37).
+  await expect(memberSearch(page)).toHaveAccessibleName("Dodaj członka");
   await memberSearch(page).fill("Zając Ola");
   await expect(page.getByText("Nie znaleziono członka.")).toBeVisible();
-  await addOffered(page, EWA);
-  await addOffered(page, KUBA);
-  await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
+  await memberSearch(page).press("Escape");
+  // One press saves the filled-in rows.
   await page.getByRole("button", { name: "Zapisz i zamknij" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
   await expect(sceneRow(page)).toContainText("Rozliczony");

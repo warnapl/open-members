@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 import {
   useActionState,
@@ -20,18 +21,25 @@ import { currencySymbol } from "@/features/money/format";
 import { settleQueueHref, TRANSFERS_PATH, transferSavedHref } from "@/features/transfers/routes";
 import type { ActionResult } from "@/server/action-wrappers";
 import { settleTransferAction } from "../actions";
-import { settlementActionErrorMessage, type SettlementRowField } from "../messages";
+import {
+  settlementActionErrorMessage,
+  SUGGESTION_MESSAGES,
+  suggestionReasonText,
+  type SettlementRowField,
+} from "../messages";
+import type { SettleSuggestion, SettleSuggestionCandidate } from "../queries";
 import { MemberSearch } from "./member-search";
 import {
   editedRowKeys,
   heldYears,
-  INITIAL_SETTLE_FORM_STATE,
+  initialSettleFormState,
   memberSummary,
   rowNote,
   serializeRows,
   settleFormContext,
   settleFormReducer,
   submittedRows,
+  suggestionReasons,
   totalsText,
   yearOptions,
   type FormRow,
@@ -117,13 +125,17 @@ const MOVE_ON_CODES = new Set(["settlement.already_settled", "transfer.not_found
  * form-level message (prototype fix 2). Adding Members and rows needs JavaScript; a native
  * POST with valid fields still settles and redirects (M5). Enter never submits; only the two
  * save buttons save, and „Zapisz i przejdź do następnego” moves on to the next Transfer (#87).
+ * A complete, unambiguous suggestion opens filled in, and still saves only on a button press.
  */
 export function SettleTransferForm({
   data,
+  suggestion,
   from,
   cursor,
 }: {
   data: SettleFormData;
+  /** What the title and Sender suggest (#87). */
+  suggestion: SettleSuggestion;
   from: "new" | null;
   /** This Transfer's queue cursor: „Pomiń” and „Przejdź do następnego” go on after it. */
   cursor: string;
@@ -134,7 +146,9 @@ export function SettleTransferForm({
   );
   const context = useMemo(() => settleFormContext(data), [data]);
   const reducer = useMemo(() => settleFormReducer(context), [context]);
-  const [state, dispatch] = useReducer(reducer, INITIAL_SETTLE_FORM_STATE);
+  const [state, dispatch] = useReducer(reducer, suggestion.fill, (fill) =>
+    initialSettleFormState(context, fill),
+  );
   const [dismissed, setDismissed] = useState<SettleTransferState>(null);
   const [submittedKeys, setSubmittedKeys] = useState<number[]>([]);
   const [editedKeys, setEditedKeys] = useState<ReadonlySet<number>>(new Set());
@@ -170,6 +184,7 @@ export function SettleTransferForm({
     <SettleTransferFormView
       action={formAction}
       context={context}
+      suggestion={suggestion}
       state={state}
       serverState={serverState === dismissed ? null : serverState}
       rowErrors={currentRowErrors(rowErrorsOf(serverState, submittedKeys), editedKeys)}
@@ -190,6 +205,7 @@ export function SettleTransferForm({
 export interface SettleTransferFormViewProps {
   action: (formData: FormData) => void;
   context: SettleFormContext;
+  suggestion: SettleSuggestion;
   state: SettleFormState;
   /** The last result, or null once an edit made it stale. */
   serverState: SettleTransferState;
@@ -212,6 +228,7 @@ export interface SettleTransferFormViewProps {
 export function SettleTransferFormView({
   action,
   context,
+  suggestion,
   state,
   serverState,
   rowErrors,
@@ -242,11 +259,20 @@ export function SettleTransferFormView({
       <input type="hidden" name="version" value={String(transfer.version)} />
       <input type="hidden" name="allocations" value={serializeRows(state)} />
 
+      {/* The suggestion's status at the top of „Przypisania” (#87 design). */}
+      <SuggestionPanel
+        suggestion={suggestion}
+        context={context}
+        added={added}
+        onAdd={(memberId) => onEvent({ type: "addMember", memberId })}
+      />
+
       {state.blocks.map((block) => (
         <MemberBlockView
           key={block.key}
           idPrefix={idPrefix}
           context={context}
+          reasons={suggestionReasons(suggestion, block.memberId)}
           block={block}
           changing={state.changing === block.memberId}
           added={added}
@@ -330,6 +356,127 @@ export function SettleTransferFormView({
   );
 }
 
+/** Suggestion states that need the Operator's choice, shown in the attention colour too. */
+const SUGGESTION_WARNINGS = new Set(["ambiguous", "not_whole"]);
+
+/**
+ * #87: the suggestion's status and its candidates, each with their reasons and a „Dodaj”
+ * that adds them with their offer. Under a filled-in suggestion, the candidates not filled
+ * in are folded under „Inne dopasowania”.
+ */
+export function SuggestionPanel({
+  suggestion,
+  context,
+  added,
+  onAdd,
+}: {
+  suggestion: SettleSuggestion;
+  context: SettleFormContext;
+  /** The Members that have a block: their candidate reads „Dodany” instead of „Dodaj”. */
+  added: ReadonlySet<string>;
+  onAdd: (memberId: string) => void;
+}) {
+  const filled = suggestion.outcome === "filled";
+  const filledIds = new Set(suggestion.fill?.map((entry) => entry.memberId) ?? []);
+  const others = suggestion.candidates.filter((candidate) => !filledIds.has(candidate.memberId));
+  const list = (candidates: SettleSuggestionCandidate[]) => (
+    <ul className="flex flex-col">
+      {candidates.map((candidate) => (
+        <CandidateView
+          key={candidate.memberId}
+          candidate={candidate}
+          label={context.member(candidate.memberId)?.label ?? ""}
+          added={added.has(candidate.memberId)}
+          onAdd={onAdd}
+        />
+      ))}
+    </ul>
+  );
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-2 rounded-lg p-4 text-sm",
+        filled ? "bg-accent text-accent-foreground" : "bg-muted",
+      )}
+    >
+      <p
+        className={cn(
+          "font-semibold",
+          SUGGESTION_WARNINGS.has(suggestion.outcome) && "text-attention",
+        )}
+      >
+        {SUGGESTION_MESSAGES[suggestion.outcome]}
+      </p>
+      {filled ? (
+        others.length > 0 ? (
+          <details>
+            <summary className="cursor-pointer font-semibold">
+              Inne dopasowania ({others.length})
+            </summary>
+            {list(others)}
+          </details>
+        ) : null
+      ) : suggestion.candidates.length > 0 ? (
+        list(suggestion.candidates)
+      ) : null}
+    </div>
+  );
+}
+
+function CandidateView({
+  candidate,
+  label,
+  added,
+  onAdd,
+}: {
+  candidate: SettleSuggestionCandidate;
+  label: string;
+  added: boolean;
+  onAdd: (memberId: string) => void;
+}) {
+  return (
+    <li className="flex flex-col gap-1.5 border-t py-2.5 first:border-t-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">{label}</span>
+        {added ? (
+          <span className="text-muted-foreground">Dodany</span>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onAdd(candidate.memberId)}
+          >
+            Dodaj
+            <span className="sr-only">: {label}</span>
+          </Button>
+        )}
+      </div>
+      <SuggestionReasons reasons={candidate.reasons} />
+    </li>
+  );
+}
+
+/** A Member's reasons, in words; „pasuje kilku członków” also in the attention colour. */
+export function SuggestionReasons({ reasons }: { reasons: SettleSuggestionCandidate["reasons"] }) {
+  if (reasons.length === 0) return null;
+  return (
+    <ul aria-label="Powody sugestii" className="flex flex-wrap gap-1.5">
+      {reasons.map((reason) => (
+        <li
+          key={suggestionReasonText(reason)}
+          className={cn(
+            "rounded-full border px-2 py-0.5 text-xs",
+            reason.code === "ambiguous" && "border-attention text-attention",
+          )}
+        >
+          {suggestionReasonText(reason)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The id prefix of one Transfer's settle form: the end of its UUID, random in UUIDv7. */
 export function formIdPrefix(transferId: string): string {
   return `t${transferId.replace(/-/g, "").slice(-12)}-`;
@@ -343,6 +490,7 @@ function changeButtonId(idPrefix: string, block: MemberBlock): string {
 function MemberBlockView({
   idPrefix,
   context,
+  reasons,
   block,
   changing,
   added,
@@ -351,6 +499,8 @@ function MemberBlockView({
 }: {
   idPrefix: string;
   context: SettleFormContext;
+  /** Why the suggestion named this Member, if it did (#87). */
+  reasons: SettleSuggestionCandidate["reasons"];
   block: MemberBlock;
   /** Whether the block shows its „Zmień członka” search. */
   changing: boolean;
@@ -364,6 +514,7 @@ function MemberBlockView({
   return (
     <fieldset className="flex flex-col gap-4 rounded-2xl border p-4">
       <legend className="px-1 font-semibold">{label}</legend>
+      <SuggestionReasons reasons={reasons} />
       {changing ? (
         <MemberSearch
           id={`${idPrefix}block-${block.key}-member`}

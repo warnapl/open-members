@@ -5,6 +5,7 @@ import {
   isWorkspacePath,
   nextAppearance,
   parseStoredAppearance,
+  pressAppearance,
   readAppearance,
   setAppearance,
   syncAppearance,
@@ -25,6 +26,7 @@ function fakeRoot() {
   const attributes = new Map<string, string>();
   return {
     attributes,
+    getAttribute: (name: string) => attributes.get(name) ?? null,
     setAttribute: (name: string, value: string) => void attributes.set(name, value),
     removeAttribute: (name: string) => void attributes.delete(name),
   };
@@ -89,6 +91,34 @@ describe("setAppearance", () => {
     const root = fakeRoot();
     setAppearance({ root, storage: throwingStorage }, "abc", "light");
     expect(root.attributes.get("data-theme")).toBe("light");
+  });
+});
+
+describe("pressAppearance", () => {
+  it("moves one step from the page's current choice, stores it and announces it", () => {
+    const storage = fakeStorage();
+    const root = fakeRoot();
+    const dispatch = vi.fn();
+    const host: AppearanceHost = { root, storage: () => storage, dispatch };
+
+    expect(pressAppearance(host, "abc")).toBe("light");
+    expect(storage.items.get("om-appearance:abc")).toBe("light");
+    expect(root.attributes.get("data-theme")).toBe("light");
+    expect(dispatch).toHaveBeenLastCalledWith("light");
+
+    expect(pressAppearance(host, "abc")).toBe("dark");
+    expect(pressAppearance(host, "abc")).toBe("system");
+    expect(storage.items.has("om-appearance:abc")).toBe(false);
+    expect(root.attributes.has("data-theme")).toBe(false);
+    expect(dispatch).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps cycling when storage is blocked", () => {
+    const root = fakeRoot();
+    const host: AppearanceHost = { root, storage: throwingStorage };
+    expect(pressAppearance(host, "abc")).toBe("light");
+    expect(pressAppearance(host, "abc")).toBe("dark");
+    expect(root.attributes.get("data-theme")).toBe("dark");
   });
 });
 

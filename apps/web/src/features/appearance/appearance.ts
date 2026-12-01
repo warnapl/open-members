@@ -51,7 +51,11 @@ export function isWorkspacePath(path: string): boolean {
 
 /** The parts of the browser the appearance code touches, so tests can pass stubs. */
 export interface AppearanceHost {
-  root: { setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
+  root: {
+    getAttribute(name: string): string | null;
+    setAttribute(name: string, value: string): void;
+    removeAttribute(name: string): void;
+  };
   storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
   dispatch?: (appearance: Appearance) => void;
 }
@@ -85,6 +89,16 @@ export function setAppearance(host: AppearanceHost, accountKey: string, appearan
   }
   applyAppearance(host, appearance);
   host.dispatch?.(appearance);
+}
+
+/**
+ * A press of the „Wygląd” button: the next choice after the one on the page now. It reads
+ * the page, not storage, so the cycle still moves when storage is blocked.
+ */
+export function pressAppearance(host: AppearanceHost, accountKey: string): Appearance {
+  const next = nextAppearance(parseStoredAppearance(host.root.getAttribute(THEME_ATTRIBUTE)));
+  setAppearance(host, accountKey, next);
+  return next;
 }
 
 /** On a workspace mount: apply the account's choice and record it as the last account. */

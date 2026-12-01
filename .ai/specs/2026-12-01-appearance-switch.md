@@ -16,12 +16,12 @@ Members and Operators see whatever light or dark appearance their device uses, a
 
 The owner's decisions (2026-12-01, issue #101) are fixed: a single cycling button like the [animate-ui theme toggler button](https://animate-ui.com/docs/primitives/animate-ui/theme-toggler-button), the workspaces only, one choice per signed-in account in each browser with no schema change, and the auth pages follow the device. These implementation questions were left open and are answered here with reversible defaults:
 
-| Q   | Question                                         | Applied default                                                                                                                                                                   | Why                                                                                                                                                                                                                                                      |
-| --- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | Where is the choice stored?                      | `localStorage`, not a cookie. Only an inline script and the button read it.                                                                                                       | The issue proposed a cookie read by the root layout. Under Cache Components, reading `cookies()` in the root layout makes every segment below it blocking (Next 16 guide „Preventing flash before hydration”, Themes). The server never needs the value. |
-| Q2  | How is the account identified in the browser?    | A key derived on the server as the first 16 hex characters of SHA-256(`"appearance:" + userId`), passed to the client components. Never the raw user id.                          | Someone else using a shared browser can read its storage. An unsalted hash only keeps the raw id from casual reading; it is no secret to anyone who can enumerate ids, and it needs to be none, because the stored value is only a colour preference.    |
-| Q3  | How are the dark tokens selected by either path? | Keep the OS media block, change its selector to `:root:not([data-theme="light"])`, and add an identical `:root[data-theme="dark"]` block. A unit test keeps the two blocks equal. | This is the smallest change to `globals.css` and the token tests. The `light-dark()` alternative rewrites every token (Proposed Solution).                                                                                                               |
-| Q4  | How is the icon animated?                        | CSS transitions only. No `motion`, no animate-ui registry install.                                                                                                                | A new dependency needs approval (root `AGENTS.md`). The accepted design's turn, shrink and blur need nothing more than CSS.                                                                                                                              |
+| Q   | Question                                         | Applied default                                                                                                                                                                                                             | Why                                                                                                                                                                                                                                                      |
+| --- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Where is the choice stored?                      | `localStorage`, not a cookie. Only an inline script and the button read it.                                                                                                                                                 | The issue proposed a cookie read by the root layout. Under Cache Components, reading `cookies()` in the root layout makes every segment below it blocking (Next 16 guide „Preventing flash before hydration”, Themes). The server never needs the value. |
+| Q2  | How is the account identified in the browser?    | A key derived on the server as the first 16 hex characters of SHA-256(`"appearance:" + userId`), passed to the client components. Never the raw user id.                                                                    | Someone else using a shared browser can read its storage. An unsalted hash only keeps the raw id from casual reading; it is no secret to anyone who can enumerate ids, and it needs to be none, because the stored value is only a colour preference.    |
+| Q3  | How are the dark tokens selected by either path? | **Owner's choice, 2026-12-01:** write each dark value once, next to its light value, in a Tailwind `@variant dark { … }` block inside `:root`. The same `@custom-variant dark` drives the tokens and the `dark:` utilities. | Tailwind generates both selectors (OS dark unless Jasny; explicit Ciemny) from one source, so the two paths can't drift apart. Checked with the repository's Tailwind 4.3.5 and in Chromium (UI/UX, Verified).                                           |
+| Q4  | How is the icon animated?                        | CSS transitions only. No `motion`, no animate-ui registry install.                                                                                                                                                          | A new dependency needs approval (root `AGENTS.md`). The accepted design's turn, shrink and blur need nothing more than CSS.                                                                                                                              |
 
 ## 📝 Problem Statement
 
@@ -33,7 +33,7 @@ None material. The #86 Visual foundation describes the current code: the OS medi
 
 ## 📝 Proposed Solution
 
-1. **Theme selection by attribute.** `<html>` carries `data-theme="light"` or `data-theme="dark"` when the signed-in account chose one. Without it, the OS decides as today. The tokens keep their values; only their selectors change (Q3).
+1. **Theme selection by attribute.** `<html>` carries `data-theme="light"` or `data-theme="dark"` when the signed-in account chose one. Without it, the OS decides as today. The tokens keep their values; each dark value moves into a `@variant dark` block beside its light value (Q3).
 2. **No flash on load.** A static inline script in the root layout's `<head>` runs before the first paint. It applies the choice saved for the account that last used a workspace in this browser, and only when the path is exactly `/me` or `/backoffice`, or starts with `/me/` or `/backoffice/`. The root layout stays static.
 3. **Correct account on every navigation.** A small client component in the workspace chrome applies the current account's choice when it mounts and records that account as the last one. It never clears the attribute on unmount: the next workspace's chrome streams behind a Suspense fallback, so clearing there would flash the device theme on a workspace switch. A separate route guard in the root layout clears the attribute whenever the path is outside the workspaces. That covers sign-out, `/no-membership`, and a server `redirect()` from a guard after the head script has already run (an expired session on a full load of `/me`).
 4. **The button.** It sits in the panel chrome and is a client component. Each press calls one shared `setAppearance(key, value)`, which writes storage, updates the attribute and dispatches a change event. CSS picks the icon and label from the attribute on `<html>`, so the server render always matches, there is no hydration mismatch, and the sidebar and drawer instances always agree. The button has no state-dependent `title`, since that could only be correct after hydration.
@@ -42,7 +42,8 @@ None material. The #86 Visual foundation describes the current code: the OS medi
 
 - **Cookie read by the server in the root layout.** It would put the right attribute in the HTML, but it blocks every route under Cache Components and adds per-request work for a cosmetic preference (Q1).
 - **Storing the choice on the account.** It would follow the person across devices, but the owner turned it down because it needs a migration and a Server Action.
-- **`light-dark()` tokens.** One value per token and `color-scheme: light dark` on `:root`. It's elegant and supported by all evergreen browsers, but it rewrites every token and the token test's parser. Possible later; not needed now (Q3).
+- **Two hand-written dark blocks** (the OS media block re-selected as `:root:not([data-theme="light"])`, plus an identical `:root[data-theme="dark"]` block, with a test keeping them equal). It's the smallest diff, but every colour change would have to be made twice. The owner rejected it (Q3).
+- **`light-dark()` tokens.** One value per token and `color-scheme: light dark` on `:root`. It's elegant, but it rewrites every token and the contrast tests' parser, and it fails completely in browsers older than 2024. Possible later (Q3).
 - **A menu (revision 1) or a segmented control.** The owner rejected these for a single cycling button.
 
 ### Research (direction check)
@@ -65,9 +66,25 @@ New area `apps/web/src/features/appearance/`:
 Changes to existing code:
 
 - `src/app/layout.tsx`: the `<head>` script (Next's documented pattern), `AppearanceRouteGuard`, and `suppressHydrationWarning` on `<html>`, since the script edits that attribute before hydration.
-- `src/app/globals.css`: the selectors from Q3, the dark-token copy, the icon/value visibility rules, the reduced-motion rules, and `@custom-variant dark { @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]) *) { @slot; } } &:where([data-theme="dark"] *) { @slot; } }`. That variant makes the existing `dark:` utilities (in `button.tsx`, `combobox.tsx`, `input.tsx` and `native-select.tsx`) follow the same rule: OS dark unless `data-theme="light"`, or `data-theme="dark"`.
+- `src/app/globals.css`: the custom variant, defined once and matching `<html>` itself as well as its descendants:
+
+  ```css
+  @custom-variant dark {
+    @media (prefers-color-scheme: dark) {
+      &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+        @slot;
+      }
+    }
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+  ```
+
+  The current `@media (prefers-color-scheme: dark) { :root { … } }` block is removed. Each of its declarations, `color-scheme: dark` included, moves into one `@variant dark { … }` block nested at the end of `:root`. The values don't change. The same variant makes the existing `dark:` utilities (in `button.tsx`, `combobox.tsx`, `input.tsx` and `native-select.tsx`) follow the choice. The file also gets the icon/value visibility rules and the reduced-motion rules.
+
 - `src/features/auth/components/panel-shell.tsx` (`PanelNav`): it already has `requireOrgContext()`, so it computes `appearanceKey(context.userId)`, renders one `AppearanceSync`, and places `AppearanceButton` in the Member header, the Operator sidebar footer and the `OperatorMenu` drawer.
-- `apps/web/AGENTS.md`: replace „Dark mode follows the operating system. Do not add a `.dark` class or a theme switch.” with the new rule, and keep the token rule (new tokens go in all dark blocks).
+- `apps/web/AGENTS.md`: replace „Dark mode follows the operating system. Do not add a `.dark` class or a theme switch.” with the new rule, and update the token rule: a new token gets its light value in `:root`, its dark value in the `@variant dark` block inside `:root`, and a mapping in `@theme inline`.
 
 ```mermaid
 flowchart LR
@@ -115,6 +132,17 @@ The accepted version is revision 2, `index.html` SHA-256 `48ec2424c68e7d760feba8
 - **Narrow header.** A dual-role Member's header (brand, „Zaplecze”, appearance, sign out) must stay on one row at 360 CSS px. If the app's header wraps there (it uses `px-4` and `gap-2` today), reduce its padding and gaps below 420 px as the prototype does. Check this in the browser, not by arithmetic.
 - **Tokens.** No new or changed colour values. Contrast is covered by the existing token tests.
 
+### Verified (Q3 mechanism)
+
+On 2026-12-01 a test stylesheet using the custom variant above and `:root { --background: …; @variant dark { color-scheme: dark; --background: …; } }` was compiled with the repository's Tailwind 4.3.5 (`@tailwindcss/node`). It emitted one `:root` rule with the dark values under both the media-query selector and the `[data-theme="dark"]` selector, and a `dark:bg-red-500` utility under the same two selectors. In Chromium, all six combinations behaved as the Delta requires:
+
+| OS    | No choice | Jasny | Ciemny |
+| ----- | --------- | ----- | ------ |
+| light | light     | light | dark   |
+| dark  | dark      | light | dark   |
+
+The check covered `--background`, `color-scheme` and the `dark:` utility. The output keeps CSS nesting (`&`); production minification and the browsers the app supports handle it, and the Phase 1 build step confirms it.
+
 ## 📝 Edge Cases & Failure Scenarios
 
 | Case                                                            | What happens                                                                                                                                                                                                                                                            |
@@ -133,7 +161,7 @@ The accepted version is revision 2, `index.html` SHA-256 `48ec2424c68e7d760feba8
 
 ## 📝 Risks & Impact Review
 
-- **Dark tokens defined twice.** Someone who adds a token to one dark block but not the other leaves explicit Ciemny or OS dark wrong for that token. Mitigation: `design-tokens.test.ts` asserts the two blocks declare the same names and values. `apps/web/AGENTS.md` says new tokens go in `:root`, both dark blocks and `@theme inline`.
+- **Tokens depend on a Tailwind feature.** The dark values only exist if Tailwind expands `@variant dark` inside `:root`. A Tailwind upgrade that changed that would silently drop dark mode. Mitigation: the Phase 1 E2E checks the computed `--background` and `color-scheme` for all six OS/choice combinations, and the build output is checked as below.
 - **Inline script.** It's a static string with no user input, and the app sets no Content-Security-Policy today. If a CSP is added later, this script needs a hash or a nonce. Record that in the script's comment.
 - **Superseding an approved spec line.** The #86 Visual foundation forbade an appearance switch. The product owner asked for this change on #101 (2026-12-01); this spec records the supersession, and its PR adds the `Superseded by` line to the #86 spec. No product-brief decision is affected.
 - **Rollback.** Revert the PR. Stored `om-appearance:*` keys are then ignored, and the app follows the device again. There's no data to migrate.
@@ -199,7 +227,7 @@ The system SHALL offer a „Wygląd” button in the Member and Operator workspa
 ### Phase 1 — theme selection by attribute
 
 1. **Characterize.** Add `apps/web/e2e/appearance.spec.ts`. With `colorScheme: "dark"`, Kuba's `/me` and `/sign-in` have `color-scheme: dark` on `html` and the dark background token. With `colorScheme: "light"`, both are light. Run it green on unchanged code and commit it alone.
-2. **CSS.** In `globals.css`, change the media block's selector to `:root:not([data-theme="light"])` and add the `:root[data-theme="dark"]` block with identical declarations. Add `@custom-variant dark`, covering OS dark unless light, or explicit dark. Extend `design-tokens.test.ts`, and retarget its parser from the literal `@media (prefers-color-scheme: dark) {` marker to the new selectors so the existing tests keep checking the real dark block. Assert that both dark blocks declare the same tokens and values, the explicit block sets `color-scheme: dark`, the contrast test also runs for the explicit block, and the variant is present. `npm run check` stays green, and the app looks the same.
+2. **CSS.** In `globals.css`, add the `@custom-variant dark` above, and move every dark declaration into `@variant dark { … }` at the end of `:root`, removing the media block. Retarget `design-tokens.test.ts`: the light set is `:root`'s own declarations up to the nested `@variant dark {`, and the dark set is that block's declarations. Keep all existing assertions: every colour has a dark value, `color-scheme` is light/dark, contrast holds in both modes, and the status tokens exist. Add a test that the custom variant names both `prefers-color-scheme: dark` with `:not([data-theme="light"])` and `[data-theme="dark"]`, each matching the element itself (`:root`, `[data-theme="dark"]`) as well as its descendants. Extend the Phase 1 E2E to all six OS × choice combinations (stored value seeded): computed `--background`, `color-scheme`, and one `dark:` utility. `npm run check` and `npm run build` stay green, and the app looks the same with no choice stored.
 3. **Pure helpers and script.** Add `appearance.ts` and `appearance-script.ts` with Vitest tests: the cycle order, parsing, `isWorkspacePath` (`/me`, `/me/payments` and `/backoffice/members` yes; `/members`, `/meetings`, `/sign-in` and `/` no), and the script against stubs (a path outside the workspace does nothing; `light`/`dark` set the attribute; a missing or garbage value, or storage that throws, does nothing).
 4. **Head script, route guard and sync.** In `layout.tsx`, add the `<head>` script, `AppearanceRouteGuard` and `suppressHydrationWarning`. Add `appearance-key.ts` with a unit test (stable 16-hex output, different users get different keys, the raw id never appears) and `AppearanceSync` in `PanelNav`. Extend the E2E: with `om-appearance:{key}` = `dark` seeded through `page.evaluate` (the key read from `om-appearance:last` after a first visit) and the OS light, reload `/me` and it is dark. Prove the first paint with `page.addInitScript` recording `data-theme` at `DOMContentLoaded`, before hydration. `/sign-in` stays light, and so does `/sign-in` after loading `/me` with the session cookie cleared (redirect case).
 
@@ -211,5 +239,5 @@ The system SHALL offer a „Wygląd” button in the Member and Operator workspa
 
 ### Phase 3 — record
 
-1. Update `apps/web/AGENTS.md`'s UI rules (theme rule; new tokens go in both dark blocks).
+1. Update `apps/web/AGENTS.md`'s UI rules (the theme rule, and the token rule: light value in `:root`, dark value in its `@variant dark` block, mapping in `@theme inline`).
 2. **Archive the Delta** into `.ai/specs/capabilities/application-layout.md`: replace „Shared appearance and accessible layout” and add „Appearance choice per account”, each with `Source:` pointing at this spec.

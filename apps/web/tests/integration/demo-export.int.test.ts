@@ -14,7 +14,7 @@ import {
   settleFormReducer,
   type SettleFormState,
 } from "@/features/settlement/components/settle-form-state";
-import { getSettleForm } from "@/features/settlement/queries";
+import { getSettleForm, type SettleForm } from "@/features/settlement/queries";
 import {
   importTransfersAction,
   previewTransferImportAction,
@@ -123,6 +123,14 @@ async function offeredSettlement(
   return { rows, state, version: form.transfer.version };
 }
 
+/** The rows the settle form opens with, as `label year – amount`. */
+function openingRows(form: Extract<SettleForm, { kind: "unsettled" }>): string[] {
+  const labelOf = (id: string) => form.members.find((entry) => entry.id === id)?.label ?? id;
+  return INITIAL_SETTLE_FORM_STATE.blocks.flatMap((block) =>
+    block.rows.map((row) => `${labelOf(block.memberId)} ${row.year} – ${row.amount}`),
+  );
+}
+
 describe("the demo export (demo self-host spec)", () => {
   it("previews 7 of its 10 operations with none possibly imported, and names the 3 left out", async () => {
     const preview = await previewOfDemoExport();
@@ -143,6 +151,17 @@ describe("the demo export (demo self-host spec)", () => {
     ]);
     expect(preview.rows[0]?.title).toBe("Składka 2026 Ewa Nowak i Kuba Wiśniewski");
     expect(preview.rows.every((row) => !row.possibleDuplicate)).toBe(true);
+  });
+
+  it("opens every dues Transfer of the export with no rows: the Operator adds each Member", async () => {
+    const preview = await previewOfDemoExport();
+    const ids = await importRows(preview.rows.slice(0, 6));
+
+    for (const [index, transferId] of ids.entries()) {
+      const form = await getSettleForm(ctx, transferId);
+      if (form?.kind !== "unsettled") throw new Error("The Transfer is not open to settle.");
+      expect(openingRows(form), preview.rows[index]?.sender).toEqual([]);
+    }
   });
 
   it("settles the scene's 240 zł Transfer as 120 zł for Ewa's and for Kuba's 2026 with the offered rows", async () => {

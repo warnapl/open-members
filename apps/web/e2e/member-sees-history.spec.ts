@@ -174,6 +174,13 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
     .click();
   await expect(page).toHaveURL(/\/settle$/);
   await page.waitForLoadState("networkidle");
+  // The form opens empty: no Member is added until Ola adds one.
+  const form = page.locator("main form").filter({ visible: true });
+  await expect(form.locator("fieldset")).toHaveCount(0);
+  await expect(memberSearch(page)).toHaveAccessibleName("Wyszukaj członka");
+  await expect(
+    page.getByText("Przypisano: 0,00 zł z 240,00 zł. Pozostało do przypisania: 240,00 zł."),
+  ).toBeVisible();
   // The search offers Members only: Ola has no member profile (D37).
   await memberSearch(page).fill("Zając Ola");
   await expect(page.getByText("Nie znaleziono członka.")).toBeVisible();

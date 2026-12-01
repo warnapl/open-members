@@ -25,16 +25,42 @@ Source: .ai/specs/2026-11-29-application-layout.md
 
 ## Requirement: Shared appearance and accessible layout
 
-The system SHALL use a consistent visual identity on Member and Operator pages, `/sign-in` and `/no-membership`, follow the operating-system light/dark setting, provide visible labelled keyboard-accessible controls and avoid hiding information behind page-wide horizontal scroll or colour-only indicators.
+The system SHALL use a consistent visual identity on Member and Operator pages, `/sign-in` and `/no-membership`. Pages SHALL follow the operating-system light/dark setting unless the signed-in account has chosen Jasny or Ciemny in a workspace (see „Appearance choice per account”). `/sign-in` and `/no-membership` SHALL always follow the operating system. Controls SHALL be visible, labelled and keyboard-accessible, and no information SHALL be hidden behind page-wide horizontal scroll or colour-only indicators.
 
 ### Scenario: Appearance and width
 
-- WHEN a user opens the app in light and dark modes at 360 and 1440 CSS px
-- THEN the appropriate workspace, all available actions and textual statuses remain accessible; only wide data tables may scroll inside labelled regions.
+- WHEN a user with no saved choice opens the app with the OS in light and in dark mode, at 360 and 1440 CSS px
+- THEN the workspace follows the OS, all available actions and textual statuses remain accessible, and only wide data tables scroll, inside labelled regions.
 
 ### Scenario: Signed-out and no-role screens
 
-- WHEN `/sign-in` or `/no-membership` is displayed
-- THEN shared visual styling is applied without adding auth controls, changing access rules or exposing panel data.
+- WHEN `/sign-in` or `/no-membership` is displayed, including right after an account with a saved Ciemny choice signed out
+- THEN it follows the OS setting, with shared styling, without auth controls, access changes or panel data.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/2026-12-01-appearance-switch.md
+
+## Requirement: Appearance choice per account
+
+The system SHALL offer a „Wygląd” button in the Member and Operator workspaces. Each press SHALL move the choice to the next of Jasny, Ciemny and Systemowy, apply it at once, and announce it. The choice SHALL be remembered per signed-in account in the browser and applied from the first paint on a later full load. Systemowy SHALL forget the choice and follow the operating system.
+
+### Scenario: Choose and keep
+
+- WHEN Kuba, with the OS in light mode, presses „Wygląd” twice (Jasny, then Ciemny) and reloads `/me`
+- THEN the page is dark from the first paint and the button reads „Wygląd: ciemny”.
+
+### Scenario: Back to the device
+
+- WHEN Kuba presses „Wygląd” again (Systemowy) with the OS in dark mode
+- THEN the page is dark, the button reads „Wygląd: systemowy”, and after he switches the OS to light the page is light.
+
+### Scenario: Two accounts on one browser
+
+- WHEN Kuba has chosen Ciemny and signs out, and Ewa signs in on the same browser
+- THEN `/sign-in` follows the OS, Ewa's workspace follows the OS (she chose nothing), and when Kuba signs in again his workspace is dark.
+
+### Scenario: Keyboard and reduced motion
+
+- WHEN the button is focused and activated with Enter or Space, with reduced motion requested
+- THEN each activation moves one step, the new choice is announced, and the icon changes without turning or scaling.
+
+Source: .ai/specs/2026-12-01-appearance-switch.md

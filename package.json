@@ -44,6 +44,12 @@
     "vitest": "5.1.1"
   },
   "overrides": {
-    "effect": "3.22.5"
+    "effect": "3.22.5",
+    "miniflare": {
+      "ws": "8.23.1"
+    },
+    "@node-minify/terser": {
+      "terser": "5.51.4"
+    }
   }
 }

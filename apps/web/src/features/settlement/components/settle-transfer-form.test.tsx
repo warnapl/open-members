@@ -8,16 +8,18 @@ import {
 } from "@open-members/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { SettleMember } from "../queries";
+import type { SettleMember, SettleSuggestion } from "../queries";
 import {
   editedRowKeys,
   heldYears,
   INITIAL_SETTLE_FORM_STATE,
+  initialSettleFormState,
   matchesMemberSearch,
   rowNote,
   serializeRows,
   settleFormContext,
   settleFormReducer,
+  suggestionReasons,
   totalsText,
   unassigned,
   yearOptions,
@@ -29,6 +31,7 @@ import { memberItemText, NO_MEMBER_FOUND } from "./member-search";
 import {
   blocksImplicitSubmit,
   currentRowErrors,
+  formIdPrefix,
   rowErrorsOf,
   settleFormMessage,
   SettleTransferForm,
@@ -758,6 +761,9 @@ describe("server results", () => {
   });
 });
 
+/** No suggestion: the title and Sender name nobody (#87). */
+const NO_SUGGESTION: SettleSuggestion = { outcome: "none", candidates: [], fill: null };
+
 function render({
   state = INITIAL_SETTLE_FORM_STATE,
   serverState = null,
@@ -765,6 +771,7 @@ function render({
   pending = false,
   from = null,
   data = formData(),
+  suggestion = NO_SUGGESTION,
 }: {
   state?: SettleFormState;
   serverState?: SettleTransferState;
@@ -772,39 +779,73 @@ function render({
   pending?: boolean;
   from?: "new" | null;
   data?: SettleFormData;
+  suggestion?: SettleSuggestion;
 } = {}) {
   return renderToStaticMarkup(
     <SettleTransferFormView
       action={() => {}}
       context={settleFormContext(data)}
+      suggestion={suggestion}
       state={state}
       serverState={serverState}
       rowErrors={rowErrors}
       pending={pending}
       from={from}
+      cursor={CURSOR}
       onEvent={() => {}}
       onSubmit={() => {}}
     />,
   );
 }
 
+/** The Transfer's queue cursor, as the page passes it. */
+const CURSOR = "2026-11-20~1794096000000~0195f1a0-0000-7000-8000-000000000001";
+const NEXT_HREF = `/backoffice/transfers/settle?after=${CURSOR}`;
+
+describe("formIdPrefix (#87)", () => {
+  it("gives each Transfer's form its own id prefix from the end of its UUID", () => {
+    expect(formIdPrefix("0195f1a0-0000-7000-8000-000000000001")).toBe("t000000000001-");
+    expect(formIdPrefix("0195f1a0-0000-7000-8000-0000000000e2")).not.toBe(
+      formIdPrefix("0195f1a0-0000-7000-8000-0000000000e3"),
+    );
+  });
+});
+
 describe("SettleTransferForm markup", () => {
   it("renders on the server with the picker, hidden fields and buttons", () => {
-    const html = renderToStaticMarkup(<SettleTransferForm data={formData()} from={null} />);
+    const html = renderToStaticMarkup(
+      <SettleTransferForm
+        data={formData()}
+        suggestion={NO_SUGGESTION}
+        from={null}
+        cursor={CURSOR}
+      />,
+    );
 
     expect(html).toMatch(/<form[^>]*novalidate/i);
-    expect(html).toMatch(/<label[^>]*for="settle-member"[^>]*>Wyszukaj członka<\/label>/);
+    // Ids carry the Transfer's prefix (#87): a left settle page stays in the DOM, hidden.
     expect(html).toMatch(
-      /<input[^>]*role="combobox"[^>]*id="settle-member"[^>]*placeholder="Nazwisko lub imię"/,
+      /<label[^>]*for="t000000000001-settle-member"[^>]*>Wyszukaj członka<\/label>/,
     );
+    expect(html).toMatch(
+      /<input[^>]*role="combobox"[^>]*id="t000000000001-settle-member"[^>]*placeholder="Nazwisko lub imię"/,
+    );
+    expect(html).not.toMatch(/ (id|for)="(settle|row|block)-/);
     expect(html).not.toContain("<select");
     expect(html).toMatch(
       /<input type="hidden" name="transferId" value="0195f1a0-0000-7000-8000-000000000001"/,
     );
     expect(html).toMatch(/<input type="hidden" name="version" value="3"/);
     expect(html).toMatch(/<input type="hidden" name="allocations" value="\[\]"/);
-    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Zapisz rozliczenie<\/button>/);
-    expect(html).toContain('<p role="status" class="text-sm"></p>');
+    const primary = /<button([^>]*)>Zapisz i przejdź do następnego<\/button>/.exec(html)?.[1];
+    expect(primary).toContain('type="submit"');
+    expect(primary).toContain('name="then"');
+    expect(primary).toContain('value="next"');
+    // The one status region, at the top, reads the suggestion's state (#87).
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toContain(
+      '<p role="status" class="font-semibold">Brak sugestii. Wyszukaj członka.</p>',
+    );
   });
 
   it("puts the search after the blocks and names it „Dodaj członka” once a Member is added", () => {
@@ -812,7 +853,6 @@ describe("SettleTransferForm markup", () => {
 
     expect(html).toMatch(/<label[^>]*for="settle-member"[^>]*>Dodaj członka<\/label>/);
     expect(html.indexOf('id="settle-member"')).toBeGreaterThan(html.indexOf("Usuń członka"));
-    expect(html.indexOf('id="settle-member"')).toBeLessThan(html.indexOf('role="status"'));
     expect(html).not.toContain("Wybierz członka z listy.");
   });
 
@@ -934,31 +974,277 @@ describe("SettleTransferForm markup", () => {
     expect(html).toMatch(/<input[^>]*id="row-2-amount"[^>]*value="60"/);
   });
 
-  it("shows an already-settled refusal with a link back to the register", () => {
-    const html = render({ serverState: { ok: false, error: "settlement.already_settled" } });
+  it.each(["settlement.already_settled", "transfer.not_found"] as const)(
+    "offers „Przejdź do następnego” and the register after %s (#87)",
+    (error) => {
+      const html = render({ serverState: { ok: false, error } });
 
-    expect(html).toContain("Ten przelew jest już rozliczony.");
-    expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+      expect(html).toContain(
+        error === "settlement.already_settled"
+          ? "Ten przelew jest już rozliczony."
+          : "Nie ma takiego przelewu w rejestrze.",
+      );
+      expect(html).toContain(`href="${NEXT_HREF}"`);
+      expect(html).toMatch(/<a[^>]*href="[^"]*after=[^"]*"[^>]*>Przejdź do następnego<\/a>/);
+      expect(html).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Wróć do rejestru<\/a>/);
+    },
+  );
+
+  it.each<[string, SettleTransferState]>([
+    ["a stale form", { ok: false, error: "settlement.stale" }],
+    ["a failed save", { ok: false, error: "settlement.save_failed" }],
+    ["a sum mismatch", { ok: false, formErrors: ["Przypisz całą kwotę."], fieldErrors: {} }],
+  ])("keeps the form and does not offer to move on after %s (#87)", (_, serverState) => {
+    expect(render({ serverState })).not.toContain("Przejdź do następnego");
   });
 
-  it("disables saving only while pending", () => {
-    expect(render({ pending: true })).toMatch(
+  it("orders the actions: save and move on, save and close, then „Pomiń” (#87)", () => {
+    const html = render();
+    const order = ["Zapisz i przejdź do następnego", "Zapisz i zamknij", "Pomiń"].map((label) =>
+      html.indexOf(label),
+    );
+
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((left, right) => left - right)).toEqual(order);
+    // „Zapisz i zamknij” sends no `then`, so the save lands on the register as before.
+    const close = /<button([^>]*)>Zapisz i zamknij<\/button>/.exec(html)?.[1];
+    expect(close).toContain('type="submit"');
+    expect(close).not.toContain("name=");
+    const skip = /<a([^>]*)>Pomiń<\/a>/.exec(html)?.[1];
+    expect(skip).toContain(`href="${NEXT_HREF}"`);
+    expect(html).not.toContain("Rozlicz później");
+  });
+
+  it("disables both saves only while pending", () => {
+    const pending = render({ pending: true });
+    expect(pending).toMatch(
       /<button[^>]*type="submit"[^>]*disabled=""[^>]*>Zapisywanie…<\/button>/,
     );
+    expect(pending).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Zapisz i zamknij/);
     expect(render()).not.toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
   });
 
-  it("sends „Rozlicz później” to the saved Transfer after „Zapisz i rozlicz” (P11), else to the register", () => {
-    expect(render({ from: "new" })).toMatch(
+  it("keeps „Rozlicz później” to the saved Transfer after „Zapisz i rozlicz” (P11), in place of „Pomiń”", () => {
+    const html = render({ from: "new" });
+
+    expect(html).toMatch(
       /<a[^>]*href="\/backoffice\/transfers\?saved=0195f1a0-0000-7000-8000-000000000001"[^>]*>Rozlicz później<\/a>/,
     );
-    expect(render()).toMatch(/<a[^>]*href="\/backoffice\/transfers"[^>]*>Rozlicz później<\/a>/);
+    expect(html).not.toContain("Pomiń");
   });
 
   it("shows the running total", () => {
     expect(render()).toContain(
       `Przypisano: 0,00${NBSP}zł z 240,00${NBSP}zł. Pozostało do przypisania: 240,00${NBSP}zł.`,
     );
+  });
+});
+
+describe("the suggestion (#87, D53)", () => {
+  // Labels as regular-expression source, escaped and built with `no()`.
+  const EWA_RE = String.raw`Nowak Ewa \(${no(1)}\)`;
+  const OLA_RE = String.raw`Zając Ola \(${no(3)}\)`;
+  // The demo scene: the title names Ewa and Kuba; Ola is a surname-only candidate.
+  const FILLED: SettleSuggestion = {
+    outcome: "filled",
+    candidates: [
+      { memberId: EWA, reasons: [{ code: "name_in_title" }] },
+      {
+        memberId: KUBA,
+        reasons: [{ code: "name_in_title" }, { code: "sender_history", count: 3 }],
+      },
+      { memberId: OLA, reasons: [{ code: "surname_only", field: "title" }] },
+    ],
+    fill: [
+      {
+        memberId: EWA,
+        reasons: [{ code: "name_in_title" }],
+        rows: [{ year: unwrap(duesYearFromNumber(2026)), amountMinor: money(12_000) }],
+      },
+      {
+        memberId: KUBA,
+        reasons: [{ code: "name_in_title" }, { code: "sender_history", count: 3 }],
+        rows: [
+          { year: unwrap(duesYearFromNumber(2026)), amountMinor: money(6_000) },
+          { year: unwrap(duesYearFromNumber(2028)), amountMinor: money(6_000) },
+        ],
+      },
+    ],
+  };
+  const candidates = (
+    outcome: SettleSuggestion["outcome"],
+    entries: SettleSuggestion["candidates"] = [
+      { memberId: EWA, reasons: [{ code: "ambiguous" }] },
+      { memberId: OLA, reasons: [{ code: "ambiguous" }] },
+    ],
+  ): SettleSuggestion => ({ outcome, candidates: entries, fill: null });
+
+  it("opens with the filled-in rows, block by block, keys never reused", () => {
+    const context = settleFormContext(formData());
+    const state = initialSettleFormState(context, FILLED.fill);
+
+    expect(state).toEqual({
+      blocks: [
+        { key: 1, memberId: EWA, rows: [{ key: 2, year: "2026", amount: "120,00" }] },
+        {
+          key: 3,
+          memberId: KUBA,
+          rows: [
+            { key: 4, year: "2026", amount: "60,00" },
+            { key: 5, year: "2028", amount: "60,00" },
+          ],
+        },
+      ],
+      changing: null,
+      announcement: "",
+      nextKey: 6,
+    });
+    expect(totalsText(context, state)).toBe(`Przypisano: 240,00${NBSP}zł z 240,00${NBSP}zł.`);
+    // Adding a Member afterwards takes fresh keys.
+    const next = settleFormReducer(context)(state, { type: "addMember", memberId: OLA });
+    expect(next.blocks.at(-1)?.key).toBe(6);
+  });
+
+  it("opens empty without a fill, and skips a Member the form does not list", () => {
+    const context = settleFormContext(formData());
+    expect(initialSettleFormState(context, null)).toBe(INITIAL_SETTLE_FORM_STATE);
+    expect(
+      initialSettleFormState(context, [
+        { memberId: "unknown", reasons: [], rows: [] },
+        ...(FILLED.fill ?? []).slice(0, 1),
+      ]).blocks.map((block) => block.memberId),
+    ).toEqual([EWA]);
+  });
+
+  it("gives a Member's reasons from the fill, else from the candidates, else none", () => {
+    expect(suggestionReasons(FILLED, KUBA)).toEqual([
+      { code: "name_in_title" },
+      { code: "sender_history", count: 3 },
+    ]);
+    expect(suggestionReasons(FILLED, OLA)).toEqual([{ code: "surname_only", field: "title" }]);
+    expect(suggestionReasons(NO_SUGGESTION, EWA)).toEqual([]);
+  });
+
+  it("filled: renders the rows on the server, so the suggestion saves without JavaScript", () => {
+    const html = renderToStaticMarkup(
+      <SettleTransferForm data={formData()} suggestion={FILLED} from={null} cursor={CURSOR} />,
+    );
+
+    expect(html).toContain("Uzupełniono na podstawie tytułu i nadawcy. Sprawdź i zapisz.");
+    const allocations = /name="allocations" value="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(JSON.parse(allocations.replaceAll("&quot;", '"'))).toEqual([
+      { memberId: EWA, duesYear: 2026, amount: "120,00" },
+      { memberId: KUBA, duesYear: 2026, amount: "60,00" },
+      { memberId: KUBA, duesYear: 2028, amount: "60,00" },
+    ]);
+    expect(html).toMatch(new RegExp(`<legend[^>]*>${EWA_RE}</legend>`));
+    // Each block names why; the picker then adds one more Member.
+    expect(html).toContain("nadawca jak we wcześniejszych rozliczeniach: 3");
+    expect(html).toMatch(/>Dodaj członka<\/label>/);
+    // Nothing focuses or presses a save button for the Operator.
+    expect(html).not.toMatch(/autofocus/i);
+  });
+
+  it("filled: folds the other candidates under „Inne dopasowania”", () => {
+    const html = render({
+      suggestion: FILLED,
+      state: initialSettleFormState(settleFormContext(formData()), FILLED.fill),
+    });
+
+    expect(html).toMatch(
+      /<details><summary[^>]*>Inne dopasowania \(1\)<\/summary>.*Zając Ola.*nazwisko w tytule.*<\/details>/s,
+    );
+    expect(html).not.toMatch(/<details>.*Nowak Ewa.*<\/details>/s);
+  });
+
+  it.each<[SettleSuggestion["outcome"], string, boolean]>([
+    ["ambiguous", "Kilku członków pasuje do tego samego nazwiska. Wybierz właściwego.", true],
+    ["not_whole", "Sugerowani członkowie nie pokrywają całej kwoty.", true],
+    [
+      "currency_mismatch",
+      "Waluta przelewu różni się od waluty składek, więc nic nie uzupełniono.",
+      false,
+    ],
+    ["candidates_only", "Sprawdź sugerowanych członków i dodaj właściwych.", false],
+  ])(
+    "%s: says so and lists the candidates, each with „Dodaj” and reasons",
+    (outcome, message, warn) => {
+      const html = render({ suggestion: candidates(outcome) });
+
+      expect(html).toContain(message);
+      expect(
+        html.includes(`<p role="status" class="font-semibold text-attention">${message}`),
+      ).toBe(warn);
+      expect(html).toMatch(
+        new RegExp(
+          `${EWA_RE}.*<button[^>]*type="button"[^>]*>Dodaj<span class="sr-only">: ${EWA_RE}</span></button>.*pasuje kilku członków`,
+          "s",
+        ),
+      );
+      expect(html).toMatch(new RegExp(`${OLA_RE}.*Dodaj<span class="sr-only">`, "s"));
+      expect(html).toMatch(/<ul aria-label="Powody sugestii"/);
+      expect(html).not.toContain("<details>");
+      expect(html).toMatch(/<input type="hidden" name="allocations" value="\[\]"/);
+    },
+  );
+
+  it("none: says „Brak sugestii. Wyszukaj członka.” with no list, before the picker", () => {
+    const html = render();
+
+    expect(html).toContain("Brak sugestii. Wyszukaj członka.");
+    expect(html).not.toContain("Powody sugestii");
+    expect(html.indexOf("Brak sugestii")).toBeLessThan(html.indexOf("Wyszukaj członka</label>"));
+  });
+
+  it("announces the Operator's last action in the status, then reads the suggestion again", () => {
+    const added = run([{ type: "addMember", memberId: EWA }]).state;
+    const html = render({ suggestion: candidates("ambiguous"), state: added });
+
+    expect(added.announcement).not.toBe("");
+    expect(html).toContain(`<p role="status" class="font-semibold">${added.announcement}</p>`);
+    expect(html).not.toContain("Kilku członków pasuje");
+    expect(render({ suggestion: candidates("ambiguous") })).toContain(
+      '<p role="status" class="font-semibold text-attention">Kilku członków pasuje',
+    );
+  });
+
+  it("shows an added candidate as „Dodany” instead of „Dodaj”", () => {
+    const html = render({
+      suggestion: candidates("ambiguous"),
+      state: run([{ type: "addMember", memberId: EWA }]).state,
+    });
+
+    expect(html).toMatch(new RegExp(`${EWA_RE}</span><span[^>]*>Dodany</span>`));
+    expect(html).toMatch(new RegExp(`${OLA_RE}</span><button`));
+  });
+
+  it("puts every reason into words", () => {
+    const html = render({
+      suggestion: candidates("candidates_only", [
+        {
+          memberId: EWA,
+          reasons: [
+            { code: "name_in_title" },
+            { code: "name_in_sender" },
+            { code: "sender_history", count: 2 },
+            { code: "surname_only", field: "title" },
+            { code: "surname_only", field: "sender" },
+            { code: "ambiguous" },
+          ],
+        },
+      ]),
+    });
+
+    expect(
+      [...html.matchAll(/<li class="rounded-full[^"]*">([^<]*)<\/li>/g)].map((match) => match[1]),
+    ).toEqual([
+      "imię i nazwisko w tytule",
+      "imię i nazwisko w nadawcy",
+      "nadawca jak we wcześniejszych rozliczeniach: 2",
+      "nazwisko w tytule",
+      "nazwisko w nadawcy",
+      "pasuje kilku członków",
+    ]);
   });
 });
 

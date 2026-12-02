@@ -1,8 +1,9 @@
 // Settle-transfer spec, section 3: what the settle screen reads. Every Member of A sorted,
 // none of B, the sums and stored Rates per year, A's Rate rows only, the settled shape, and
-// null for B's Transfer. The authorization matrix covers who may call it.
+// null for B's Transfer, and the suggestion (#87): read from A's Senders only, and never
+// logged. The authorization matrix covers who may call it.
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSettleForm } from "@/features/settlement/queries";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
@@ -94,6 +95,8 @@ describe("getSettleForm", () => {
         sender: "Ewa Nowak",
         title: "Składka 2026 Ewa i Kuba",
       },
+      cursor: `2026-11-20~${transfer.createdAt.getTime()}~${transfer.id}`,
+      queue: { unsettledTotal: 1, earlier: 0, previous: [], upcoming: [] },
       rates: [
         { validFrom: "2026-01-01", rate: 12_000, currency: "PLN" },
         { validFrom: "2028-01-01", rate: 15_000, currency: "PLN" },
@@ -131,6 +134,15 @@ describe("getSettleForm", () => {
           allocatedByYear: [],
         },
       ],
+      // The Sender names two Members called Ewa Nowak: nothing is filled in (#87).
+      suggestion: {
+        outcome: "ambiguous",
+        candidates: [
+          { memberId: nowakEwa.profile.id, reasons: [{ code: "ambiguous" }] },
+          { memberId: nowakEwa2.id, reasons: [{ code: "ambiguous" }] },
+        ],
+        fill: null,
+      },
     });
     // Names, numbers, start dates and sums only: no email, account or other Organization.
     expect(JSON.stringify(form)).not.toMatch(/example\.test|B-Obca|"userId"|"email"/);
@@ -227,6 +239,7 @@ describe("getSettleForm", () => {
     expect(form).toEqual({
       kind: "settled",
       transfer: expect.objectContaining({ id: transfer.id, version: 2, amountMinor: 36_000 }),
+      cursor: expect.stringMatching(new RegExp(`~${transfer.id}$`)),
       allocations: [
         { memberLabel: "Nowak Ewa (#0001)", duesYear: 2026, amountMinor: 12_000 },
         { memberLabel: "Nowak Ewa (#0001)", duesYear: 2027, amountMinor: 12_000 },
@@ -265,5 +278,119 @@ describe("getSettleForm", () => {
     const transfer = await buildTransfer(ctxA.organizationId, { transferDate: "9995-06-01" });
 
     expect(await getSettleForm(ctxA, transfer.id)).toMatchObject({ lastYear: 9999 });
+  });
+});
+
+describe("getSettleForm's suggestion (#87)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A Transfer from `sender` settled earlier to `memberId`, in `organizationId`. */
+  async function settledFrom(organizationId: string, sender: string, memberId: string) {
+    const transfer = await buildTransfer(organizationId, {
+      transferDate: "2026-02-10",
+      amountMinor: 12_000,
+      sender,
+      title: "Składka",
+    });
+    await buildAllocation(organizationId, { transferId: transfer.id, memberId });
+  }
+
+  it("fills in the Members the title names, with their reasons and offered rows", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId, {
+      firstName: "Ewa",
+      lastName: "Nowak",
+      membershipNumber: 1,
+      duesStartDate: "2026-01-10",
+    });
+    const kuba = await buildMemberProfile(ctxA.organizationId, {
+      firstName: "Kuba",
+      lastName: "Wiśniewski",
+      membershipNumber: 2,
+    });
+    const transfer = await buildTransfer(ctxA.organizationId, {
+      amountMinor: 24_000,
+      sender: "ANNA NOWAK",
+      title: "Składka 2026 Ewa Nowak i Kuba Wiśniewski",
+    });
+
+    const form = await getSettleForm(ctxA, transfer.id);
+
+    expect(form).toMatchObject({
+      suggestion: {
+        outcome: "filled",
+        fill: [
+          {
+            memberId: ewa.id,
+            reasons: [{ code: "name_in_title" }, { code: "surname_only", field: "sender" }],
+            rows: [{ year: 2026, amountMinor: 12_000 }],
+          },
+          {
+            memberId: kuba.id,
+            reasons: [{ code: "name_in_title" }],
+            rows: [{ year: 2026, amountMinor: 12_000 }],
+          },
+        ],
+      },
+    });
+  });
+
+  it("reads the Sender history of A only: B's Transfers from the same Sender never count", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId, {
+      firstName: "Ewa",
+      lastName: "Nowak",
+    });
+    const memberOfB = await buildMemberProfile(orgB, { firstName: "B-Obca", lastName: "Aaa" });
+    await settledFrom(orgB, "ZENON ZIĘBA", memberOfB.id);
+    await settledFrom(orgB, "ZENON ZIĘBA", memberOfB.id);
+    const transfer = await buildTransfer(ctxA.organizationId, {
+      sender: "Zenon Zięba",
+      title: "Składka",
+    });
+
+    expect(await getSettleForm(ctxA, transfer.id)).toMatchObject({
+      suggestion: { outcome: "none", candidates: [], fill: null },
+    });
+
+    // With one of A's own, only that one counts, compared without case or diacritics. It
+    // paid Ewa's 2026, so 2027 is offered. This is the assertion that catches a leak: the core
+    // drops Members it does not know, so B's two Transfers read here would count as two
+    // settled to nobody A knows, the history would disagree, and nothing would be filled in.
+    await settledFrom(ctxA.organizationId, "ZENON ZIEBA", ewa.id);
+    const form = await getSettleForm(ctxA, transfer.id);
+    expect(form).toMatchObject({
+      suggestion: {
+        outcome: "filled",
+        candidates: [{ memberId: ewa.id, reasons: [{ code: "sender_history", count: 1 }] }],
+        fill: [{ memberId: ewa.id, rows: [{ year: 2027, amountMinor: 12_000 }] }],
+      },
+    });
+    expect(JSON.stringify(form)).not.toContain(memberOfB.id);
+    expect(JSON.stringify(form)).not.toContain("B-Obca");
+  });
+
+  it("sends no Sender history or Member names to the page, and logs nothing", async () => {
+    const lukasz = await buildMemberProfile(ctxA.organizationId, {
+      firstName: "Łukasz",
+      lastName: "Michalski",
+    });
+    await settledFrom(ctxA.organizationId, "HISTORIA NADAWCY", lukasz.id);
+    const transfer = await buildTransfer(ctxA.organizationId, {
+      sender: "Historia Nadawcy",
+      title: "Składka Ł. Michalski",
+    });
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+
+    const form = await getSettleForm(ctxA, transfer.id);
+
+    expect(form).toMatchObject({ suggestion: { outcome: "filled" } });
+    for (const log of logs) expect(log).not.toHaveBeenCalled();
+    if (form?.kind !== "unsettled") throw new Error("The Transfer is not open to settle.");
+    // The page gets ids, reason codes and rows; the history's Sender is never in it.
+    expect(JSON.stringify(form.suggestion)).not.toMatch(/HISTORIA|Michalski|Łukasz/);
+    expect(JSON.stringify(form.members)).not.toMatch(/firstName|lastName/);
   });
 });

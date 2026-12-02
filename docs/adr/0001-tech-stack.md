@@ -48,6 +48,10 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 **Security overrides (root `package.json` `overrides`):**
 
 - `effect` is forced to `3.22.5`. `@prisma/config` 7.10.1, used only by the Prisma CLI at development time, pins `effect@3.20.0`. That version is affected by GHSA-7589-6fvf-x4pw, a high-severity ReDoS. Remove the override when Prisma ships a patched `@prisma/config`.
+- `ws` is forced to `8.23.1` under `miniflare`, which `wrangler` uses for local development. `miniflare` pins `ws@8.21.0`, which is affected by GHSA-37g9-w4hg-h9qr, a high-severity memory-exhaustion DoS. Remove the override when `miniflare` asks for `ws` 8.23.1 or newer.
+- `terser` is forced to `5.51.4` under `@node-minify/terser`, which `@opennextjs/aws` uses to minify the Cloudflare bundle. It pins `terser@5.46.0`, which is affected by GHSA-6jpm-p5cq-9q44, a moderate-severity source leak in source maps. Remove the override when `@node-minify/terser` asks for `terser` 5.51.4 or newer.
+
+`scripts/ci/stale-overrides.mjs` runs in CI's „Dependency audit” job. It fails once every package that depends on an overridden package asks for the patched version or newer, which is usually on the pull request that upgrades the parent.
 
 **Setup decisions (2026-11-23, app skeleton):**
 
@@ -70,7 +74,7 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 - **Deviations from the preset:** the font stays Geist (the preset uses Inter). In dark mode, `--primary` and `--primary-foreground` use the preset's lighter cyan pair from its dark sidebar palette: the preset's dark primary is 2.74:1 as text on the dark background. A unit test holds status text, primary text and button text to at least 4.5:1 in both modes.
 - **Runtime dependencies added:** `@base-ui/react` (button and input primitives), `class-variance-authority` (component variants, Apache-2.0) and `cn` (class merging, MIT, no dependencies; shadcn's replacement for `clsx` with `tailwind-merge`). The `shadcn` CLI is not a dependency. Run it pinned, `npx shadcn@4.23.0 add <component>`, from `apps/web`.
 - **Not added until a component needs them:** `lucide-react` (icons), `tw-animate-css` and `shadcn/tailwind.css` (animations and `data-open`-style variants for overlays).
-- **Dark mode follows the operating system** (`prefers-color-scheme`), as Tailwind's default `dark:` variant does. There is no theme toggle and no `.dark` class.
+- **Dark mode follows the operating system** (`prefers-color-scheme`), as Tailwind's default `dark:` variant does. There is no theme toggle and no `.dark` class. _Amended 2026-12-01 (#101, owner request; [appearance-switch spec](../../.ai/specs/2026-12-01-appearance-switch.md)): a signed-in account can choose Jasny or Ciemny with a „Wygląd” button in its workspace. `data-theme` on `<html>` and a custom `dark` variant in `globals.css` select the dark tokens and the `dark:` utilities; Systemowy, the default, still follows the operating system. There is still no `.dark` class._
 - **Status colours** are `success` and `attention` tokens, with `destructive` for errors and `muted-foreground` for muted text. Their values were proposed in #30 for confirmation in review.
 - **Copied components may be edited.** `label` and `field` dropped `"use client"` so form errors render without JavaScript, and `field` keeps only the parts a form needs.
 

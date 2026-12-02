@@ -3,7 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { OrgContext } from "@/server/org-context";
 import { safeErrorLabel } from "@/server/safe-error";
 import { countUnsettledTransfers } from "../queries";
-import { TRANSFERS_PATH } from "../routes";
+import { SETTLE_QUEUE_PATH, TRANSFERS_PATH } from "../routes";
 
 /** The guard runs in the parent before this independently streamed read. */
 export async function OutstandingTransfers({ ctx }: { ctx: OrgContext }) {
@@ -29,12 +29,18 @@ export async function OutstandingTransfers({ ctx }: { ctx: OrgContext }) {
           <span className="text-muted-foreground">do rozliczenia</span>
         </p>
       )}
-      <Link
-        href={TRANSFERS_PATH}
-        className={buttonVariants({ size: "lg", variant: count === 0 ? "outline" : "default" })}
-      >
-        Przejdź do przelewów
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        {/* #87: the oldest unsettled Transfer opens, and the run goes on from there. */}
+        {count === 0 ? null : (
+          // A plain link to the resolver: see `settleQueueHref`.
+          <a href={SETTLE_QUEUE_PATH} className={buttonVariants({ size: "lg" })}>
+            Rozliczaj po kolei
+          </a>
+        )}
+        <Link href={TRANSFERS_PATH} className={buttonVariants({ size: "lg", variant: "outline" })}>
+          Przejdź do przelewów
+        </Link>
+      </div>
     </div>
   );
 }

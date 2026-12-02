@@ -49,6 +49,40 @@ export function settleHref(id: string, from?: "new"): string {
   return from ? `${path}?from=${from}` : path;
 }
 
+/** The settle queue's resolver (#87): opens the next unsettled Transfer or the completion state. */
+export const SETTLE_QUEUE_PATH = "/backoffice/transfers/settle";
+
+/**
+ * The next unsettled Transfer after `after`, a queue cursor, or the oldest one without it.
+ * `settled` carries „Poprzedni przelew został rozliczony.” to the Transfer it opens.
+ *
+ * Link to it with a plain `<a>`, never `next/link`, and never redirect a Server Action to it.
+ * The resolver answers with a redirect, and the client router can replay an earlier answer
+ * for the same route (Cache Components keep visited pages, hidden), which opened a Transfer
+ * already passed. A full load asks the server every time.
+ */
+export function settleQueueHref(after?: string | null, settled = false): string {
+  // `encodeURIComponent` keeps the cursor's `~` readable, where URLSearchParams escapes it.
+  const params = [
+    ...(after ? [`after=${encodeURIComponent(after)}`] : []),
+    ...(settled ? ["settled=1"] : []),
+  ];
+  return params.length > 0 ? `${SETTLE_QUEUE_PATH}?${params.join("&")}` : SETTLE_QUEUE_PATH;
+}
+
+/** The end of the settle queue: no unsettled Transfer after the cursor (#87). */
+export const SETTLE_QUEUE_DONE_PATH = "/backoffice/transfers/settle/done";
+
+/** The completion state; `settled` carries the notice about the Transfer saved last. */
+export function settleQueueDoneHref(settled = false): string {
+  return settled ? `${SETTLE_QUEUE_DONE_PATH}?settled=1` : SETTLE_QUEUE_DONE_PATH;
+}
+
+/** A Transfer's settle screen opened after the previous one was settled (#87). */
+export function settleAfterSettledHref(id: string): string {
+  return `${settleHref(id)}?settled=1`;
+}
+
 /** A register page. Page links never carry `saved`, so the notice does not follow. */
 export function transfersPageHref(page: number): string {
   return `${TRANSFERS_PATH}?page=${page}`;

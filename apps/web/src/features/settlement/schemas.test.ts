@@ -51,8 +51,29 @@ describe("settleTransferInputSchema", () => {
           { memberId: EWA, duesYear: 2026, amount: { digits: 120n, decimals: 0 } },
           { memberId: KUBA, duesYear: 2026, amount: { digits: 12000n, decimals: 2 } },
         ],
+        then: null,
       },
     });
+  });
+
+  it.each([
+    ["next", "next"],
+    ["close", null],
+    ["NEXT", null],
+    ["", null],
+  ])("reads `then` %j as %j (#87)", (then, expected) => {
+    expect(parse(input(demoRows, { then }))).toMatchObject({ ok: true, data: { then: expected } });
+    expect(parse(form(input(demoRows, { then }) as Record<string, string>))).toMatchObject({
+      ok: true,
+      data: { then: expected },
+    });
+  });
+
+  it("treats a repeated or non-text `then` as no `then`, keeping the Settlement readable", () => {
+    expect(
+      parse(form({ ...(input(demoRows) as Record<string, string>), then: ["next", "next"] })),
+    ).toMatchObject({ ok: true, data: { then: null } });
+    expect(parse(input(demoRows, { then: 1 }))).toMatchObject({ ok: true, data: { then: null } });
   });
 
   it("lower-cases ids and ignores unknown keys, in the input and in a row", () => {
@@ -69,6 +90,7 @@ describe("settleTransferInputSchema", () => {
         transferId: TRANSFER,
         version: 1,
         rows: [{ memberId: EWA, duesYear: 2026, amount: { digits: 60n, decimals: 0 } }],
+        then: null,
       },
     });
   });

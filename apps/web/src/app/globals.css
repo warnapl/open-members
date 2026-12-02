@@ -10,13 +10,30 @@
  * - Dark --primary and --primary-foreground: the preset's dark cyan (0.45) is 2.74:1 as text
  *   on the dark background, so dark mode uses the preset's own lighter cyan pair from its
  *   dark sidebar palette.
- * - Dark mode follows the operating system (prefers-color-scheme), which is also what
- *   Tailwind's default `dark:` variant uses. Nothing in the app sets a `.dark` class.
+ * - Dark mode follows the operating system unless the account chose Jasny or Ciemny
+ *   (appearance-switch spec, #101); see the `dark` variant below.
  * - `color-scheme` follows the same switch, so native controls the browser draws itself (the
  *   open list of a `<select>`, the date picker, scrollbars) match the page instead of showing
  *   light text on a white popup.
  * - Rail and ledger surfaces follow the approved application layout.
  */
+
+/*
+ * Dark mode: the OS setting, unless the signed-in account chose Jasny or Ciemny in a workspace
+ * (`data-theme` on <html>, set by the appearance feature). The same variant selects the dark
+ * tokens below and drives every `dark:` utility, so the two paths cannot drift apart. Each
+ * branch matches <html> itself as well as its descendants.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
@@ -83,10 +100,9 @@
   /* Status text accompanies a visible label. */
   --success: oklch(0.4373 0.0845 162.881);
   --attention: oklch(0.4751 0.0983 67.905);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
+  /* Dark values, selected by the custom `dark` variant above. */
+  @variant dark {
     color-scheme: dark;
     --rail: oklch(0.2238 0.0152 226.928);
     --background: oklch(0.1954 0.011 229.641);
@@ -121,10 +137,84 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Tailwind 4 gives buttons the default arrow; an enabled one shows it can be pressed. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
   html {
     @apply font-sans;
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * The „Wygląd” button (appearance-switch spec, UI/UX). Every icon and value is in the markup;
+ * these rules show the one matching `data-theme` on <html> (none means Systemowy), so the
+ * server render fits every choice.
+ */
+@layer components {
+  [data-appearance-value] {
+    display: none;
+  }
+  :root:not([data-theme]) [data-appearance-value="system"],
+  :root[data-theme="light"] [data-appearance-value="light"],
+  :root[data-theme="dark"] [data-appearance-value="dark"] {
+    display: inline;
+  }
+
+  .appearance-icons {
+    display: grid;
+    flex: none;
+  }
+  /* A hidden icon waits turned −90°, half size and blurred, ready to turn in. */
+  .appearance-icons > [data-appearance-icon] {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+    filter: blur(2px);
+  }
+  :root:not([data-theme]) [data-appearance-icon="system"],
+  :root[data-theme="light"] [data-appearance-icon="light"],
+  :root[data-theme="dark"] [data-appearance-icon="dark"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  /* The choice before the current one in the cycle has just left: it turns out to +90°. */
+  :root:not([data-theme]) [data-appearance-icon="dark"],
+  :root[data-theme="light"] [data-appearance-icon="system"],
+  :root[data-theme="dark"] [data-appearance-icon="light"] {
+    transform: rotate(90deg) scale(0.5);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .appearance-icons > [data-appearance-icon] {
+      transition:
+        opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1),
+        transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
+        filter 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+  /* Reduced motion: the icons only crossfade; nothing turns or scales. */
+  @media (prefers-reduced-motion: reduce) {
+    :root .appearance-icons > span[data-appearance-icon] {
+      transform: none;
+      transition:
+        opacity 0.2s ease,
+        filter 0.2s ease;
+    }
+  }
+}
+
+/* Unlayered, so it adds `scale` to the Button's own `transition-colors` utility. */
+@media (prefers-reduced-motion: no-preference) {
+  .appearance-button {
+    transition-property: color, background-color, border-color, scale;
+  }
+  .appearance-button:active {
+    scale: 0.97;
   }
 }

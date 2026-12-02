@@ -4,9 +4,9 @@ Status: **Proposed, 2026-12-01.** On issue #101 the product owner answered the t
 
 Issue: [#101](https://github.com/warnapl/open-members/issues/101). Depends on: [#86](https://github.com/warnapl/open-members/issues/86), shipped in `6c67b423`.
 
-Extends: .ai/specs/2026-11-29-application-layout.md
+Extends: .ai/specs/implemented/2026-11-29-application-layout.md
 
-Supersedes: .ai/specs/2026-11-29-application-layout.md — sections: Architecture › Visual foundation, in part (the clauses „No … `.dark` class or appearance switch” and „Use the existing OS media query and `color-scheme`”)
+Supersedes: .ai/specs/implemented/2026-11-29-application-layout.md — sections: Architecture › Visual foundation, in part (the clauses „No … `.dark` class or appearance switch” and „Use the existing OS media query and `color-scheme`”)
 
 ## 📝 TLDR
 

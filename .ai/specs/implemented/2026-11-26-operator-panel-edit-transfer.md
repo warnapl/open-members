@@ -1,13 +1,14 @@
 # Operator panel: an Operator corrects or deletes a Transfer
 
-> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.
 
-Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
-Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Extends: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md
+Extends: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 Status: **Approved (revision 1), 2026-11-26.** The owner approved revision 1 on 2026-11-26, with the route-table and BACKWARD_COMPATIBILITY.md amendments it proposes. The owner answered Q1–Q4 the same day; the skeleton's proposed defaults P1–P7 drew no objection (P6 is narrowed below). Implementation starts after #17's PR 2 has merged (Q1).
+Implemented: [#59](https://github.com/warnapl/open-members/pull/59). Moved to `implemented/` on 2026-12-01.
 Story: [#19](https://github.com/warnapl/open-members/issues/19) `operator-panel/edit-transfer` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on [#17](https://github.com/warnapl/open-members/issues/17) (spec approved, code not merged)
-Design authority: [product brief](product-brief.md) (Key flow F4; R06, R08; D01, D03, D26, D28) · [engineering standards](engineering-standards.md) · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (Q14, Follow-ups: #19 handoff) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 4, E9, Follow-ups) · [#16 spec, draft](2026-11-25-operator-panel-import-csv.md) (Q4, Q8)
+Design authority: [product brief](../product-brief.md) (Key flow F4; R06, R08; D01, D03, D26, D28) · [engineering standards](../engineering-standards.md) · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (Q14, Follow-ups: #19 handoff) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 4, E9, Follow-ups) · [#16 spec, draft](2026-11-25-operator-panel-import-csv.md) (Q4, Q8)
 
 ## 📝 TLDR
 
@@ -512,7 +513,7 @@ The system SHALL show, before a settled Transfer is deleted, every Allocation th
 
 ## 📝 Backward compatibility
 
-Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
+Checked against [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md):
 
 - **§1 Schema:** none.
 - **§2 Environment variables:** none.
@@ -533,7 +534,7 @@ Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
 
 ## 📝 Decisions in play
 
-- **Relies on:** brief Key flow F4; R06, R08; D01, D03, D26, D28; Glossary (Transfer, Allocation, Settlement, paid-through date). #15 spec Q14 and the #19 handoff; #17 spec Q2, sections 1 and 4, E9 and Follow-ups; #16 spec Q4 and Q8. Engineering standards: principles 2–7; Routes; Server-side role and ownership checks; Input validation; Data and migrations (`version`, `$transaction`); Security and privacy (logs). [ADR-0004](../../docs/adr/0004-money-minor-units-and-currency.md).
+- **Relies on:** brief Key flow F4; R06, R08; D01, D03, D26, D28; Glossary (Transfer, Allocation, Settlement, paid-through date). #15 spec Q14 and the #19 handoff; #17 spec Q2, sections 1 and 4, E9 and Follow-ups; #16 spec Q4 and Q8. Engineering standards: principles 2–7; Routes; Server-side role and ownership checks; Input validation; Data and migrations (`version`, `$transaction`); Security and privacy (logs). [ADR-0004](../../../docs/adr/0004-money-minor-units-and-currency.md).
 - **Answers the brief's open point for F4** (_"what the Operator is told before deleting a settled Transfer"_) with Q2. The brief need not change; its F4 outline can point to this spec when the owner next refreshes it.
 - **Applied in implementation step 7:** the standards' route table gains `(operator)/operator/transfers/[transferId]/delete/page.tsx` (Q4); BACKWARD_COMPATIBILITY.md §3 gains the two page URLs and the two register parameters.
 - **Supersedes:** nothing.

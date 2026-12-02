@@ -1,11 +1,12 @@
 # Member panel: copy that does not assume a board
 
-Supersedes: .ai/specs/2026-11-26-member-panel-transfer-history.md — sections: the wording of the note above the list and of the empty state (P4), wherever they are quoted
-Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: the wording of the `/no-membership` notice
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md — sections: the wording of the note above the list and of the empty state (P4), wherever they are quoted
+Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: the wording of the `/no-membership` notice
 
 Status: **Approved, 2026-11-27.** The owner approved the spec as written on 2026-11-27, with the autonomous defaults Q1–Q6 below. Written unattended by `om-auto-write-spec`.
+Implemented: [#76](https://github.com/warnapl/open-members/pull/76). Moved to `implemented/` on 2026-12-01.
 Story: [#67](https://github.com/warnapl/open-members/issues/67) `member-panel/neutral-wording` · Epic [#6](https://github.com/warnapl/open-members/issues/6) · Depends on [#66](https://github.com/warnapl/open-members/issues/66) (spec on PR #72, not yet built)
-Design authority: [product brief](product-brief.md) (D39; D36, D37, D38; N01–N04) · [d39 record](research/decisions/d39-copy-names-no-board.md)
+Design authority: [product brief](../product-brief.md) (D39; D36, D37, D38; N01–N04) · [d39 record](../research/decisions/d39-copy-names-no-board.md)
 
 ## 📝 TLDR
 
@@ -171,6 +172,6 @@ Phase 1: copy that names no board. Start on `main` after #66 merges.
 3. **English prose and fixtures.** Update the comments, `package.json` description, `SDLC.md`, `docs/hosting-options.md`, ADR-0002 and ADR-0003 (Proposed Solution 2), and the fixture surname (3). Test: `npm run check` and `npm run test:integration` pass; `git grep -nwi board -- apps docs SDLC.md README.md BACKWARD_COMPATIBILITY.md CODE_REVIEW.md` finds nothing.
 4. **The check.** Add `apps/web/src/app/no-board-wording.test.ts` (Proposed Solution 4). Verify that the real checkout produces a nonempty file list. Check that the scanner reports the expected path and line for uppercase, ASCII and decomposed forms of the prohibited stem, using escaped input. Verify discovery end to end with a staged scratch file under `apps/web/src`, then unstage and remove it.
 5. **E2E.** `npm run build` and `npm run test:e2e` pass with the new empty-state text in `member-sees-history.spec.ts`.
-6. **Archive the Delta** into `.ai/specs/capabilities/member-panel.md`, `access.md` and a new `wording.md`, with `Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md` on each touched requirement.
+6. **Archive the Delta** into `.ai/specs/capabilities/member-panel.md`, `access.md` and a new `wording.md`, with `Source: .ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md` on each touched requirement.
 
 The PR title is `feat(web): word member copy without naming a board`; its body says `Closes #67`.

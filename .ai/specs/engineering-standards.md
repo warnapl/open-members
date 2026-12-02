@@ -21,12 +21,14 @@ Pinned versions and the reasons for them are in [ADR-0001](../../docs/adr/0001-t
 ## Repository layout
 
 ```text
-.ai/specs/                      specs for people and agents (this file; story specs)
+.ai/specs/                      specs for people and agents (this file; story specs still to build)
+.ai/specs/implemented/          story specs whose work has all merged
 .github/workflows/ci.yml        CI: format, lint, typecheck, unit, integration and E2E tests, migrations, build, smoke test, dependency audit
 compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)
 scripts/ci/                     CI helpers with node:test tests (change-scope.mjs classifies docs-only PRs)
+scripts/specs/                  spec housekeeping with node:test tests (move-implemented.mjs)
 packages/core/                  @open-members/core: dues and membership rules (ADR-0002)
   src/<concept>.ts                one concept per file
   src/<concept>.test.ts           its unit tests, next to it

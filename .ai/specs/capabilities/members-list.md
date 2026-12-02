@@ -31,7 +31,7 @@ The system SHALL list every Member of the Operator's Organization, one row each,
 - WHEN a Member has no account or is also an Operator, and several Members share a name
 - THEN both views include every Member profile (no Operator-only accounts), sorted by last name, first name and membership number.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 ## Requirement: A partly paid year is shown apart with what is still due
 
@@ -52,7 +52,7 @@ Only fully paid years SHALL appear under „Opłacone”. Compact view SHALL sho
 - WHEN a new Settlement completes that year
 - THEN the next load marks it fully paid in both views.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 ## Requirement: The members list is paged
 
@@ -78,7 +78,7 @@ The system SHALL show 50 Members per page with the total and, when there is more
 - WHEN the Organization has no Members
 - THEN the page shows „W organizacji nie ma jeszcze członków.” and no table
 
-Source: .ai/specs/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/implemented/2026-11-26-operator-panel-members-list.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Only Operators see the members list, and only their Organization's Members
 
@@ -99,4 +99,4 @@ The system SHALL show the members list only to Operators, with only their Organi
 - WHEN an Operator changes view or navigates a year window
 - THEN the same clamped Member page is shown in that view, and no data is saved; `q` and `export` remain ignored.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md

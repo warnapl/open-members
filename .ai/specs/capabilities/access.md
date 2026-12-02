@@ -21,7 +21,7 @@ The system SHALL sign in an account with matching email and password through the
 - WHEN an account with neither role submits correct credentials
 - THEN a session is set and `/no-membership` opens with its existing notice and sign-out.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md
 
 ## Requirement: Generic refusal of wrong credentials
 
@@ -32,7 +32,7 @@ The system SHALL refuse a wrong password and an unknown email with the same mess
 - WHEN sign-in is attempted with a wrong password, or with an email that has no account
 - THEN both attempts show „Nieprawidłowy e-mail lub hasło.” and no session row is created
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
 ## Requirement: Sign-in throttling
 
@@ -43,7 +43,7 @@ The system SHALL refuse further sign-in attempts for an email after 5 failed att
 - WHEN 5 failed attempts for one email occur within 15 minutes
 - THEN the sixth attempt, even with the correct password, shows the throttle message and creates no session
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
 ## Requirement: Panel pages require a session
 
@@ -54,7 +54,7 @@ The system SHALL send a visitor without a valid session to `/sign-in` from every
 - WHEN a visitor with no session, an expired one or an ended one opens `/me` or `/backoffice`
 - THEN they are redirected to `/sign-in`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: Operator panel requires the Operator role
 
@@ -65,7 +65,7 @@ The system SHALL redirect a signed-in user without the Operator role in the conf
 - WHEN a Member, or an Operator of another Organization who is only a Member here, opens `/backoffice` or `/backoffice/transfers`
 - THEN they are redirected to `/me`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: No sign-up control
 
@@ -76,7 +76,7 @@ The system SHALL show no sign-up control.
 - WHEN `/sign-in` is shown
 - THEN it has no link, button or form for creating an account
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
 ## Requirement: No auth HTTP endpoints
 
@@ -87,7 +87,7 @@ The system SHALL expose no Better Auth HTTP endpoint.
 - WHEN `POST /api/auth/sign-up/email`, `/api/auth/sign-in/email`, `/api/auth/update-user`, `/api/auth/change-email` or `/api/auth/delete-user` is called, with or without a session
 - THEN the response is 404 and no user, account or session record changes
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
 ## Requirement: Account without membership
 
@@ -98,7 +98,7 @@ The system SHALL show no panel data to an account that has neither a member prof
 - WHEN an account with neither a member profile nor the Operator role in the configured Organization signs in or opens `/me`
 - THEN it lands on `/no-membership`, which shows „Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.” and offers only sign-out
 
-Source: .ai/specs/2026-11-27-member-panel-neutral-wording.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md, modified by .ai/specs/implemented/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: Sign-out
 
@@ -109,7 +109,7 @@ The system SHALL end the session on sign-out.
 - WHEN a signed-in user chooses „Wyloguj”
 - THEN the session row is deleted, the cookie is cleared, they land on `/sign-in`, and replaying the old cookie on `/me` redirects to `/sign-in`
 
-Source: .ai/specs/2026-11-23-access-sign-in.md
+Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
 ## Requirement: Operator actions require the Operator role
 
@@ -125,7 +125,7 @@ The system SHALL refuse every Operator action called by a signed-in Member witho
 - WHEN an account that is an Operator in another Organization but only a Member in the configured one calls an Operator action
 - THEN the result is `auth.forbidden` and no row changes
 
-Source: .ai/specs/2026-11-23-access-operator-only.md
+Source: .ai/specs/implemented/2026-11-23-access-operator-only.md
 
 ## Requirement: Actions require a membership session
 
@@ -141,7 +141,7 @@ The system SHALL refuse every Member or Operator action from a caller without a 
 - WHEN an account with neither a member profile nor the Operator role in the configured Organization calls any action
 - THEN the result is `auth.unauthenticated` and no row changes
 
-Source: .ai/specs/2026-11-23-access-operator-only.md, modified by .ai/specs/2026-11-28-access-operator-without-membership.md
+Source: .ai/specs/implemented/2026-11-23-access-operator-only.md, modified by .ai/specs/implemented/2026-11-28-access-operator-without-membership.md
 
 ## Requirement: Operator operations stay in the Operator's Organization
 
@@ -162,7 +162,7 @@ The system SHALL return only the configured Organization's data from Operator re
 - WHEN the Operator of A calls an Operator action with valid A input plus `organizationId` set to B
 - THEN the outcome is the same as without the field: A's record changes and B is unchanged
 
-Source: .ai/specs/2026-11-23-access-operator-only.md
+Source: .ai/specs/implemented/2026-11-23-access-operator-only.md
 
 ## Requirement: Unguarded entry points fail the checks
 
@@ -189,7 +189,7 @@ The system's test suite SHALL fail in any of these cases:
 - WHEN `app/(operator)/backoffice/x/page.tsx` does not call `requireOperator()`
 - THEN `npm run check` fails and names the file
 
-Source: .ai/specs/2026-11-23-access-operator-only.md, modified by .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/implemented/2026-11-23-access-operator-only.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: A refused form submission says why
 
@@ -207,7 +207,7 @@ The system SHALL show a refused action's reason above the form in Polish, SHALL 
 - WHEN an Operator is changed to a Member and then submits the add form
 - THEN the form shows „Nie masz uprawnień do tej operacji.” and nothing is saved
 
-Source: .ai/specs/2026-11-24-operator-panel-add-transfer.md
+Source: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md
 
 ## Requirement: The Operator panel is „Zaplecze” at /backoffice
 
@@ -228,7 +228,7 @@ The system SHALL serve the Operator panel's pages under `/backoffice`, name the 
 - WHEN anyone, signed in or not, opens `/operator` or a path under it, such as `/operator/transfers?page=2`
 - THEN the response is the not-found page, with no redirect
 
-Source: .ai/specs/2026-11-27-operator-panel-backoffice.md
+Source: .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
 ## Requirement: The start page only redirects
 
@@ -264,7 +264,7 @@ The system SHALL answer `/` with a redirect and no content of its own: a visitor
 - WHEN the session or profile cannot be checked on `/`
 - THEN the visitor is redirected to `/sign-in`, and only the error name is logged
 
-Source: .ai/specs/2026-11-27-access-landing.md
+Source: .ai/specs/implemented/2026-11-27-access-landing.md
 
 ## Requirement: A signed-in visitor of the sign-in page goes to their panel
 
@@ -290,7 +290,7 @@ The system SHALL send a signed-in account that opens `/sign-in` to the same land
 - WHEN the session cannot be checked on `/sign-in`
 - THEN the form is shown, and submitting it answers `auth.unavailable`
 
-Source: .ai/specs/2026-11-27-access-landing.md
+Source: .ai/specs/implemented/2026-11-27-access-landing.md
 
 ## Requirement: An Operator who is not a Member uses only „Zaplecze”
 
@@ -321,4 +321,4 @@ The system SHALL let an Operator without a Member profile in the configured Orga
 - WHEN an account with the Operator role only in a different Organization and no Member profile here signs in or calls an action
 - THEN `/no-membership` is the landing and the action returns `auth.unauthenticated`.
 
-Source: .ai/specs/2026-11-29-application-layout.md
+Source: .ai/specs/implemented/2026-11-29-application-layout.md

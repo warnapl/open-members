@@ -1,16 +1,17 @@
 # Operator panel: an Operator sees each Member's paid dues years
 
-> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear. Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: members-list presentation, compact-only view, presentation controls and associated scenarios only. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator…` URLs, wherever they appear. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-29-application-layout.md` (2026-11-29) — sections: members-list presentation, compact-only view, presentation controls and associated scenarios only. Current state: see the new spec.
 
-Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
-Extends: .ai/specs/2026-11-26-member-panel-card.md
-Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
-Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part (`getOwnCard` loads them through the shared `loadMemberDues`); Implementation Plan › Follow-ups, the "#18 and #22" line, in part (the loader is extracted by whichever of #21's PR 2 and #22 merges second, or built here first)
+Extends: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
+Extends: .ai/specs/implemented/2026-11-26-member-panel-card.md
+Extends: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-card.md — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part (`getOwnCard` loads them through the shared `loadMemberDues`); Implementation Plan › Follow-ups, the "#18 and #22" line, in part (the loader is extracted by whichever of #21's PR 2 and #22 merges second, or built here first)
 
 Status: **Approved (revision 1), 2026-11-27.** The owner approved revision 1 on 2026-11-27, with the partial supersession of the #21 spec's PR 2 query and Follow-up it proposes. The owner answered Q1–Q3 on 2026-11-26 (all "a"); the skeleton's proposed defaults P1–P8 drew no objection and are listed below. Revision 1 applies a fresh-context scope review (11 findings, all applied).
+Implemented: [#64](https://github.com/warnapl/open-members/pull/64). Moved to `implemented/` on 2026-12-01.
 Story: [#22](https://github.com/warnapl/open-members/issues/22) `operator-panel/members-list` · Epic [#7](https://github.com/warnapl/open-members/issues/7) · Depends on [#13](https://github.com/warnapl/open-members/issues/13) (merged) and [#20](https://github.com/warnapl/open-members/issues/20) with [#23](https://github.com/warnapl/open-members/issues/23) (merged in PRs #51 and #54)
-Design authority: [product brief](product-brief.md) (Key flow F5; R01, R06, R09; D01, D09, D33–D36; N02) · [engineering standards](engineering-standards.md) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 1, Decisions in play, Follow-ups) · [#21 spec](2026-11-26-member-panel-card.md) (`formatMembershipNumber`, `getOwnCard`, Follow-ups) · [#18 spec](2026-11-26-member-panel-transfer-history.md) (Follow-ups: #22 extracts the shared loading) · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (section 3, the register's paging) · [F5 discovery prototype](../prototypes/discovery/f5-members-list/revision-001/README.md) (a reference, not an accepted design, D36)
+Design authority: [product brief](../product-brief.md) (Key flow F5; R01, R06, R09; D01, D09, D33–D36; N02) · [engineering standards](../engineering-standards.md) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 1, Decisions in play, Follow-ups) · [#21 spec](2026-11-26-member-panel-card.md) (`formatMembershipNumber`, `getOwnCard`, Follow-ups) · [#18 spec](2026-11-26-member-panel-transfer-history.md) (Follow-ups: #22 extracts the shared loading) · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (section 3, the register's paging) · [F5 discovery prototype](../../prototypes/discovery/f5-members-list/revision-001/README.md) (a reference, not an accepted design, D36)
 
 ## 📝 TLDR
 
@@ -259,7 +260,7 @@ No action, route handler or public API. The one new URL is `/operator/members` w
 - Polish wording: „Członkowie” (link, heading), „Nr”, „Nazwisko i imię”, „Lata składkowe”, „Opłacone: …”, „Opłacone: brak”, „Częściowo: 2026 (brakuje 60,00 zł)”, „Strona N z M”, „Członków: N”, „Poprzednia strona”, „Następna strona”, „W organizacji nie ma jeszcze członków.”
 - States: list with several pages; one page (total only); empty; a page number out of range (the last page) or invalid (page 1); an unexpected failure (the error boundary).
 - Works at 360 px (the table scrolls inside its container, the page never sideways) and in dark mode; tokens only (`apps/web/AGENTS.md`, UI).
-- Prototype: the [F5 discovery prototype](../prototypes/discovery/f5-members-list/revision-001/README.md) is a reference, not an accepted design (D36). This spec adopts its M01, M02 (extended by Q2), M03, M05–M07, M08 (except that an invalid `?page=` shows page 1, as the register, instead of „Nie znaleziono strony”) and M10. It does not adopt M09's notice or the heading focus and live announcement on paging, and M04's data is replaced by the demo seed and fixture Members.
+- Prototype: the [F5 discovery prototype](../../prototypes/discovery/f5-members-list/revision-001/README.md) is a reference, not an accepted design (D36). This spec adopts its M01, M02 (extended by Q2), M03, M05–M07, M08 (except that an invalid `?page=` shows page 1, as the register, instead of „Nie znaleziono strony”) and M10. It does not adopt M09's notice or the heading focus and live announcement on paging, and M04's data is replaced by the demo seed and fixture Members.
 
 ## 📝 Delta
 
@@ -394,7 +395,7 @@ The system SHALL show the members list only to Operators, with only their Organi
 
 ## 📝 Backward compatibility
 
-Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
+Checked against [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md):
 
 - **§1 Schema:** none.
 - **§2 Environment variables:** none.

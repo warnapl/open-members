@@ -4,7 +4,7 @@ Read these before changing anything:
 
 - [Product brief](.ai/specs/product-brief.md): what we build, for whom, and what is out of scope. It decides scope; quote it rather than paraphrase.
 - [Engineering standards](.ai/specs/engineering-standards.md): architecture, naming, validation and test placement. The decisions behind them are in [docs/adr](docs/adr).
-- Story specs in [.ai/specs](.ai/specs), named `YYYY-MM-DD-<story>.md`. Build a domain feature only from a spec whose status line says it is approved. A dated spec records a decision made at the time. How the app behaves now is in [.ai/specs/capabilities](.ai/specs/capabilities).
+- Story specs in [.ai/specs](.ai/specs), named `YYYY-MM-DD-<story>.md`. Build a domain feature only from a spec whose status line says it is approved. A dated spec records a decision made at the time. Specs whose work has all merged move to [.ai/specs/implemented](.ai/specs/implemented) (see `om-ai-context-maintenance` in [.ai/skills](.ai/skills)). How the app behaves now is in [.ai/specs/capabilities](.ai/specs/capabilities).
 - Skills: the installed workflow skills are in [.agents/skills](.agents/skills), copied to `.claude/skills`.
 
 ## Project phase

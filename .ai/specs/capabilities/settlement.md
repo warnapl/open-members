@@ -83,7 +83,7 @@ The system SHALL refuse a Settlement whose Allocations do not add up to the Tran
 - WHEN the Operator saves with no Member added
 - THEN „Dodaj co najmniej jednego członka.” is shown and nothing is saved
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: An Allocation never exceeds what is still due for its year
 
@@ -109,7 +109,7 @@ The system SHALL keep each Allocation at most at what is still due for its Membe
 - WHEN two Settlements of different Transfers each allocate 120 zł to the same Member's unpaid 2026 at the same time
 - THEN one is saved and the other is refused with `settlement.exceeds_due`, and 2026 holds 120 zł
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: The paid-through date moves only when a year is fully paid
 
@@ -135,7 +135,7 @@ The system SHALL compute a Member's paid-through date as the last day of the lat
 - WHEN a Member's start year owes anything
 - THEN they have no paid-through date („brak”), whatever later years hold
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: A Settlement is saved whole or not at all
 
@@ -187,7 +187,7 @@ The system SHALL refuse a Settlement from anyone who is not an Operator of the O
 - WHEN the Operator of A opens or settles a Transfer of B
 - THEN the page is not found and the action returns `transfer.not_found`, as for an unknown id
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: A settled Transfer shows its Allocations, read only
 
@@ -219,7 +219,7 @@ The system SHALL take each dues year's Rate from the Organization's Rate row wit
 - WHEN the Operator saves 120 zł to Ewa for 2026 at a Rate of 120 zł
 - THEN the saved Allocation records a Rate of 120 zł
 
-Source: .ai/specs/2026-11-26-settlement-settle-transfer.md
+Source: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
 
 ## Requirement: Deleting a settled Transfer removes its Allocations and reopens the years they paid
 
@@ -240,7 +240,7 @@ The system SHALL delete a settled Transfer together with all its Allocations, so
 - WHEN the Organization has a Rate of 120 zł from 2026 and of 150 zł from 2028, and a deleted Transfer had paid a Member's 2026
 - THEN 2026 is due again at 120,00 zł
 
-Source: .ai/specs/2026-11-26-operator-panel-edit-transfer.md
+Source: .ai/specs/implemented/2026-11-26-operator-panel-edit-transfer.md
 
 ## Requirement: The Operator sees what deleting a settled Transfer changes before confirming
 
@@ -267,7 +267,7 @@ The system SHALL show, before a settled Transfer is deleted, every Allocation th
 - AND another Operator settles a different Transfer for the remaining 60 zł before the first Operator confirms deletion
 - THEN the first Operator can confirm with the displayed Transfer version, only the first Transfer and its Allocation are removed, and the Member's ledger shows 60 zł due for that year
 
-Source: .ai/specs/2026-11-26-operator-panel-edit-transfer.md
+Source: .ai/specs/implemented/2026-11-26-operator-panel-edit-transfer.md
 
 ## Requirement: Adding a Member offers their oldest unpaid year
 
@@ -300,7 +300,7 @@ An offer on adding a Member, adding a year or changing a Member requires an avai
 - WHEN the row offers 2026 with 120,00 zł, 2027 owes 120 zł, and the Operator changes the amount to 240 zł and leaves the field
 - THEN 2026 keeps 120,00 zł, a 2027 row with 120,00 zł appears, and „Nadwyżkę przeniesiono na kolejne lata: 2027 – 120,00 zł.” is announced (R09)
 
-Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
+Source: .ai/specs/implemented/2026-11-27-settlement-oldest-year-first.md
 
 ## Requirement: „Dodaj rok” offers the next year that still owes
 
@@ -321,7 +321,7 @@ The system SHALL fill a row added with „Dodaj rok” with the oldest year afte
 - WHEN no year after the Member's latest row, up to the Transfer's year + 10, owes anything
 - THEN „Dodaj rok” adds an empty row and „Żaden kolejny rok nie jest należny.” is announced
 
-Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md
+Source: .ai/specs/implemented/2026-11-27-settlement-oldest-year-first.md
 
 ## Requirement: Enter in a field never submits the settle form
 

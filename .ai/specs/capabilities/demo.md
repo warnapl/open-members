@@ -26,7 +26,7 @@ The system SHALL, when `npm run db:seed` runs with the opt-in on an empty databa
 - WHEN #17 belongs to a profile whose name differs from the demo's #17
 - THEN the seed stops with `seed.conflict: number` and writes nothing
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/implemented/2026-11-28-demo-self-host.md
 
 ## Requirement: The demo seed writes a settled history into an empty register
 
@@ -42,7 +42,7 @@ The system SHALL, only when the demo Organization has no Transfers, write the de
 - WHEN the demo was played and the register holds Transfers, and the seed runs again
 - THEN the seed writes no Transfer and prints that the history was skipped and that a full demo needs a recreated database
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/implemented/2026-11-28-demo-self-host.md
 
 ## Requirement: The demo bank export holds the scene and more Transfers to settle
 

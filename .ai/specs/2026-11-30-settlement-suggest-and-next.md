@@ -4,13 +4,13 @@ Status: **Approved, 2026-11-30.** The owner confirmed Q1–Q8 and, on 2026-11-30
 
 Issue: [#87](https://github.com/warnapl/open-members/issues/87). Depends on: [#86](https://github.com/warnapl/open-members/issues/86), shipped in `6c67b423`.
 
-Extends: .ai/specs/2026-11-29-application-layout.md
+Extends: .ai/specs/implemented/2026-11-29-application-layout.md
 
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q5 (where the Operator lands after saving); Proposed Solution › 5. Pages and components, the Member picker without search, „Zapisz rozliczenie” and „Rozlicz później” outside the add-form arrival
+Supersedes: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q5 (where the Operator lands after saving); Proposed Solution › 5. Pages and components, the Member picker without search, „Zapisz rozliczenie” and „Rozlicz później” outside the add-form arrival
 
-Supersedes: .ai/specs/2026-11-27-settlement-oldest-year-first.md — sections: Resolved decisions › Q3, in part (the block's Member selector lists every Member with no search)
+Supersedes: .ai/specs/implemented/2026-11-27-settlement-oldest-year-first.md — sections: Resolved decisions › Q3, in part (the block's Member selector lists every Member with no search)
 
-Supersedes: .ai/specs/2026-11-28-demo-self-host.md — sections: Delta › „The demo scene works end to end” and „Further Transfers fit the seeded dues”, in part (the Operator adds the Members by hand)
+Supersedes: .ai/specs/implemented/2026-11-28-demo-self-host.md — sections: Delta › „The demo scene works end to end” and „Further Transfers fit the seeded dues”, in part (the Operator adds the Members by hand)
 
 ## 📝 TLDR
 

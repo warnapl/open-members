@@ -2,15 +2,16 @@
 
 > ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Delta › „The demo scene works end to end” and „Further Transfers fit the seeded dues”, in part (the Operator adds the Members by hand; D53). Current state: see the new spec.
 
-Extends: .ai/specs/2026-11-28-access-operator-without-membership.md
-Extends: .ai/specs/2026-11-25-operator-panel-import-csv.md
-Supersedes: .ai/specs/2026-11-23-access-sign-in.md — sections: Demo seed contract, item 2 (the demo data), the line „All emails are on a reserved `.example` domain”
-Supersedes: .ai/specs/2026-11-23-member-panel-details.md — sections: Data Model, the demo seed's „synthetic `.example` emails”
-Supersedes: .ai/specs/2026-11-26-member-panel-transfer-history.md — sections: Resolved decisions › Q4 and Verification › E2E (`e2e/member-sees-history.spec.ts`): the journey's hand-typed 180 zł Transfer is replaced by the imported demo Transfer
+Extends: .ai/specs/implemented/2026-11-28-access-operator-without-membership.md
+Extends: .ai/specs/implemented/2026-11-25-operator-panel-import-csv.md
+Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: Demo seed contract, item 2 (the demo data), the line „All emails are on a reserved `.example` domain”
+Supersedes: .ai/specs/implemented/2026-11-23-member-panel-details.md — sections: Data Model, the demo seed's „synthetic `.example` emails”
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md — sections: Resolved decisions › Q4 and Verification › E2E (`e2e/member-sees-history.spec.ts`): the journey's hand-typed 180 zł Transfer is replaced by the imported demo Transfer
 
 Status: **Approved, 2026-11-28.** The owner answered Q1–Q4 in chat on 2026-11-28. Q5 was read from the Q1 answer. A fresh-context scope review the same day split the hosted-demo step into its own PR and corrected the import wording, the unit-test location and the E2E cleanup. The owner then approved the spec, including Q5 and D47, on 2026-11-28 (_"approve, go ahead"_).
+Implemented: [#83](https://github.com/warnapl/open-members/pull/83). Moved to `implemented/` on 2026-12-01.
 Story: [#25](https://github.com/warnapl/open-members/issues/25) `demo/self-host` · Epic [#9](https://github.com/warnapl/open-members/issues/9) · Depends on: [#17](https://github.com/warnapl/open-members/issues/17), [#18](https://github.com/warnapl/open-members/issues/18), [#69](https://github.com/warnapl/open-members/issues/69) (all closed, code at `b5cad8b5`)
-Design authority: [product brief](product-brief.md) (Scope › Self-hosting; Demo scenario; Decision 1; D19, D22, D25–D28, D30–D32, D35, D42, D44; new D47) · [ADR-0001](../../docs/adr/0001-tech-stack.md) (the Cloudflare demo target; Distribution) · [engineering standards](engineering-standards.md) (principle 5; Test placement: _"Operator imports CSV and settles; member sees updated history"_)
+Design authority: [product brief](../product-brief.md) (Scope › Self-hosting; Demo scenario; Decision 1; D19, D22, D25–D28, D30–D32, D35, D42, D44; new D47) · [ADR-0001](../../../docs/adr/0001-tech-stack.md) (the Cloudflare demo target; Distribution) · [engineering standards](../engineering-standards.md) (principle 5; Test placement: _"Operator imports CSV and settles; member sees updated history"_)
 
 ## 📝 TLDR
 
@@ -18,13 +19,13 @@ Someone who wants to try Open Members will follow one demo guide, locally or on 
 
 ## 📝 Resolved decisions (owner, 2026-11-28)
 
-| #   | Decision                                                                                                                                                                                                                                                                                                                                    | Source it settles                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Q1  | **"Self-host" in this story means the existing paths:** the local setup and the [Cloudflare demo workflow](../../.github/workflows/cloudflare-demo.yml), which is extended where the demo needs it. The Docker image and the self-hosting compose file of ADR-0001's Distribution row are not built here and stay as ADR-0001 records them. | #25 criterion 1; ADR-0001. Owner: _"we already have cloudflare-demo workflow, we can use this, extend if needed"_.             |
-| Q2  | **The demo accounts stay on `@kaczuszki.club`** (D47, superseding D42's `.example` clause). The domain is not registered and need not be: it is a fun name for the demo, and the app sends no email.                                                                                                                                        | D42; #25 criterion 5; the run log of #81. Owner: _"a, domain is free, it's only fun name for the demo, don't need to buy it"_. |
-| Q3  | **The 62 added Members are profiles without accounts, with start years from 2021 to 2026 and a settled history** that gives the members list a realistic mix: paid ranges, a gap, partly paid years and nothing paid. Ewa and Kuba keep nothing allocated.                                                                                  | D42 (_"Which of the added Members have accounts, Allocations or partly paid years is left to the story spec"_). Owner: _"b"_.  |
-| Q4  | **The scene's Transfer comes from a fictional demo bank export** that the Operator imports (F3). The file also holds more Transfers to settle, a donation, and rows the import leaves out.                                                                                                                                                  | Brief Demo scenario; D27, D30–D32. Owner: _"c, we can import more transfers to settle"_.                                       |
-| Q5  | **The hosted demo is seeded by its workflow** through a new opt-in input, using the same seed. This is the "extend if needed" of Q1: without it, seeding Neon needs a maintainer's machine with the Neon connection in `.env.local`. Read from the Q1 answer and confirmed by the owner with the approval.                                  | Q1; [Cloudflare guide](../../docs/cloudflare-demo.md) (_"Prepare demo users with the local demo seed"_).                       |
+| #   | Decision                                                                                                                                                                                                                                                                                                                                       | Source it settles                                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | **"Self-host" in this story means the existing paths:** the local setup and the [Cloudflare demo workflow](../../../.github/workflows/cloudflare-demo.yml), which is extended where the demo needs it. The Docker image and the self-hosting compose file of ADR-0001's Distribution row are not built here and stay as ADR-0001 records them. | #25 criterion 1; ADR-0001. Owner: _"we already have cloudflare-demo workflow, we can use this, extend if needed"_.             |
+| Q2  | **The demo accounts stay on `@kaczuszki.club`** (D47, superseding D42's `.example` clause). The domain is not registered and need not be: it is a fun name for the demo, and the app sends no email.                                                                                                                                           | D42; #25 criterion 5; the run log of #81. Owner: _"a, domain is free, it's only fun name for the demo, don't need to buy it"_. |
+| Q3  | **The 62 added Members are profiles without accounts, with start years from 2021 to 2026 and a settled history** that gives the members list a realistic mix: paid ranges, a gap, partly paid years and nothing paid. Ewa and Kuba keep nothing allocated.                                                                                     | D42 (_"Which of the added Members have accounts, Allocations or partly paid years is left to the story spec"_). Owner: _"b"_.  |
+| Q4  | **The scene's Transfer comes from a fictional demo bank export** that the Operator imports (F3). The file also holds more Transfers to settle, a donation, and rows the import leaves out.                                                                                                                                                     | Brief Demo scenario; D27, D30–D32. Owner: _"c, we can import more transfers to settle"_.                                       |
+| Q5  | **The hosted demo is seeded by its workflow** through a new opt-in input, using the same seed. This is the "extend if needed" of Q1: without it, seeding Neon needs a maintainer's machine with the Neon connection in `.env.local`. Read from the Q1 answer and confirmed by the owner with the approval.                                     | Q1; [Cloudflare guide](../../../docs/cloudflare-demo.md) (_"Prepare demo users with the local demo seed"_).                    |
 
 ## 📝 Problem Statement
 
@@ -32,16 +33,16 @@ The brief's MVP goal is _"a working, self-hostable MVP for one Organization, wit
 
 **What happens today** (code at `b5cad8b5`):
 
-- **Setup.** The README and the [development guide](../../docs/development.md) give five commands and a demo seed section. The README's feature list still calls the card, history, import, settlement and members list „planned”, though all have shipped. Sign-up is off (`disableSignUp: true`, [auth.ts:17](../../apps/web/src/server/auth.ts)) and pinned by `member-signs-in.spec.ts` and `auth-routes.test.ts`.
-- **Seed** ([demo-seed.ts](../../apps/web/prisma/demo-seed.ts)). Opt-in through `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and `OPEN_MEMBERS_DEMO_PASSWORD`. Create-or-verify in one transaction, never changing an existing row, aborting with `seed.conflict: <key type>`. It creates the Organization, one Rate (120 zł from 2025; the earliest Rate also covers earlier years, [rate-schedule.ts](../../packages/core/src/rate-schedule.ts)), Ewa (#1, from 2026-01-10) and Kuba (#2, from 2026-02-01) with accounts, and Ola as an Operator with no member profile. No Transfers.
-- **The scene.** It can be played by typing a 240 zł Transfer by hand. The E2E journey [member-sees-history.spec.ts](../../apps/web/e2e/member-sees-history.spec.ts) settles a typed 180 zł Transfer as Kuba 2026 and Ewa 2035 and leaves it settled. The standards' journey _"Operator imports CSV and settles"_ was left to #16 (transfer history spec, Q4), and #16 shipped without Playwright (import spec, Verification), so no E2E test imports a file.
-- **Hosted demo.** The [Cloudflare guide](../../docs/cloudflare-demo.md) seeds Neon by running the local seed with Neon's `.env.local` on a maintainer's machine. The workflow migrates and deploys but never seeds.
+- **Setup.** The README and the [development guide](../../../docs/development.md) give five commands and a demo seed section. The README's feature list still calls the card, history, import, settlement and members list „planned”, though all have shipped. Sign-up is off (`disableSignUp: true`, [auth.ts:17](../../../apps/web/src/server/auth.ts)) and pinned by `member-signs-in.spec.ts` and `auth-routes.test.ts`.
+- **Seed** ([demo-seed.ts](../../../apps/web/prisma/demo-seed.ts)). Opt-in through `OPEN_MEMBERS_ALLOW_DEMO_SEED=1` and `OPEN_MEMBERS_DEMO_PASSWORD`. Create-or-verify in one transaction, never changing an existing row, aborting with `seed.conflict: <key type>`. It creates the Organization, one Rate (120 zł from 2025; the earliest Rate also covers earlier years, [rate-schedule.ts](../../../packages/core/src/rate-schedule.ts)), Ewa (#1, from 2026-01-10) and Kuba (#2, from 2026-02-01) with accounts, and Ola as an Operator with no member profile. No Transfers.
+- **The scene.** It can be played by typing a 240 zł Transfer by hand. The E2E journey [member-sees-history.spec.ts](../../../apps/web/e2e/member-sees-history.spec.ts) settles a typed 180 zł Transfer as Kuba 2026 and Ewa 2035 and leaves it settled. The standards' journey _"Operator imports CSV and settles"_ was left to #16 (transfer history spec, Q4), and #16 shipped without Playwright (import spec, Verification), so no E2E test imports a file.
+- **Hosted demo.** The [Cloudflare guide](../../../docs/cloudflare-demo.md) seeds Neon by running the local seed with Neon's `.env.local` on a maintainer's machine. The workflow migrates and deploys but never seeds.
 
 ## 📝 Prior spec drift
 
-- [Sign-in spec](2026-11-23-access-sign-in.md), Demo seed contract, item 2: _"All emails are on a reserved `.example` domain"_ and _"One Operator, #3, `operator`"_. The code uses `@kaczuszki.club` (changed in #81 at the owner's request) and Ola has no membership number ([demo-seed.ts](../../apps/web/prisma/demo-seed.ts), `DEMO_MEMBERS`, `DEMO_OPERATOR`). The Operator part is the operator-without-membership spec's intended change (D44). The domain is intended too (Q2, D47); this spec supersedes the line.
+- [Sign-in spec](2026-11-23-access-sign-in.md), Demo seed contract, item 2: _"All emails are on a reserved `.example` domain"_ and _"One Operator, #3, `operator`"_. The code uses `@kaczuszki.club` (changed in #81 at the owner's request) and Ola has no membership number ([demo-seed.ts](../../../apps/web/prisma/demo-seed.ts), `DEMO_MEMBERS`, `DEMO_OPERATOR`). The Operator part is the operator-without-membership spec's intended change (D44). The domain is intended too (Q2, D47); this spec supersedes the line.
 - [Member details spec](2026-11-23-member-panel-details.md), Data Model: _"synthetic `.example` emails"_. Same code, same resolution.
-- [D42 record](research/decisions/d42-demo-seed-60-70-members.md): _"on the reserved `.example` domain"_. Superseded by D47.
+- [D42 record](../research/decisions/d42-demo-seed-60-70-members.md): _"on the reserved `.example` domain"_. Superseded by D47.
 
 ## 📝 Proposed Solution
 
@@ -248,7 +249,7 @@ The development guide's demo section points to it and lists the new counts. The 
 ## 📝 Decisions in play
 
 - **Relies on:** Decision 1 (Rate in configuration, no Rate screen); D19 (CSV columns); D22 (Sender name only); D25, D26 (an unmatched or non-dues Transfer); D27, D28, D30–D32 (the import); D35 (paged members list); D42 (60–70 Members; 64 is within it); D44 (Ola is not a Member); N02 (no member editing: the roster exists only through the seed and SQL).
-- **Adds, approved by the owner with this spec:** **D47** — the demo accounts use `@kaczuszki.club`; supersedes the `.example` clause of D42's record. Recorded in [d47](research/decisions/d47-demo-domain-kaczuszki-club.md) and the brief's Decisions table with this spec. Owner: Damian Tarnacki.
+- **Adds, approved by the owner with this spec:** **D47** — the demo accounts use `@kaczuszki.club`; supersedes the `.example` clause of D42's record. Recorded in [d47](../research/decisions/d47-demo-domain-kaczuszki-club.md) and the brief's Decisions table with this spec. Owner: Damian Tarnacki.
 - **Confirmed with the approval:** Q5, seeding the hosted demo from its workflow.
 
 ## 📋 Phasing
@@ -283,7 +284,7 @@ Two PRs. Each phase leaves the app working and `npm run check` green.
 
 ### Wrap-up
 
-9. **Archive the Delta** into `.ai/specs/capabilities/demo.md` (new), in the capability file shape, `Source: .ai/specs/2026-11-28-demo-self-host.md`.
+9. **Archive the Delta** into `.ai/specs/capabilities/demo.md` (new), in the capability file shape, `Source: .ai/specs/implemented/2026-11-28-demo-self-host.md`.
 
 **Done when (PR 1):** `npm run check`, `npm run build`, `npm run test:integration` and `npm run test:e2e` pass, and the guide was followed once locally. **PR 2:** `npm run check` passes and the maintainer's workflow run and the scene on the hosted URL are recorded.
 

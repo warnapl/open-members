@@ -4,17 +4,19 @@
 
 Status: **Approved (revision 3), 2026-11-29.** The product owner approved revision 3 in chat on 2026-11-29 (“approve rev 3”), including the referenced design revision 2 and the workspace breakpoint.
 
+Implemented: [#97](https://github.com/warnapl/open-members/pull/97). Moved to `implemented/` on 2026-12-01.
+
 Issue: [#86](https://github.com/warnapl/open-members/issues/86). Follow-up: [#87](https://github.com/warnapl/open-members/issues/87).
 
-Extends: .ai/specs/2026-11-26-member-panel-card.md
+Extends: .ai/specs/implemented/2026-11-26-member-panel-card.md
 
-Supersedes: .ai/specs/2026-11-26-member-panel-transfer-history.md — sections: shared panel navigation only
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-transfer-history.md — sections: shared panel navigation only
 
-Supersedes: .ai/specs/2026-11-28-access-operator-without-membership.md — sections: navigation presentation only
+Supersedes: .ai/specs/implemented/2026-11-28-access-operator-without-membership.md — sections: navigation presentation only
 
-Supersedes: .ai/specs/2026-11-27-operator-panel-backoffice.md — sections: shared navigation presentation only
+Supersedes: .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md — sections: shared navigation presentation only
 
-Supersedes: .ai/specs/2026-11-26-operator-panel-members-list.md — sections: members-list presentation, compact-only view, presentation controls and associated scenarios only
+Supersedes: .ai/specs/implemented/2026-11-26-operator-panel-members-list.md — sections: members-list presentation, compact-only view, presentation controls and associated scenarios only
 
 ## 📝 TLDR
 
@@ -39,7 +41,7 @@ Members need a simple place to check their card and payments. Operators need an 
 ### Approved design choices
 
 - Use the existing Tailwind `lg` breakpoint (`64rem`, equivalent to 1024 CSS px at the default browser font size) for both workspace navigation variants. This is a viewport breakpoint. The table scrolls inside its own container whenever the columns need more room.
-- Use [design revision 2](../prototypes/application-layout/README.md), including its cyan and neutral surfaces, labelled matrix states and the existing register as the destination for outstanding work.
+- Use [design revision 2](../../prototypes/application-layout/README.md), including its cyan and neutral surfaces, labelled matrix states and the existing register as the destination for outstanding work.
 
 ## 📝 Problem Statement
 
@@ -135,7 +137,7 @@ Keep the full Polish destination names „Mój panel”, „Historia wpłat”, 
 
 ### State coverage and evidence
 
-The [connected design and evidence matrix](../prototypes/application-layout/README.md) use fictional Klub Gumowej Kaczki cases. Screens include paid/unpaid and historical Member cards, own share of a split payment, empty history, details, the overview with work/zero/loading/error, both dues views, the marked register, transfer and CSV forms, deletion impact, settlement, sign-in and the no-membership notice. Before implementation changes, capture the current app's authenticated demo screens for direct comparison. Retest the shipped journeys at desktop and mobile sizes in both system appearances, including keyboard, 200% browser zoom and a screen reader.
+The [connected design and evidence matrix](../../prototypes/application-layout/README.md) use fictional Klub Gumowej Kaczki cases. Screens include paid/unpaid and historical Member cards, own share of a split payment, empty history, details, the overview with work/zero/loading/error, both dues views, the marked register, transfer and CSV forms, deletion impact, settlement, sign-in and the no-membership notice. Before implementation changes, capture the current app's authenticated demo screens for direct comparison. Retest the shipped journeys at desktop and mobile sizes in both system appearances, including keyboard, 200% browser zoom and a screen reader.
 
 ## 📝 Edge Cases & Failure Scenarios
 
@@ -351,7 +353,7 @@ The system SHALL use a consistent visual identity on Member and Operator pages, 
 
 ## 📝 Risks & Impact Review
 
-- Phase 1 is `risk-medium` when shipped on its own as visual work. Phases 2–4 are `risk-high` under [SDLC risk classification](../../SDLC.md#label-state-machine): Phase 2 changes shared workspace navigation, Phase 3 adds an Organization-scoped count, and Phase 4 adds a scoped matrix read and query parameters to a shared route. Apply the higher label to any PR that combines phases. Use `needs-qa` and independent QA for Phases 2–4. Include integration evidence for preserved role boundaries in Phase 2 and denied access and Organization isolation in Phases 3–4. Exercise existing and additive URLs from the consuming side in Phase 4.
+- Phase 1 is `risk-medium` when shipped on its own as visual work. Phases 2–4 are `risk-high` under [SDLC risk classification](../../../SDLC.md#label-state-machine): Phase 2 changes shared workspace navigation, Phase 3 adds an Organization-scoped count, and Phase 4 adds a scoped matrix read and query parameters to a shared route. Apply the higher label to any PR that combines phases. Use `needs-qa` and independent QA for Phases 2–4. Include integration evidence for preserved role boundaries in Phase 2 and denied access and Organization isolation in Phases 3–4. Exercise existing and additive URLs from the consuming side in Phase 4.
 - Protected routes and query semantics retained; view/year additive only. Existing sign-in/out actions, Transfer save/edit/delete/import/settle actions and error codes unchanged. Existing schema unchanged; rolling back presentation code needs no data migration or preference cleanup.
 - Dual-role visibility and pre-start matrix states are the highest UX correctness risks; freeze old navigation and table behavior first, then update characterization tests as intentional change. The existing member-panel navigation and access requirements overlap, so archive both deltas together with implementation, not before.
 - The action-oriented home count and matrix query must remain fresh and scoped. Measure representative 500-member fixture pagination; 50 records and <=200 matrix cells per page, no extra query per row. Do not add dashboard totals, a year-wide unbounded fetch or duplicate financial calculations.
@@ -359,7 +361,7 @@ The system SHALL use a consistent visual identity on Member and Operator pages, 
 
 ## 📝 Decisions in play
 
-The product brief says under D34, “The members list has one row per Member, with the paid years as text, not a column per year.” [D51](research/decisions/d51-member-dues-views.md) replaces the text-only restriction and retains one row per Member and the compact option. [D52](research/decisions/d52-distinct-workspace-navigation.md) replaces shared navigation and the older single-link Operator navigation presentation. D37–D41 role and landing semantics, D33, D35, D45, N02, R01/R06/R09 and D24 govern the design. D15/D17 matching changes are tracked in #87.
+The product brief says under D34, “The members list has one row per Member, with the paid years as text, not a column per year.” [D51](../research/decisions/d51-member-dues-views.md) replaces the text-only restriction and retains one row per Member and the compact option. [D52](../research/decisions/d52-distinct-workspace-navigation.md) replaces shared navigation and the older single-link Operator navigation presentation. D37–D41 role and landing semantics, D33, D35, D45, N02, R01/R06/R09 and D24 govern the design. D15/D17 matching changes are tracked in #87.
 
 ## 📋 Phasing
 
@@ -371,7 +373,7 @@ The product brief says under D34, “The members list has one row per Member, wi
 
 One cohesive specification because the shared identity and role-specific application structure are the product capability; phases are independently testable and shippable. Do not make #87 a prerequisite. Separate implementation PRs are allowed if each phase leaves the app usable, and capability archival accompanies the phase implementing its Delta.
 
-Under [ADR-0005](../../docs/adr/0005-gitflow-branching.md), the design branch and implementation branches start from `develop`, and their PRs target `develop`. The design PR references #86. Issue closure belongs to the implementation PR that completes #86 and meets its acceptance criteria.
+Under [ADR-0005](../../../docs/adr/0005-gitflow-branching.md), the design branch and implementation branches start from `develop`, and their PRs target `develop`. The design PR references #86. Issue closure belongs to the implementation PR that completes #86 and meets its acceptance criteria.
 
 ## 📋 Implementation Plan
 

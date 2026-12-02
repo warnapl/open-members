@@ -2,12 +2,13 @@
 
 > ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Resolved decisions › Q3, in part (the block's Member selector lists every Member with no search; D54). Current state: see the new spec.
 
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part (the offer is its own core function, not a ledger field, and is capped at what the year owes, not through `spreadExcess`); Edge Cases › E8, in part (Q5: a row's year list disables a year the Member's other rows hold; the save still refuses a repeat)
+Supersedes: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md — sections: Resolved decisions › Q4; Proposed Solution › 5. Pages and components, the Member block's empty rows; Dependencies › Downstream and Implementation Plan › Follow-ups, the #24 lines, in part (the offer is its own core function, not a ledger field, and is capped at what the year owes, not through `spreadExcess`); Edge Cases › E8, in part (Q5: a row's year list disables a year the Member's other rows hold; the save still refuses a repeat)
 
 Status: **Approved, 2026-11-27.** The owner answered Q1–Q4 (Q4 was raised by the scope review) and approved the spec on 2026-11-27. Q5 was added by the owner on 2026-11-27, during implementation (PR #78).
+Implemented: [#78](https://github.com/warnapl/open-members/pull/78). Moved to `implemented/` on 2026-12-01.
 Story: [#24](https://github.com/warnapl/open-members/issues/24) `settlement/oldest-year-first` · Epic [#8](https://github.com/warnapl/open-members/issues/8) · Depends on [#17](https://github.com/warnapl/open-members/issues/17) (merged as `34ee9736`)
-Design authority: [product brief](product-brief.md) (Key flows F1 step 4 and F2 step 3; R02, R04, R05, R09; D15, D17, D18, D29, D36; N02, N03) · [engineering standards](engineering-standards.md) (Where dues logic belongs: _"The allocation suggestion (oldest unpaid year first)"_) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (Q4, Q7, section 5)
-Reference, not an accepted design (D36): [F1 discovery prototype, revision 001](../prototypes/discovery/f1-add-transfer-and-settle/revision-001/README.md), assumption P04, adopted with the changes in Q2 and Q3.
+Design authority: [product brief](../product-brief.md) (Key flows F1 step 4 and F2 step 3; R02, R04, R05, R09; D15, D17, D18, D29, D36; N02, N03) · [engineering standards](../engineering-standards.md) (Where dues logic belongs: _"The allocation suggestion (oldest unpaid year first)"_) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (Q4, Q7, section 5)
+Reference, not an accepted design (D36): [F1 discovery prototype, revision 001](../../prototypes/discovery/f1-add-transfer-and-settle/revision-001/README.md), assumption P04, adopted with the changes in Q2 and Q3.
 
 ## 📝 TLDR
 
@@ -250,7 +251,7 @@ The system SHALL fill a row added with „Dodaj rok” with the oldest year afte
 
 ## 📝 Backward compatibility
 
-Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
+Checked against [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md):
 
 - **§1 Schema, §2 Environment variables, §3 HTTP, §5 Error codes, §6 Tooling:** no change.
 - **§4 Core exports:** one new export, `offerAllocation`. Nothing renamed or changed.
@@ -289,7 +290,7 @@ One PR, `feat(web): offer the oldest unpaid year when settling` (#24). Each step
 **Phase 4: Journeys, archive and QA.** Prerequisite: Docker.
 
 5. Update and extend `apps/web/e2e/settle-transfer.spec.ts` (Verification plan). **Exit:** `npm run build`, `npm run test:e2e`.
-6. **Archive the Delta** into `.ai/specs/capabilities/settlement.md`: replace „The settle screen shows the Transfer and every Member”, add the two new requirements, each with `Source: .ai/specs/2026-11-27-settlement-oldest-year-first.md`. Remove the `Q4 … #24` comment in `settle-form-state.ts`. Run `npm run check`, `npm run build`, `npm run test:e2e`, then M1–M3 with screenshots and the tested SHA in the PR. **Exit:** all green; M1, M2 and M3's keyboard and width checks passed.
+6. **Archive the Delta** into `.ai/specs/capabilities/settlement.md`: replace „The settle screen shows the Transfer and every Member”, add the two new requirements, each with `Source: .ai/specs/implemented/2026-11-27-settlement-oldest-year-first.md`. Remove the `Q4 … #24` comment in `settle-form-state.ts`. Run `npm run check`, `npm run build`, `npm run test:e2e`, then M1–M3 with screenshots and the tested SHA in the PR. **Exit:** all green; M1, M2 and M3's keyboard and width checks passed.
 
 **Follow-ups (handoffs, no tracker edits made by this spec):**
 

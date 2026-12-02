@@ -1,19 +1,20 @@
 # Member panel: a Member sees their own Transfer history
 
-> ⚠️ Superseded by `.ai/specs/2026-11-27-member-panel-neutral-wording.md` (2026-11-27) — sections: the wording of the note above the list and of the empty state (P4). Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” in the navigation. Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-28-demo-self-host.md` (2026-11-28) — sections: Resolved decisions › Q4 and the E2E journey `e2e/member-sees-history.spec.ts` (now the imported demo scene). Current state: see the new spec.
-> ⚠️ Superseded by `.ai/specs/2026-11-29-application-layout.md` (2026-11-29) — sections: shared panel navigation only. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-member-panel-neutral-wording.md` (2026-11-27) — sections: the wording of the note above the list and of the empty state (P4). Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” in the navigation. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-28-demo-self-host.md` (2026-11-28) — sections: Resolved decisions › Q4 and the E2E journey `e2e/member-sees-history.spec.ts` (now the imported demo scene). Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-29-application-layout.md` (2026-11-29) — sections: shared panel navigation only. Current state: see the new spec.
 
-Extends: .ai/specs/2026-11-23-member-panel-details.md
-Extends: .ai/specs/2026-11-26-settlement-settle-transfer.md
-Extends: .ai/specs/2026-11-24-operator-panel-add-transfer.md
-Supersedes: .ai/specs/2026-11-26-member-panel-card.md — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues, so it never extracts the shared loading of a Member's dues; #22 does)
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Dependencies › Downstream and Implementation Plan › Follow-ups, the "#18, #21, #22" line, in part (#18 reads Allocations only, not `dues_rates`, the start date or the ledger)
+Extends: .ai/specs/implemented/2026-11-23-member-panel-details.md
+Extends: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md
+Extends: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md
+Supersedes: .ai/specs/implemented/2026-11-26-member-panel-card.md — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues, so it never extracts the shared loading of a Member's dues; #22 does)
+Supersedes: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md — sections: Dependencies › Downstream and Implementation Plan › Follow-ups, the "#18, #21, #22" line, in part (#18 reads Allocations only, not `dues_rates`, the start date or the ledger)
 
 Status: **Approved (revision 1), 2026-11-26.** The owner approved revision 1 on 2026-11-26, with the partial supersession of the #21 spec's Follow-up it proposes. The owner answered Q1–Q4 on 2026-11-26 (all "a"); the skeleton's defaults P1–P7 drew no objection. Revision 1 applies a fresh-context scope review (10 findings, all applied).
+Implemented: [#63](https://github.com/warnapl/open-members/pull/63). Moved to `implemented/` on 2026-12-01.
 Story: [#18](https://github.com/warnapl/open-members/issues/18) `member-panel/transfer-history` · Epic [#6](https://github.com/warnapl/open-members/issues/6) · Depends on [#17](https://github.com/warnapl/open-members/issues/17) (the #17 spec's PR 2, approved, not built) and, for the E2E journey, the #21 spec's PR 1 (approved, not built)
-Design authority: [product brief](product-brief.md) (Member panel; R02, R03, R06; Demo scenario; Later: arrears view) · [engineering standards](engineering-standards.md) (Routes: `/me/payments`; Test placement: "member sees updated history") · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (Q9, AC4 stage 2; Follow-ups: `formatMoney`) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (Data Model, Follow-ups) · [#19 spec](2026-11-26-operator-panel-edit-transfer.md) (hard delete) · [#21 spec](2026-11-26-member-panel-card.md) (Q3, Playwright, surface helpers) · [ADR-0004](../../docs/adr/0004-money-minor-units-and-currency.md)
+Design authority: [product brief](../product-brief.md) (Member panel; R02, R03, R06; Demo scenario; Later: arrears view) · [engineering standards](../engineering-standards.md) (Routes: `/me/payments`; Test placement: "member sees updated history") · [#15 spec](2026-11-24-operator-panel-add-transfer.md) (Q9, AC4 stage 2; Follow-ups: `formatMoney`) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (Data Model, Follow-ups) · [#19 spec](2026-11-26-operator-panel-edit-transfer.md) (hard delete) · [#21 spec](2026-11-26-member-panel-card.md) (Q3, Playwright, surface helpers) · [ADR-0004](../../../docs/adr/0004-money-minor-units-and-currency.md)
 
 ## 📝 TLDR
 
@@ -308,7 +309,7 @@ Frozen by: `apps/web/src/features/auth/panel-nav.test.ts`
 
 ## 📝 Backward compatibility
 
-Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
+Checked against [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md):
 
 - **§1 Schema:** none.
 - **§2 Environment variables:** none.

@@ -59,9 +59,9 @@ Before the first `npm run test:e2e`, install Playwright’s Chromium with `npx p
 
 ## Repository layout
 
-| Path                                | What it contains                                                                                                                                      |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/core`](../packages/core) | Pure TypeScript membership and dues rules. See [ADR-0002](adr/0002-core-boundary.md).                                                                 |
-| [`apps/web`](../apps/web)           | The Next.js app, Prisma schema, and migrations                                                                                                        |
-| [`.ai/specs`](../.ai/specs)         | The [product brief](../.ai/specs/product-brief.md), [engineering standards](../.ai/specs/engineering-standards.md), story specs, and product research |
-| [`docs`](.)                         | [Architecture](architecture.md), [decision records](adr), and [hosting options](hosting-options.md)                                                   |
+| Path                                | What it contains                                                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`packages/core`](../packages/core) | Pure TypeScript membership and dues rules. See [ADR-0002](adr/0002-core-boundary.md).                                                                                                                                          |
+| [`apps/web`](../apps/web)           | The Next.js app, Prisma schema, and migrations                                                                                                                                                                                 |
+| [`.ai/specs`](../.ai/specs)         | The [product brief](../.ai/specs/product-brief.md), [engineering standards](../.ai/specs/engineering-standards.md), story specs still to build (built ones in [`implemented`](../.ai/specs/implemented)), and product research |
+| [`docs`](.)                         | [Architecture](architecture.md), [decision records](adr), and [hosting options](hosting-options.md)                                                                                                                            |

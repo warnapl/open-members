@@ -200,7 +200,7 @@ Any non-zero exit fails the gate and blocks the PR. The implementing skills run 
 
 `main` holds released code only, and the maintainer decides when `develop` holds enough to release. There is no schedule and no release branch.
 
-1. On `develop`, merge the version bump (`chore(release): set the version to X.Y.Z`) and the changelog entry (`om-auto-update-changelog`) as ordinary PRs.
+1. On `develop`, merge the version bump (`chore(release): set the version to X.Y.Z`) and the changelog entry (`om-auto-update-changelog`) as ordinary PRs. Before them, run `om-ai-context-maintenance` so the specs built for this release move to `.ai/specs/implemented` in their own PR.
 2. Open a PR from `develop` to `main` titled `chore(release): X.Y.Z` and merge it with a **merge commit**, never a squash. A squash would make `main` and `develop` diverge.
 3. Tag the merge commit `vX.Y.Z` and publish the GitHub release from the changelog entry.
 

@@ -1,21 +1,22 @@
 # Member panel: a Member's home shows their card
 
-> ⚠️ Superseded by `.ai/specs/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL in the manual test steps. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the label „Panel zarządu” and the `/operator` URL in the manual test steps. Current state: see the new spec.
 
-> ⚠️ Superseded by `.ai/specs/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues and extracts nothing; #22 extracts the shared loading). Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-26-member-panel-transfer-history.md` (2026-11-26) — sections: Dependencies › Parallel and Implementation Plan › Follow-ups, the "#18 and #22" lines, in part (#18 reads no dues and extracts nothing; #22 extracts the shared loading). Current state: see the new spec.
 
-> ⚠️ Superseded by `.ai/specs/2026-11-26-operator-panel-members-list.md` (2026-11-26) — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part; Implementation Plan › Follow-ups, the "#18 and #22" line, in part (`getOwnCard` loads dues through the shared `loadMemberDues`, extracted by whichever of #21 PR 2 and #22 merges second). Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-26-operator-panel-members-list.md` (2026-11-26) — sections: Proposed Solution › PR 2 › Query, the bullet on reading the profile, Allocations and `dues_rates`, in part; Implementation Plan › Follow-ups, the "#18 and #22" line, in part (`getOwnCard` loads dues through the shared `loadMemberDues`, extracted by whichever of #21 PR 2 and #22 merges second). Current state: see the new spec.
 
-> ⚠️ Superseded by `.ai/specs/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/implemented/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: the demo seed's settled Transfer for Ola (Proposed Solution › PR 2 › Demo seed) and the Delta scenario „Operator opens the home page”. Current state: see the new spec.
 
-Extends: .ai/specs/2026-11-23-member-panel-details.md
-Extends: .ai/specs/2026-11-23-access-sign-in.md
-Supersedes: .ai/specs/2026-11-26-settlement-settle-transfer.md — sections: Data Model › Seed and builders, one sentence ("… Ola shows an unpaid 2025"); Implementation Plan › Follow-ups, #25 line, in part ("the demo Transfers stay with #25", except Ola's one demo Transfer)
-Supersedes: .ai/specs/2026-11-24-operator-panel-add-transfer.md — sections: Scope and exclusions, one line, in part ("Demo seed Transfers. The demo data belongs to #25.", except Ola's one demo Transfer)
+Extends: .ai/specs/implemented/2026-11-23-member-panel-details.md
+Extends: .ai/specs/implemented/2026-11-23-access-sign-in.md
+Supersedes: .ai/specs/implemented/2026-11-26-settlement-settle-transfer.md — sections: Data Model › Seed and builders, one sentence ("… Ola shows an unpaid 2025"); Implementation Plan › Follow-ups, #25 line, in part ("the demo Transfers stay with #25", except Ola's one demo Transfer)
+Supersedes: .ai/specs/implemented/2026-11-24-operator-panel-add-transfer.md — sections: Scope and exclusions, one line, in part ("Demo seed Transfers. The demo data belongs to #25.", except Ola's one demo Transfer)
 
 Status: **Approved (revision 1), 2026-11-26.** The owner approved revision 1 on 2026-11-26, with the demo seed change and the docs amendments it proposes. The owner answered Q1–Q3 on 2026-11-26 and allowed a demo seed change. Revision 1 applies a fresh-context scope review (11 findings, all applied).
+Implemented: [#60](https://github.com/warnapl/open-members/pull/60), [#55](https://github.com/warnapl/open-members/pull/55). Moved to `implemented/` on 2026-12-01.
 Story: [#21](https://github.com/warnapl/open-members/issues/21) `member-panel/card` · Epic [#6](https://github.com/warnapl/open-members/issues/6) · Depends on [#11](https://github.com/warnapl/open-members/issues/11) (merged) and [#20](https://github.com/warnapl/open-members/issues/20) with [#23](https://github.com/warnapl/open-members/issues/23) (the #17 spec's PR 1 and PR 2, approved, not built)
-Design authority: [product brief](product-brief.md) (Member panel; D08, D09; R06; Glossary, paid-through date; Later: arrears view) · [engineering standards](engineering-standards.md) · [sign-in spec](2026-11-23-access-sign-in.md) (Q8, Q12) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 1, Seed and builders, Follow-ups for #21) · [ADR-0001](../../docs/adr/0001-tech-stack.md) (Playwright 1.65)
+Design authority: [product brief](../product-brief.md) (Member panel; D08, D09; R06; Glossary, paid-through date; Later: arrears view) · [engineering standards](../engineering-standards.md) · [sign-in spec](2026-11-23-access-sign-in.md) (Q8, Q12) · [#17 spec](2026-11-26-settlement-settle-transfer.md) (section 1, Seed and builders, Follow-ups for #21) · [ADR-0001](../../../docs/adr/0001-tech-stack.md) (Playwright 1.65)
 
 ## 📝 TLDR
 
@@ -356,7 +357,7 @@ The system SHALL return only the caller's own card, whatever the request's path,
 
 ## 📝 Backward compatibility
 
-Checked against [BACKWARD_COMPATIBILITY.md](../../BACKWARD_COMPATIBILITY.md):
+Checked against [BACKWARD_COMPATIBILITY.md](../../../BACKWARD_COMPATIBILITY.md):
 
 - **§1 Schema:** none.
 - **§2 Environment variables:** none. `OPEN_MEMBERS_E2E_*` are set by the test harness for its own tests and never read by the app.

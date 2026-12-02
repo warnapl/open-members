@@ -73,6 +73,7 @@ async function SettleTransfer({ params, searchParams }: Pick<Props, "params" | "
               lastYear: form.lastYear,
               members: form.members,
             }}
+            suggestion={form.suggestion}
             from={from}
             cursor={form.cursor}
           />

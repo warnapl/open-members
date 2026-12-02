@@ -22,7 +22,12 @@ import {
 import { parseAmountText, toMinorUnits } from "@/features/money/amount";
 import { formatMoney } from "@/features/money/format";
 import { formatCalendarDate } from "@/features/dates/format";
-import type { SettleMember, SettleTransfer } from "../queries";
+import type {
+  SettleMember,
+  SettleSuggestion,
+  SettleSuggestionFill,
+  SettleTransfer,
+} from "../queries";
 
 // The settle form's screen state and the numbers it shows (settle-transfer spec, section 5).
 // Pure functions, so they are tested without a browser. The core computes every due amount
@@ -66,6 +71,46 @@ export const INITIAL_SETTLE_FORM_STATE: SettleFormState = {
   announcement: "",
   nextKey: 1,
 };
+
+/**
+ * The state the form opens with (#87, Q3): the suggestion's filled-in rows when it has any,
+ * otherwise no Member. The page renders the hidden `allocations` field from it on the server,
+ * so a filled-in suggestion saves without JavaScript. A Member the form does not list is
+ * skipped; the server listed every one it suggests.
+ */
+export function initialSettleFormState(
+  context: SettleFormContext,
+  fill: readonly SettleSuggestionFill[] | null,
+): SettleFormState {
+  if (!fill) return INITIAL_SETTLE_FORM_STATE;
+  let nextKey = INITIAL_SETTLE_FORM_STATE.nextKey;
+  const blocks = fill
+    .filter((entry) => context.member(entry.memberId) !== undefined)
+    .map((entry): MemberBlock => {
+      const key = nextKey++;
+      return {
+        key,
+        memberId: entry.memberId,
+        rows: entry.rows.map((row) => ({
+          key: nextKey++,
+          year: String(row.year),
+          amount: amountText(row.amountMinor, context.digits),
+        })),
+      };
+    });
+  return { ...INITIAL_SETTLE_FORM_STATE, blocks, nextKey };
+}
+
+/** The suggestion's reasons for one Member: from the fill, else from the candidates. */
+export function suggestionReasons(
+  suggestion: SettleSuggestion,
+  memberId: string,
+): SettleSuggestionFill["reasons"] {
+  const entry =
+    suggestion.fill?.find((filled) => filled.memberId === memberId) ??
+    suggestion.candidates.find((candidate) => candidate.memberId === memberId);
+  return entry?.reasons ?? [];
+}
 
 export type SettleFormEvent =
   /** A Member chosen in the search (#87): added at once with their offer. */

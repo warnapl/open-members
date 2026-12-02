@@ -107,7 +107,8 @@ test("an Operator skips one Transfer, settles the rest in order and reaches the 
   await expect(shown(page, `Wcześniej na liście: ${before + 1}`)).toBeVisible();
   // The left Transfer's page stays in the DOM, hidden; its controls must not take focus.
   await page.waitForLoadState("networkidle");
-  await shown(page, "Wyszukaj członka").click();
+  // The label exactly: „Brak sugestii. Wyszukaj członka.” above it holds the same words.
+  await shown(page, /^Wyszukaj członka$/).click();
   await expect(page.getByRole("combobox", { name: "Wyszukaj członka" })).toBeFocused();
 
   // At 1440 px the queue pane lists every unsettled Transfer: those earlier, the skipped one

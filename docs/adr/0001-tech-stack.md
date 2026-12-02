@@ -48,6 +48,10 @@ We use **TypeScript on Node.js**, managed with **npm workspaces**.
 **Security overrides (root `package.json` `overrides`):**
 
 - `effect` is forced to `3.22.5`. `@prisma/config` 7.10.1, used only by the Prisma CLI at development time, pins `effect@3.20.0`. That version is affected by GHSA-7589-6fvf-x4pw, a high-severity ReDoS. Remove the override when Prisma ships a patched `@prisma/config`.
+- `ws` is forced to `8.23.1` under `miniflare`, which `wrangler` uses for local development. `miniflare` pins `ws@8.21.0`, which is affected by GHSA-37g9-w4hg-h9qr, a high-severity memory-exhaustion DoS. Remove the override when `miniflare` asks for `ws` 8.23.1 or newer.
+- `terser` is forced to `5.51.4` under `@node-minify/terser`, which `@opennextjs/aws` uses to minify the Cloudflare bundle. It pins `terser@5.46.0`, which is affected by GHSA-6jpm-p5cq-9q44, a moderate-severity source leak in source maps. Remove the override when `@node-minify/terser` asks for `terser` 5.51.4 or newer.
+
+`scripts/ci/stale-overrides.mjs` runs in CI's „Dependency audit” job. It fails once every package that depends on an overridden package asks for the patched version or newer, which is usually on the pull request that upgrades the parent.
 
 **Setup decisions (2026-11-23, app skeleton):**
 

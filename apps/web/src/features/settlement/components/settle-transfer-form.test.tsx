@@ -841,7 +841,11 @@ describe("SettleTransferForm markup", () => {
     expect(primary).toContain('type="submit"');
     expect(primary).toContain('name="then"');
     expect(primary).toContain('value="next"');
-    expect(html).toContain('<p role="status" class="text-sm"></p>');
+    // The one status region, at the top, reads the suggestion's state (#87).
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toContain(
+      '<p role="status" class="font-semibold">Brak sugestii. Wyszukaj członka.</p>',
+    );
   });
 
   it("puts the search after the blocks and names it „Dodaj członka” once a Member is added", () => {
@@ -849,7 +853,6 @@ describe("SettleTransferForm markup", () => {
 
     expect(html).toMatch(/<label[^>]*for="settle-member"[^>]*>Dodaj członka<\/label>/);
     expect(html.indexOf('id="settle-member"')).toBeGreaterThan(html.indexOf("Usuń członka"));
-    expect(html.indexOf('id="settle-member"')).toBeLessThan(html.indexOf('role="status"'));
     expect(html).not.toContain("Wybierz członka z listy.");
   });
 
@@ -1169,7 +1172,9 @@ describe("the suggestion (#87, D53)", () => {
       const html = render({ suggestion: candidates(outcome) });
 
       expect(html).toContain(message);
-      expect(html.includes(`<p class="font-semibold text-attention">${message}`)).toBe(warn);
+      expect(
+        html.includes(`<p role="status" class="font-semibold text-attention">${message}`),
+      ).toBe(warn);
       expect(html).toMatch(
         new RegExp(
           `${EWA_RE}.*<button[^>]*type="button"[^>]*>Dodaj<span class="sr-only">: ${EWA_RE}</span></button>.*pasuje kilku członków`,
@@ -1189,6 +1194,18 @@ describe("the suggestion (#87, D53)", () => {
     expect(html).toContain("Brak sugestii. Wyszukaj członka.");
     expect(html).not.toContain("Powody sugestii");
     expect(html.indexOf("Brak sugestii")).toBeLessThan(html.indexOf("Wyszukaj członka</label>"));
+  });
+
+  it("announces the Operator's last action in the status, then reads the suggestion again", () => {
+    const added = run([{ type: "addMember", memberId: EWA }]).state;
+    const html = render({ suggestion: candidates("ambiguous"), state: added });
+
+    expect(added.announcement).not.toBe("");
+    expect(html).toContain(`<p role="status" class="font-semibold">${added.announcement}</p>`);
+    expect(html).not.toContain("Kilku członków pasuje");
+    expect(render({ suggestion: candidates("ambiguous") })).toContain(
+      '<p role="status" class="font-semibold text-attention">Kilku członków pasuje',
+    );
   });
 
   it("shows an added candidate as „Dodany” instead of „Dodaj”", () => {

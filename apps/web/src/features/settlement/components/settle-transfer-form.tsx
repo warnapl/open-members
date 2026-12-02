@@ -262,6 +262,7 @@ export function SettleTransferFormView({
       {/* The suggestion's status at the top of „Przypisania” (#87 design). */}
       <SuggestionPanel
         suggestion={suggestion}
+        announcement={state.announcement}
         context={context}
         added={added}
         onAdd={(memberId) => onEvent({ type: "addMember", memberId })}
@@ -292,9 +293,6 @@ export function SettleTransferFormView({
         inputRef={pickerRef}
       />
 
-      <p role="status" className="text-sm">
-        {state.announcement}
-      </p>
       <p className="rounded-lg bg-muted p-4 font-semibold tabular-nums">
         {totalsText(context, state)}
       </p>
@@ -363,14 +361,21 @@ const SUGGESTION_WARNINGS = new Set(["ambiguous", "not_whole"]);
  * #87: the suggestion's status and its candidates, each with their reasons and a „Dodaj”
  * that adds them with their offer. Under a filled-in suggestion, the candidates not filled
  * in are folded under „Inne dopasowania”.
+ *
+ * The status is the form's one `role="status"` region (spec, Suggestion states): it reads
+ * the suggestion's state until the Operator's last action announces something, and again
+ * once an action clears it.
  */
 export function SuggestionPanel({
   suggestion,
+  announcement,
   context,
   added,
   onAdd,
 }: {
   suggestion: SettleSuggestion;
+  /** What the Operator's last action announced, or "" for nothing. */
+  announcement: string;
   context: SettleFormContext;
   /** The Members that have a block: their candidate reads „Dodany” instead of „Dodaj”. */
   added: ReadonlySet<string>;
@@ -400,12 +405,13 @@ export function SuggestionPanel({
       )}
     >
       <p
+        role="status"
         className={cn(
           "font-semibold",
-          SUGGESTION_WARNINGS.has(suggestion.outcome) && "text-attention",
+          announcement === "" && SUGGESTION_WARNINGS.has(suggestion.outcome) && "text-attention",
         )}
       >
-        {SUGGESTION_MESSAGES[suggestion.outcome]}
+        {announcement === "" ? SUGGESTION_MESSAGES[suggestion.outcome] : announcement}
       </p>
       {filled ? (
         others.length > 0 ? (

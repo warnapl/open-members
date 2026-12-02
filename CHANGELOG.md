@@ -1,3 +1,44 @@
+# 0.2.0 (2026-12-02)
+
+## Highlights
+
+<!-- TODO: Highlights — auto-update-changelog leaves this blank for the human author to fill in. -->
+
+## ✨ Features
+
+- ✨ Members and Operators get distinct workspaces, with a switch for dual-role accounts and a „Zaplecze” overview (fixes #86). (#97) _(@warnaa)_
+- ✨ Operators search Members by name in the settle form, ignoring case and Polish letters. (#99) _(@warnaa)_
+- ✨ Operators settle waiting Transfers one after another, oldest first, without returning to the register. (#100) _(@warnaa)_
+- ✨ Members and Operators choose a light, dark or system appearance in both workspaces (fixes #101). (#104) _(@warnaa)_
+- ✨ The settle screen suggests Members from a Transfer's title and Sender and fills in the form when the match is unambiguous (fixes #87). (#106) _(@warnaa)_
+
+## 🔒 Security
+
+- 🔒 Update `cross-spawn` to 7.1.2 to fix a command injection advisory (GHSA-ghv9-86vm-4v8m). (#105) _(@warnaa)_
+
+## 🛠️ Improvements
+
+- 🛠️ Bump `@types/node` from 24.19.2 to 26.6.6. (#93)
+- 🛠️ Bump `@testcontainers/postgresql` from 12.2.1 to 12.2.2. (#94)
+- 🛠️ Bump `wrangler` from 4.164.0 to 4.166.0. (#95)
+- 🛠️ Move specs whose work has all merged to `.ai/specs/implemented/`. (#102) _(@warnaa)_
+- 🛠️ Patch `ws` and `terser` for new advisories, and flag stale npm overrides. (#108) _(@warnaa)_
+
+## 📝 Specs & Documentation
+
+- 📝 Adopt gitflow: `develop` integrates new work and `main` holds released code only. (#90) _(@warnaa)_
+- 📝 Record the approved application layout spec. (#91) _(@warnaa)_
+- 📝 Record in the product brief that the MVP shipped as 0.1.0, and what comes next. (#92) _(@warnaa)_
+- 📝 Add the settle workbench spec: Member search, settling in order and suggestions. (#98) _(@warnaa)_
+- 📝 Add the appearance switch story spec. (#103) _(@warnaa)_
+- 📝 Refresh the README features and screenshots for the new workspaces. (#109) _(@warnaa)_
+
+## 👥 Contributors
+
+- @warnaa
+
+---
+
 # 0.1.0 (2026-11-29)
 
 ## Highlights

@@ -87,7 +87,10 @@ export type SuggestionOutcome =
   | "ambiguous"
   | "not_whole"
   | "currency_mismatch"
-  /** Candidates exist, but none qualifies for filling. */
+  /**
+   * Candidates exist, but none qualifies for filling, or one Member's amount would spread over
+   * several years while another Member is also a candidate.
+   */
   | "candidates_only"
   /** No candidates. */
   | "none";
@@ -316,10 +319,12 @@ function fillRows(
  * decides whether a set fits. A membership number in a title is not evidence.
  *
  * `members` come in the order the picker lists them, which also breaks ties. The fill rule:
- * the Members named by unambiguous spans in order of first mention, else a consistent Sender
- * history's set; refused as `ambiguous` when any span names several Members, as
- * `currency_mismatch` when the Transfer is not in the Rate schedule's currency, and as
- * `not_whole` unless the offered rows give every Member a positive amount and add up to it.
+ * the Members the title names unambiguously, in order of first mention; when it names nobody,
+ * those the Sender names; else a consistent Sender history's set. Refused as `ambiguous` when
+ * any span names several Members, as `currency_mismatch` when the Transfer is not in the Rate
+ * schedule's currency, as `not_whole` unless the offered rows give every Member a positive
+ * amount and add up to it, and as `candidates_only` when one Member's amount spreads over
+ * several years while another Member is a candidate too.
  */
 export function suggestSettlement(
   transfer: SuggestionTransfer,
@@ -401,10 +406,14 @@ export function suggestSettlement(
     fill: null,
     outcome,
   });
-  let set = [...evidence.values()]
-    .filter((entry) => entry.named.size > 0)
-    .sort((left, right) => left.firstMention - right.firstMention)
-    .map((entry) => entry.name);
+  // The title decides: a Sender who is a Member may be paying for the Members it names.
+  const namedIn = (field: Field) =>
+    [...evidence.values()]
+      .filter((entry) => entry.named.has(field))
+      .sort((left, right) => left.firstMention - right.firstMention)
+      .map((entry) => entry.name);
+  let set = namedIn("title");
+  if (set.length === 0) set = namedIn("sender");
   if (set.length === 0 && consistentSet) set = consistentSet;
 
   if (ambiguous) return refuse("ambiguous");
@@ -413,6 +422,10 @@ export function suggestSettlement(
 
   const rows = fillRows(set, transfer.amount, ledgers, lastYear);
   if (!rows) return refuse("not_whole");
+  // One Member over several years competes with another candidate, who may be the one the
+  // rest of the amount is for: the Operator chooses.
+  const spread = rows.length === 1 && rows[0]!.rows.length > 1;
+  if (spread && evidence.size > 1) return refuse("candidates_only");
   return {
     candidates,
     fill: rows.map(({ name, rows: memberRows }) => ({

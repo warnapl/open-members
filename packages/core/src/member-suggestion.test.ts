@@ -329,8 +329,8 @@ describe("suggestSettlement: names", () => {
       ["Nowak-Jeziorańska Ewa 2026 – 12000"],
     ],
     [
-      "the fill follows the order of first mention, title before Sender",
-      { title: "Składka Ola Nowicka", sender: "ADAM NOWICKI", amount: 24_000 },
+      "the fill follows the order of first mention",
+      { title: "Składka Ola Nowicka i Adam Nowicki", sender: "X", amount: 24_000 },
       "filled",
       ["Nowicka Ola 2026 – 12000", "Nowicki Adam 2026 – 12000"],
     ],
@@ -373,9 +373,8 @@ describe("suggestSettlement: names", () => {
       ["Anna", "Kowalska", "2026-01-01", []],
       ["Jan", "Kowalski", "2026-01-01", []],
     ]);
-    expect(suggest({ title, sender: "X", amount: 24_000, roster: owesEveryYear }).fill).toEqual([
+    expect(suggest({ title, sender: "X", amount: 12_000, roster: owesEveryYear }).fill).toEqual([
       "Kowalska Anna 2026 – 12000",
-      "Kowalska Anna 2027 – 12000",
     ]);
   });
 
@@ -578,6 +577,25 @@ describe("suggestSettlement: Sender history", () => {
     ).toEqual(["Lewandowski Marek 2026 – 12000"]);
   });
 
+  it("refuses one named Member over several years when the history lists another", () => {
+    expect(
+      suggest({
+        title: "Składka Kuba Wiśniewski",
+        sender: "ANNA NOWAK",
+        amount: 24_000,
+        history: [["ANNA NOWAK", ["Nowak Ewa", "Wiśniewski Kuba"]]],
+        roster,
+      }),
+    ).toEqual({
+      outcome: "candidates_only",
+      fill: null,
+      candidates: [
+        "Wiśniewski Kuba: name_in_title, history 1",
+        "Nowak Ewa: history 1, surname in sender",
+      ],
+    });
+  });
+
   it("ignores other Senders and Members no longer listed", () => {
     expect(
       suggest({
@@ -655,11 +673,52 @@ describe("suggestSettlement: the fill rule", () => {
   });
 
   it("spreads one Member's amount over the owing years until it runs out", () => {
-    expect(suggest({ title: "Kuba Wiśniewski", sender: "X", amount: 30_000 }).fill).toEqual([
-      "Wiśniewski Kuba 2026 – 12000",
-      "Wiśniewski Kuba 2027 – 12000",
-      "Wiśniewski Kuba 2028 – 6000",
+    const roster = club([["Kuba", "Wiśniewski", "2026-02-01", []]]);
+    expect(suggest({ title: "Kuba Wiśniewski", sender: "X", amount: 30_000, roster }).fill).toEqual(
+      [
+        "Wiśniewski Kuba 2026 – 12000",
+        "Wiśniewski Kuba 2027 – 12000",
+        "Wiśniewski Kuba 2028 – 6000",
+      ],
+    );
+  });
+
+  it("refuses one Member over several years while another Member is a candidate", () => {
+    // Only „Maria Kowalscy” is a span, so Jan, named by his surname alone, may be the rest.
+    expect(
+      suggest({ title: "Składka Jan oraz Maria Kowalscy", sender: "X", amount: 24_000 }),
+    ).toEqual({
+      outcome: "candidates_only",
+      fill: null,
+      candidates: ["Kowalska Maria: name_in_title", "Kowalski Jan: surname in title"],
+    });
+    // One year for her alone still fills, with Jan listed.
+    expect(
+      suggest({ title: "Składka Jan oraz Maria Kowalscy", sender: "X", amount: 12_000 }).fill,
+    ).toEqual(["Kowalska Maria 2026 – 12000"]);
+  });
+
+  it("lets the title decide: a Sender who is a Member and pays for someone else is listed, not filled", () => {
+    const roster = club([
+      ["Zosia", "Kowalska", "2026-01-01", []],
+      ["Jan", "Kowalski", "2026-01-01", []],
     ]);
+    const transfer = { title: "Składka Zosia Kowalska", sender: "JAN KOWALSKI", roster };
+    const candidates = [
+      "Kowalska Zosia: name_in_title, surname in sender",
+      "Kowalski Jan: name_in_sender, surname in title",
+    ];
+    expect(suggest({ ...transfer, amount: 12_000 })).toEqual({
+      outcome: "filled",
+      fill: ["Kowalska Zosia 2026 – 12000"],
+      candidates,
+    });
+    // 240 zł would spread over Zosia's 2026 and 2027 while Jan is a candidate.
+    expect(suggest({ ...transfer, amount: 24_000 })).toEqual({
+      outcome: "candidates_only",
+      fill: null,
+      candidates,
+    });
   });
 
   it("refuses a Transfer in another currency than the Rates, keeping the candidates", () => {

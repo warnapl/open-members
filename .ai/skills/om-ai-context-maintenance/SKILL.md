@@ -33,7 +33,7 @@ A spec moves only when **every** condition holds. A spec that fails one, or that
 2. Its `Status:` line says it is approved.
 3. Its tracking issue is closed as completed. The tracking issue is the first issue linked on the `Story:` line, or on the `Issue:` line when there is no `Story:` line (**get-issue**).
 4. At least one **implementation PR** is merged. An implementation PR is a merged PR whose Conventional Commit type is not `docs` and whose body has a `Source doc:` line naming the spec (**search-prs** for the filename, **get-pr** for the body). A spec PR alone does not count.
-5. No open PR, draft or ready, names the spec's filename in its body or changes the spec file. Fetch every page of open PRs. A PR that is still building a later phase keeps the spec in place: on 2026-12-01, draft PR #100 kept `2026-11-30-settlement-suggest-and-next.md` because its phase 2 was in progress.
+5. No open PR, draft or ready, names the spec's filename in its body or changes the spec file. Ignore the maintenance PR of this run, which lists the specs it keeps. Fetch every page of open PRs. A PR that is still building a later phase keeps the spec in place: on 2026-12-01, draft PR #100 kept `2026-11-30-settlement-suggest-and-next.md` because its phase 2 was in progress.
 
 A spec in `implemented/` never moves back. New work on that area gets a new dated spec that extends or supersedes the old one, as `om-spec-writing` already does.
 

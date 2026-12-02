@@ -1,7 +1,7 @@
 # F1 discovery prototype: add a Transfer by hand and settle it (revision 001)
 
 - **Brief:** [.ai/specs/product-brief.md](../../../../specs/product-brief.md), Key flow **F1. An Operator adds a Transfer by hand and can settle it in the same flow**
-- **Screens and wording source:** the approved [#15 story spec](../../../../specs/2026-11-24-operator-panel-add-transfer.md), revision 4 (Q14–Q16, section 5)
+- **Screens and wording source:** the approved [#15 story spec](../../../../specs/implemented/2026-11-24-operator-panel-add-transfer.md), revision 4 (Q14–Q16, section 5)
 - **Revision date:** 2026-11-25. **Previous revision:** none.
 - **Panel report:** none. The brief records that no synthetic walkthrough has been run ("Hypotheses to test: None"). This revision contains no `[SYNTHETIC]` suggestions.
 - **Simulation boundary:** confirmed by the product owner in chat on 2026-11-25, together with assumptions P01–P09, the „Rozlicz” link on register rows, and the answer recorded as P10. Confirmation approves the simulation only. Every assumption below is still unverified.

@@ -1,5 +1,13 @@
 import "server-only";
-import { summarizeDues, type CurrencyCode, type Money } from "@open-members/core";
+import {
+  duesLedger,
+  summarizeDues,
+  type CurrencyCode,
+  type DuesLedger,
+  type DuesYear,
+  type Money,
+} from "@open-members/core";
+import type { MemberYearWindow } from "./year-window";
 import { DuesDataError, loadMemberDues } from "@/features/dues/queries";
 import { calendarDateFromDb } from "@/features/transfers/dates";
 import { db } from "@/server/db";
@@ -33,6 +41,25 @@ export interface MemberListPage {
 
 export interface MemberListRequest {
   page: number;
+  window?: MemberYearWindow;
+}
+
+export type MatrixCell =
+  { state: "notApplicable" | "paid" | "unpaid" | "future" } | { state: "partial"; dueMinor: Money };
+
+export interface MatrixPage extends Omit<MemberListPage, "rows"> {
+  window: MemberYearWindow;
+  rows: (Pick<MemberListRow, "membershipNumber" | "firstName" | "lastName"> & {
+    cells: MatrixCell[];
+  })[];
+}
+
+function projectYear(ledger: DuesLedger, year: DuesYear, current: DuesYear): MatrixCell {
+  if (year < ledger.startYear) return { state: "notApplicable" };
+  const { due, allocated } = ledger.yearDues(year);
+  if (due === 0) return { state: "paid" };
+  if (allocated > 0) return { state: "partial", dueMinor: due };
+  return { state: year <= current ? "unpaid" : "future" };
 }
 
 /**
@@ -44,10 +71,22 @@ export interface MemberListRequest {
  * the last page. The years come from the core's `summarizeDues`; nothing here counts years.
  * Never add `"use cache"`: a Settlement must show on the next load.
  */
+export function listMembers(
+  ctx: OrgContext,
+  request: { page: number; window: MemberYearWindow },
+): Promise<MatrixPage>;
+export function listMembers(
+  ctx: OrgContext,
+  request: { page: number; window?: undefined },
+): Promise<MemberListPage>;
+export function listMembers(
+  ctx: OrgContext,
+  request: MemberListRequest,
+): Promise<MemberListPage | MatrixPage>;
 export async function listMembers(
   ctx: OrgContext,
   request: MemberListRequest,
-): Promise<MemberListPage> {
+): Promise<MemberListPage | MatrixPage> {
   const organizationId = ctx.organizationId;
   return db.$transaction(
     async (tx) => {
@@ -78,10 +117,24 @@ export async function listMembers(
         })),
       );
 
-      const rows = profiles.map((profile): MemberListRow => {
-        const member = dues.get(profile.id);
+      function memberDues(id: string) {
+        const member = dues.get(id);
         if (!member) throw new Error("loadMemberDues left out a listed Member.");
-        const summary = summarizeDues(member, rates);
+        return member;
+      }
+      const paging = { page, pageCount, total, currency: rates.currency };
+      const { window } = request;
+      if (window) {
+        const rows = profiles.map(({ id, membershipNumber, firstName, lastName }) => {
+          const ledger = duesLedger(memberDues(id), rates);
+          if (!ledger.ok) throw new DuesDataError(ledger.error);
+          const cells = window.years.map((year) => projectYear(ledger.value, year, window.current));
+          return { membershipNumber, firstName, lastName, cells };
+        });
+        return { ...paging, rows, window };
+      }
+      const rows = profiles.map((profile): MemberListRow => {
+        const summary = summarizeDues(memberDues(profile.id), rates);
         // A code only, never a name or an amount (E3).
         if (!summary.ok) throw new DuesDataError(summary.error);
         return {
@@ -93,7 +146,7 @@ export async function listMembers(
         };
       });
 
-      return { rows, page, pageCount, total, currency: rates.currency };
+      return { ...paging, rows };
     },
     { isolationLevel: "RepeatableRead" },
   );

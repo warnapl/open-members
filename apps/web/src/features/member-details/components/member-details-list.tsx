@@ -12,7 +12,7 @@ const rows = [
  */
 export function MemberDetailsList({ details }: { details: OwnDetails }) {
   return (
-    <dl className="grid gap-4 sm:grid-cols-[max-content_1fr] sm:gap-x-8">
+    <dl className="grid gap-5 rounded-xl border bg-card p-6 sm:grid-cols-[max-content_1fr] sm:gap-x-8">
       {rows.map((row) => (
         <div key={row.key} className="grid gap-y-1 sm:col-span-2 sm:grid-cols-subgrid">
           <dt className="text-muted-foreground">{row.label}</dt>

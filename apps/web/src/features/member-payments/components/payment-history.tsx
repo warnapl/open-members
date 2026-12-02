@@ -2,7 +2,7 @@ import { formatCalendarDate } from "@/features/dates/format";
 import { formatMoney } from "@/features/money/format";
 import type { OwnPayment } from "../queries";
 
-const cell = "px-2 py-2 align-top sm:px-3";
+const cell = "px-2 py-3 align-top sm:px-4";
 
 /**
  * „Historia wpłat” (transfer history spec, Component): the Transfers an Operator settled for the
@@ -21,7 +21,7 @@ export function PaymentHistory({ payments }: { payments: OwnPayment[] }) {
       {payments.length === 0 ? (
         <p>Nie ma jeszcze rozliczonych wpłat. Przelew pojawi się tutaj po rozliczeniu.</p>
       ) : (
-        <div className="w-full overflow-x-auto rounded-2xl border border-border">
+        <div className="w-full overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-sm">
             <caption className="px-2 py-2 text-left font-semibold sm:px-3">
               Rozliczone wpłaty

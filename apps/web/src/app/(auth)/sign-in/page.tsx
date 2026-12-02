@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WorkspaceBrand } from "@/features/auth/components/workspace-brand";
 import { Suspense } from "react";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
 import { redirectIfSignedIn } from "@/server/guards";
@@ -9,15 +10,17 @@ export const metadata: Metadata = { title: "Logowanie · Open Members" };
 // session reads the request, so it streams behind its own boundary (Cache Components).
 export default function SignInPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-6 py-20">
-      <Suspense fallback={null}>
-        <RedirectIfSignedIn />
-      </Suspense>
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Open Members</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Zaloguj się</h1>
-      </header>
-      <SignInForm />
+    <main className="mx-auto my-auto w-full max-w-md px-4 py-12">
+      <div className="grid gap-6 rounded-xl border border-t-4 border-t-primary bg-card p-6 sm:p-8">
+        <WorkspaceBrand />
+        <Suspense fallback={null}>
+          <RedirectIfSignedIn />
+        </Suspense>
+        <header className="flex flex-col gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight">Zaloguj się</h1>
+        </header>
+        <SignInForm />
+      </div>
     </main>
   );
 }

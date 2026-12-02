@@ -1,25 +1,27 @@
 import type { OrgRole } from "@/server/org-context";
 
-export interface PanelNavItem {
-  href: "/me" | "/me/payments" | "/me/details" | "/backoffice";
-  label: string;
-}
+export type Workspace = "member" | "operator";
 
-/**
- * Links in the panel navigation, in order: the Member panel home, „Historia wpłat” and
- * „Moje dane” for a Member, then „Zaplecze” (the Operator panel) for an Operator. An
- * Operator who is not a Member sees only „Zaplecze” (D37, D41). Hiding a link is a
- * convenience, not the check: `/me` calls `requireMember()`, `/backoffice` `requireOperator()`.
- */
-export function panelNavItems(roles: readonly OrgRole[]): PanelNavItem[] {
-  const items: PanelNavItem[] = [];
-  if (roles.includes("member")) {
-    items.push(
-      { href: "/me", label: "Mój panel" },
-      { href: "/me/payments", label: "Historia wpłat" },
-      { href: "/me/details", label: "Moje dane" },
-    );
-  }
-  if (roles.includes("operator")) items.push({ href: "/backoffice", label: "Zaplecze" });
-  return items;
+const destinations = {
+  member: [
+    { href: "/me", label: "Mój panel", icon: "card" },
+    { href: "/me/payments", label: "Historia wpłat", icon: "history" },
+    { href: "/me/details", label: "Moje dane", icon: "details" },
+  ],
+  operator: [
+    { href: "/backoffice", label: "Zaplecze", icon: "home" },
+    { href: "/backoffice/members", label: "Członkowie", icon: "users" },
+    { href: "/backoffice/transfers", label: "Przelewy", icon: "transfer" },
+  ],
+} as const;
+
+export type PanelNavItem = (typeof destinations)[Workspace][number];
+
+export function panelNavItems(workspace: Workspace, roles: readonly OrgRole[]) {
+  const other = workspace === "member" ? "operator" : "member";
+  const allowed = roles.includes(workspace);
+  return {
+    items: allowed ? destinations[workspace] : [],
+    switchTo: allowed && roles.includes(other) ? destinations[other][0] : null,
+  };
 }

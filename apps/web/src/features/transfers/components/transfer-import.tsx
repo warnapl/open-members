@@ -124,7 +124,7 @@ export function ImportFileFormView({
       action={action}
       onSubmit={onSubmit}
       noValidate
-      className="flex w-full max-w-2xl flex-col gap-6"
+      className="flex w-full max-w-2xl flex-col gap-6 rounded-xl border bg-card p-4 sm:p-6"
     >
       <div className="flex flex-col gap-2 text-sm">
         <p>
@@ -308,7 +308,12 @@ export function ImportPreviewView({
       <input type="hidden" name="rows" value={importRowsField(rows, selected)} />
       {header}
       {/* `relative` keeps the visually hidden labels inside the scroll box at 360 px. */}
-      <div className="relative w-full overflow-x-auto rounded-2xl border">
+      <div
+        role="region"
+        aria-label="Podgląd importu"
+        tabIndex={0}
+        className="relative w-full overflow-x-auto rounded-xl border bg-card"
+      >
         <table className="w-full min-w-[42rem] text-sm">
           <thead className="bg-muted text-left">
             <tr>

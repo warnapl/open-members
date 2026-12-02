@@ -1,6 +1,6 @@
 {
   "name": "open-members",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Open-source membership and dues management for clubs and associations.",
   "license": "AGPL-3.0-only",
@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@neon/config": "1.14.8",
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.6",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "prettier": "3.10.1",
@@ -44,6 +44,12 @@
     "vitest": "5.1.1"
   },
   "overrides": {
-    "effect": "3.22.5"
+    "effect": "3.22.5",
+    "miniflare": {
+      "ws": "8.23.1"
+    },
+    "@node-minify/terser": {
+      "terser": "5.51.4"
+    }
   }
 }

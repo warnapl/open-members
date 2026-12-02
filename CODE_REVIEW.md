@@ -47,7 +47,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 ### Database and migrations (`apps/web/prisma`)
 
 - A schema change comes with a migration created by `npm run db:migrate -w @open-members/web -- --name <snake_case_change>`. CI fails on schema/migration drift.
-- Never edit a migration already merged to `main`. Prefer one migration per PR.
+- Never edit a migration already merged to `develop`. Prefer one migration per PR.
 - Organisation-owned tables have `organization_id` and a unique `(organization_id, id)`. Child tables use composite foreign keys that include `organization_id`.
 - `CHECK` constraints that Prisma cannot model (for example `amount_minor > 0`) are added to the migration SQL by hand.
 - Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.

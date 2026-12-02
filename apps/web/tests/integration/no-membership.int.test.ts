@@ -59,7 +59,8 @@ describe("/no-membership", () => {
     expect(html).toContain(
       "Twoje konto nie jest przypisane do tej organizacji. Skontaktuj się ze swoją organizacją.",
     );
-    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Wyloguj<\/button>/);
+    // The button holds a decorative icon and the visible label.
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>.*<span>Wyloguj<\/span><\/button>/);
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).not.toContain("<a ");
     expect(html).not.toContain(user.email);

@@ -3,8 +3,10 @@
 // never another Organization's Members or Allocations, the exact DTO, and a Settlement shown
 // on the next read. The authorization matrix covers who may call it.
 import { randomUUID } from "node:crypto";
+import { calendarDateFromIso } from "@open-members/core";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { listMembers, MEMBERS_PAGE_SIZE } from "@/features/members/queries";
+import { memberYearWindow } from "@/features/members/year-window";
 import { settleTransferAction } from "@/features/settlement/actions";
 import { db } from "@/server/db";
 import type { OrgContext } from "@/server/org-context";
@@ -210,6 +212,22 @@ describe("listMembers shows the years from the ledger (R06, D33, Q2)", () => {
     expect(row).toMatchObject({ paidYears: [{ from: 2026, to: 2026 }], partialYears: [] });
   });
 
+  it("keeps historic and advance years together in the default compact summary", async () => {
+    const member = await buildMemberProfile(ctxA.organizationId, { duesStartDate: "2010-01-01" });
+    await payYears(member, 2010, 2011, 2034);
+    await allocate(member, 2035, 1_234);
+
+    const { rows } = await listMembers(ctxA, { page: 1 });
+
+    expect(rows[0]).toMatchObject({
+      paidYears: [
+        { from: 2010, to: 2011 },
+        { from: 2034, to: 2034 },
+      ],
+      partialYears: [{ year: 2035, dueMinor: 10_766 }],
+    });
+  });
+
   it("lists several partial years oldest first and a Member with nothing paid", async () => {
     const ewa = await buildMemberProfile(ctxA.organizationId, {
       lastName: "A-Ewa",
@@ -327,5 +345,109 @@ describe("listMembers pages by 50 (Q1, P5)", () => {
 
     expect(await listMembers(ctxA, { page: 0 })).toMatchObject({ page: 1 });
     expect(await listMembers(ctxA, { page: Number.NaN })).toMatchObject({ page: 1 });
+  });
+});
+
+// Application-layout spec, „Members list: two views, one read model”: the „Lata” view
+// classifies each year of a bounded window from the same ledger and snapshot.
+const today = (() => {
+  const result = calendarDateFromIso("2026-11-29");
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+})();
+const windowFrom = (year: string) => memberYearWindow(year, today);
+const states = (cells: readonly { state: string; dueMinor?: number }[] | undefined) =>
+  cells?.map((cell) => (cell.state === "partial" ? `partial ${cell.dueMinor}` : cell.state));
+
+describe("listMembers in the matrix view", () => {
+  it("shows a gap as unpaid and a year before the start as not applicable, even if allocated", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId, { duesStartDate: "2022-01-01" });
+    await payYears(ewa, 2021, 2022, 2023, 2025);
+
+    const started = await listMembers(ctxA, { page: 1, window: windowFrom("2022") });
+    const earlier = await listMembers(ctxA, { page: 1, window: windowFrom("2021") });
+
+    expect(states(started.rows[0]?.cells)).toEqual(["paid", "paid", "unpaid", "paid"]);
+    expect(states(earlier.rows[0]?.cells)).toEqual(["notApplicable", "paid", "paid", "unpaid"]);
+  });
+
+  it("marks a partial year with what is still due, an advance year paid and a later year future", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId, { duesStartDate: "2026-01-01" });
+    await allocate(ewa, 2026, 6_000);
+    await payYears(ewa, 2027);
+
+    const { rows } = await listMembers(ctxA, { page: 1, window: windowFrom("2026") });
+
+    expect(states(rows[0]?.cells)).toEqual(["partial 6000", "paid", "future", "future"]);
+  });
+
+  it("returns only the number, names and cells, with the window it was asked for", async () => {
+    await buildMemberProfile(ctxA.organizationId, { membershipNumber: 7, firstName: "Ewa" });
+    const window = windowFrom("2026");
+
+    expect(await listMembers(ctxA, { page: 1, window })).toEqual({
+      rows: [
+        {
+          membershipNumber: 7,
+          firstName: "Ewa",
+          lastName: "Member",
+          cells: [
+            { state: "unpaid" },
+            { state: "future" },
+            { state: "future" },
+            { state: "future" },
+          ],
+        },
+      ],
+      page: 1,
+      pageCount: 1,
+      total: 1,
+      currency: "PLN",
+      window,
+    });
+  });
+
+  it("never counts another Organization's Members or Allocations", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId, { membershipNumber: 7 });
+    await allocate(ewa, 2026, 6_000);
+    const foreign = await buildMemberProfile(orgB, { membershipNumber: 7, lastName: "AAA" });
+    await allocate(foreign, 2026, 6_000);
+    await allocate(foreign, 2027);
+
+    const result = await listMembers(ctxA, { page: 1, window: windowFrom("2026") });
+
+    expect(result.total).toBe(1);
+    expect(states(result.rows[0]?.cells)).toEqual(["partial 6000", "future", "future", "future"]);
+  });
+
+  it("shows a completed year as paid on the next read", async () => {
+    const ewa = await buildMemberProfile(ctxA.organizationId);
+    await allocate(ewa, 2026, 6_000);
+    const window = windowFrom("2026");
+    expect(states((await listMembers(ctxA, { page: 1, window })).rows[0]?.cells)?.[0]).toBe(
+      "partial 6000",
+    );
+
+    await allocate(ewa, 2026, 6_000);
+
+    expect(states((await listMembers(ctxA, { page: 1, window })).rows[0]?.cells)?.[0]).toBe("paid");
+  });
+
+  it("pages by 50 in the same order as the compact view, at most 200 cells a page", async () => {
+    for (let index = 1; index <= 51; index++) {
+      await buildMemberProfile(ctxA.organizationId, {
+        lastName: `Członek ${String(index).padStart(2, "0")}`,
+      });
+    }
+    const window = windowFrom("2026");
+
+    const first = await listMembers(ctxA, { page: 1, window });
+    const clamped = await listMembers(ctxA, { page: 99, window });
+    const compact = await listMembers(ctxA, { page: 1 });
+
+    expect(first.rows.map(nameOf)).toEqual(compact.rows.map(nameOf));
+    expect(first.rows.flatMap((row) => row.cells)).toHaveLength(200);
+    expect(clamped).toMatchObject({ page: 2, pageCount: 2, total: 51 });
+    expect(clamped.rows.map((row) => row.lastName)).toEqual(["Członek 51"]);
   });
 });

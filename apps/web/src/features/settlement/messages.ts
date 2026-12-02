@@ -1,4 +1,11 @@
-import type { CurrencyCode, Money, SettlementErrorCode, SettlementIssue } from "@open-members/core";
+import type {
+  CurrencyCode,
+  Money,
+  SettlementErrorCode,
+  SettlementIssue,
+  SuggestionOutcome,
+  SuggestionReason,
+} from "@open-members/core";
 import { actionErrorMessage } from "@/features/forms/action-error-message";
 import { formatMoney } from "@/features/money/format";
 import { TRANSFER_NOT_FOUND_MESSAGE } from "@/features/transfers/messages";
@@ -130,4 +137,30 @@ export function settlementIssueErrors(
     if (!messages.includes(message)) messages.push(message);
   }
   return errors;
+}
+
+/** The suggestion's status at the top of the form (#87 spec, UI/UX, Suggestion states). */
+export const SUGGESTION_MESSAGES: Record<SuggestionOutcome, string> = {
+  filled: "Uzupełniono na podstawie tytułu i nadawcy. Sprawdź i zapisz.",
+  ambiguous: "Kilku członków pasuje do tego samego nazwiska. Wybierz właściwego.",
+  not_whole: "Sugerowani członkowie nie pokrywają całej kwoty.",
+  currency_mismatch: "Waluta przelewu różni się od waluty składek, więc nic nie uzupełniono.",
+  candidates_only: "Sprawdź sugerowanych członków i dodaj właściwych.",
+  none: "Brak sugestii. Wyszukaj członka.",
+};
+
+/** Why a Member is suggested, in words: never colour alone (#87 spec, UI/UX). */
+export function suggestionReasonText(reason: SuggestionReason): string {
+  switch (reason.code) {
+    case "name_in_title":
+      return "imię i nazwisko w tytule";
+    case "name_in_sender":
+      return "imię i nazwisko w nadawcy";
+    case "sender_history":
+      return `nadawca jak we wcześniejszych rozliczeniach: ${reason.count}`;
+    case "surname_only":
+      return reason.field === "title" ? "nazwisko w tytule" : "nazwisko w nadawcy";
+    case "ambiguous":
+      return "pasuje kilku członków";
+  }
 }

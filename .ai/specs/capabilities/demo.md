@@ -26,7 +26,7 @@ The system SHALL, when `npm run db:seed` runs with the opt-in on an empty databa
 - WHEN #17 belongs to a profile whose name differs from the demo's #17
 - THEN the seed stops with `seed.conflict: number` and writes nothing
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/implemented/2026-11-28-demo-self-host.md
 
 ## Requirement: The demo seed writes a settled history into an empty register
 
@@ -42,11 +42,11 @@ The system SHALL, only when the demo Organization has no Transfers, write the de
 - WHEN the demo was played and the register holds Transfers, and the seed runs again
 - THEN the seed writes no Transfer and prints that the history was skipped and that a full demo needs a recreated database
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/implemented/2026-11-28-demo-self-host.md
 
 ## Requirement: The demo bank export holds the scene and more Transfers to settle
 
-The repository SHALL ship a fictional bank export of Klub Gumowej Kaczki for November 2026 that the import reads with no error. Its preview SHALL offer the scene's 240 zł Transfer and five more dues Transfers, and leave out the expense, fee and foreign-currency rows.
+The repository SHALL ship a fictional bank export of Klub Gumowej Kaczki for November 2026 that the import reads with no error. Its preview SHALL offer the scene's 240 zł Transfer and five more dues Transfers, and leave out the expense, fee and foreign-currency rows. Each dues Transfer SHALL open with its Settlement filled in.
 
 ### Scenario: Preview of the demo export
 
@@ -55,18 +55,18 @@ The repository SHALL ship a fictional bank export of Klub Gumowej Kaczki for Nov
 
 ### Scenario: Further Transfers fit the seeded dues
 
-- WHEN Ola imports the five further dues rows and opens „Rozlicz” on each, adding the Member or Members named in its title
-- THEN the offered rows settle each Transfer with nothing typed: Lewandowski 2026 – 120,00 zł; Kamińska 2026 – 60,00 zł; Zieliński 2024 – 120,00 zł, and his next owing year 2026 – 120,00 zł (offered by „Dodaj rok”); Kowalski 2026 and Kowalska 2026 – 120,00 zł each; Wiśniewski Tomasz 2027 – 120,00 zł
+- WHEN Ola imports the five further dues rows and opens each one's settle screen
+- THEN each is filled in, and saving the filled-in rows settles it: Lewandowski 2026 – 120,00 zł; Kamińska 2026 – 60,00 zł; Zieliński 2024 – 120,00 zł and 2026 – 120,00 zł; Kowalski 2026 and Kowalska 2026 – 120,00 zł each; Wiśniewski Tomasz 2027 – 120,00 zł
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: The demo scene works end to end
 
-The system SHALL let the demo Operator import the demo export, settle its 240 zł Transfer as 120 zł for Ewa's 2026 and 120 zł for Kuba's 2026 using the offered rows, after which Ewa and Kuba each see only their own 120 zł, and nothing of the whole Transfer.
+The system SHALL let the demo Operator import the demo export and settle its 240 zł Transfer as 120 zł for Ewa's 2026 and 120 zł for Kuba's 2026 from the filled-in suggestion with one save. Afterwards Ewa and Kuba SHALL each see only their own 120 zł, and nothing of the whole Transfer.
 
 ### Scenario: The scene
 
-- WHEN Ola imports the 240 zł row, opens „Rozlicz”, adds Nowak Ewa (#0001) and Wiśniewski Kuba (#0002) and saves the offered rows
+- WHEN Ola imports the 240 zł row, opens „Rozlicz” and presses „Zapisz i zamknij” on the filled-in rows
 - THEN the register reads „Rozliczony” for it, the „Składka opłacona do” value on Kuba's card reads 31.12.2026, and each of Ewa's and Kuba's „Historia wpłat” has one row of 120,00 zł with „2026 – 120,00 zł”, and neither page shows 240,00 zł, the Sender or the title
 
-Source: .ai/specs/2026-11-28-demo-self-host.md
+Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md

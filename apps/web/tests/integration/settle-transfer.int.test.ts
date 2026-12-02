@@ -7,6 +7,7 @@ import * as core from "@open-members/core";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleTransferAction } from "@/features/settlement/actions";
+import * as settlementQueries from "@/features/settlement/queries";
 import { createTransferAndSettleAction } from "@/features/transfers/actions";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
@@ -29,6 +30,12 @@ import { signInAs } from "./support/sessions";
 vi.mock("@open-members/core", async (importOriginal) => {
   const actual = await importOriginal<typeof core>();
   return { ...actual, settleTransfer: vi.fn(actual.settleTransfer) };
+});
+
+// A seam for a failed lookup of the next Transfer (#87): the real query, replaceable once.
+vi.mock("@/features/settlement/queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof settlementQueries>();
+  return { ...actual, resolveSettleQueue: vi.fn(actual.resolveSettleQueue) };
 });
 
 const NBSP = " ";
@@ -82,8 +89,11 @@ function settle(
   transfer: { id: string; version?: number },
   rows: Row[],
   encoding: Encoding = "object",
+  extra: Record<string, string> = {},
 ) {
-  return outcome(settleTransferAction(encode(settleInput(transfer, rows), encoding)));
+  return outcome(
+    settleTransferAction(encode({ ...settleInput(transfer, rows), ...extra }, encoding)),
+  );
 }
 
 async function allocationsOf(transferId: string) {
@@ -201,6 +211,155 @@ describe("the demo scene (#17)", () => {
       expect(page.rows.map((row) => [row.id, row.settled])).toContainEqual([transfer.id, true]);
     },
   );
+});
+
+describe("`then` after a save (#87)", () => {
+  const next = { then: "next" };
+
+  it.each<Encoding>(["object", "FormData"])(
+    "ends the run at the completion state when nothing comes after, from %s input",
+    async (encoding) => {
+      const { ewa, kuba, transfer } = await demoScene();
+
+      const result = await settle(
+        transfer,
+        [
+          { memberId: ewa.id, duesYear: 2026, amount: "120" },
+          { memberId: kuba.id, duesYear: 2026, amount: "120" },
+        ],
+        encoding,
+        next,
+      );
+
+      expect(result).toEqual({ redirect: "/backoffice/transfers/settle/done?settled=1" });
+      expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    },
+  );
+
+  it("Next: opens the next unsettled Transfer after the saved one, skipping settled and earlier ones", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+    await buildTransfer(ctx.organizationId, { transferDate: "2026-11-01" });
+    const settledLater = await buildTransfer(ctx.organizationId, { transferDate: "2026-11-21" });
+    await buildAllocation(ctx.organizationId, {
+      transferId: settledLater.id,
+      memberId: ewa.id,
+      duesYear: 2027,
+    });
+    const next = await buildTransfer(ctx.organizationId, { transferDate: "2026-11-22" });
+    await buildTransfer(orgB, { transferDate: "2026-11-20" });
+
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "120" },
+      ],
+      "FormData",
+      { then: "next" },
+    );
+
+    // Straight to the Transfer: Next.js does not follow the resolver's second redirect.
+    expect(result).toEqual({ redirect: `/backoffice/transfers/${next.id}/settle?settled=1` });
+  });
+
+  it("lands on the register when looking up the next Transfer fails, keeping the save", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+    // The save commits; the lookup of the next Transfer after it fails.
+    vi.mocked(settlementQueries.resolveSettleQueue).mockRejectedValueOnce(
+      new Error("Ewa Nowak lookup"),
+    );
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "120" },
+      ],
+      "FormData",
+      { then: "next" },
+    );
+
+    expect(result).toEqual({ redirect: `/backoffice/transfers?settled=${transfer.id}` });
+    expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    expect(logged.mock.calls).toEqual([
+      [
+        {
+          event: "settlement.next_lookup_failed",
+          error: expect.objectContaining({ name: "Error" }),
+        },
+      ],
+    ]);
+    expect(stableJson(logged.mock.calls)).not.toMatch(/Ewa|Nowak/);
+  });
+
+  it.each([
+    ["no then", {}],
+    ["then=close", { then: "close" }],
+    ["an unknown then", { then: "nastepny" }],
+  ])("lands on the register as before with %s", async (_, extra) => {
+    const { ewa, kuba, transfer } = await demoScene();
+
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "120" },
+      ],
+      "FormData",
+      extra,
+    );
+
+    expect(result).toEqual({ redirect: `/backoffice/transfers?settled=${transfer.id}` });
+  });
+
+  it("Refused: keeps the Transfer and moves nowhere", async () => {
+    const { ewa, transfer } = await demoScene();
+    const before = await snapshotDatabase();
+
+    const result = await settle(
+      transfer,
+      [{ memberId: ewa.id, duesYear: 2026, amount: "120" }],
+      "FormData",
+      next,
+    );
+
+    expect(result).toEqual({
+      result: {
+        ok: false,
+        formErrors: [`Przypisz całą kwotę przelewu. Pozostało do przypisania: 120,00${NBSP}zł.`],
+        fieldErrors: {},
+      },
+    });
+    expect(await snapshotDatabase()).toEqual(before);
+  });
+
+  it("refuses a duplicate submit and a retry after success, keeping one set of Allocations", async () => {
+    const { ewa, kuba, transfer } = await demoScene();
+    const rows = [
+      { memberId: ewa.id, duesYear: 2026, amount: "120" },
+      { memberId: kuba.id, duesYear: 2026, amount: "120" },
+    ];
+
+    // Two submits of one form at once: one saves, the other is refused by the version claim.
+    const both = await Promise.all([
+      settle(transfer, rows, "FormData", next),
+      settle(transfer, rows, "FormData", next),
+    ]);
+    expect(both).toEqual(
+      expect.arrayContaining([
+        { redirect: "/backoffice/transfers/settle/done?settled=1" },
+        { result: { ok: false, error: "settlement.already_settled" } },
+      ]),
+    );
+
+    // The response was lost and the Operator submits the same form again.
+    expect(await settle(transfer, rows, "FormData", next)).toEqual({
+      result: { ok: false, error: "settlement.already_settled" },
+    });
+    expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    expect(await versionOf(transfer.id)).toBe(2);
+  });
 });
 
 describe("Rates by year (Q2)", () => {
@@ -412,6 +571,24 @@ describe("refused Settlements save nothing and keep the version", () => {
     expect(await snapshotDatabase()).toEqual(before);
   });
 
+  it("refuses a retry of a saved form as already settled, keeping one set of Allocations", async () => {
+    // The response to the first save is lost and the Operator submits the same form again.
+    const { ewa, kuba, transfer } = await demoScene();
+    const rows = [
+      { memberId: ewa.id, duesYear: 2026, amount: "120" },
+      { memberId: kuba.id, duesYear: 2026, amount: "120" },
+    ];
+
+    expect(await settle(transfer, rows, "FormData")).toEqual({
+      redirect: `/backoffice/transfers?settled=${transfer.id}`,
+    });
+    expect(await settle(transfer, rows, "FormData")).toEqual({
+      result: { ok: false, error: "settlement.already_settled" },
+    });
+    expect(await allocationsOf(transfer.id)).toHaveLength(2);
+    expect(await versionOf(transfer.id)).toBe(2);
+  });
+
   it.each([
     ["another Organization's Transfer", "B"],
     ["an unknown Transfer", "unknown"],
@@ -570,11 +747,17 @@ describe("the safe failure path (R08, E12)", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const before = await snapshotDatabase();
 
-    const result = await settle(transfer, [
-      { memberId: ewa.id, duesYear: 2026, amount: "120" },
-      { memberId: kuba.id, duesYear: 2026, amount: "60" },
-      { memberId: kuba.id, duesYear: 2027, amount: "60" },
-    ]);
+    const result = await settle(
+      transfer,
+      [
+        { memberId: ewa.id, duesYear: 2026, amount: "120" },
+        { memberId: kuba.id, duesYear: 2026, amount: "60" },
+        { memberId: kuba.id, duesYear: 2027, amount: "60" },
+      ],
+      "FormData",
+      // A failed save never moves on (#87).
+      { then: "next" },
+    );
 
     expect(result).toEqual({ result: { ok: false, error: "settlement.save_failed" } });
     await expect(snapshotDatabase()).resolves.toEqual(before);

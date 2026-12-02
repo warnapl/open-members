@@ -2,7 +2,8 @@
 // Test placement: "Operator imports CSV and settles; member sees updated history"). Ola, the
 // Operator who is not a Member (D44), imports the 240 zł Transfer from the club's demo bank
 // export, settles it as 120 zł for Ewa's 2026 and 120 zł for Kuba's with the rows the form
-// offers, and each of them sees only their own 120 zł. Then Ola deletes the Transfer again, so
+// opens with, filled in from the title (#87, one click), and each of them sees only their own
+// 120 zł. Then Ola deletes the Transfer again, so
 // member-sees-card.spec.ts and settle-transfer.spec.ts, on the same database, see an untouched
 // Ewa and Kuba whatever order the files run in; `afterAll` does it if the journey stopped
 // earlier (E11). The export's dates are fixed in November 2026, so nothing depends on today.
@@ -10,6 +11,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import { e2eEnv } from "./support/env";
+import { memberSearch } from "./support/settle";
 import { DEMO, expect, test } from "./support/fixtures";
 
 const DEMO_EXPORT = path.resolve(
@@ -116,10 +118,20 @@ async function switchTo(page: Page, signIn: (email: string) => Promise<void>, em
   await signIn(email);
 }
 
-/** Adds a Member to the settle form and checks the row the form offers, typing nothing. */
-async function addOffered(page: Page, member: string): Promise<void> {
-  await page.getByLabel("Członek", { exact: true }).selectOption({ label: member });
-  await page.getByRole("button", { name: "Dodaj członka" }).click();
+/**
+ * Opens „Przelewy” from the panel navigation and waits for the register. „Zaplecze” has its
+ * own „Importuj z pliku CSV” shortcut, so the next step must not run while it still shows.
+ */
+async function openRegister(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Panel" })
+    .getByRole("link", { name: "Przelewy" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Przelewy" })).toBeVisible();
+}
+
+/** Checks the row the settle form opens with for a Member, filled in from the title. */
+async function expectFilled(page: Page, member: string): Promise<void> {
   const row = page.getByRole("group", { name: `${member}, wiersz 1` });
   await expect(row.getByLabel("Rok")).toHaveValue("2026");
   await expect(row.getByLabel("Kwota")).toHaveValue("120,00");
@@ -137,8 +149,8 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
 
   // 2. Ola loads the club's demo bank export; nothing is ticked until she ticks it.
   await switchTo(page, signIn, DEMO.ola);
-  await page.getByRole("link", { name: "Przelewy" }).first().click();
-  await page.getByRole("link", { name: "Importuj z pliku CSV" }).click();
+  await openRegister(page);
+  await page.getByRole("main").getByRole("link", { name: "Importuj z pliku CSV" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\/import$/);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Plik CSV z banku").setInputFiles(DEMO_EXPORT);
@@ -155,21 +167,29 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
   await page.getByRole("button", { name: "Importuj zaznaczone (1)" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?imported=1/);
 
-  // 3. „Rozlicz” on it: the form offers Ewa's and Kuba's 2026 at 120 zł each.
+  // 3. „Rozlicz” on it: the form opens with Ewa's and Kuba's 2026 at 120 zł each (#87).
   await expect(sceneRow(page)).toContainText("Nierozliczony");
   await sceneRow(page)
     .getByRole("link", { name: /^Rozlicz/ })
     .click();
   await expect(page).toHaveURL(/\/settle$/);
   await page.waitForLoadState("networkidle");
-  // The picker offers Members only: Ola has no member profile (D37).
+  const form = page.locator("main form").filter({ visible: true });
   await expect(
-    page.getByLabel("Członek", { exact: true }).locator("option", { hasText: "Zając Ola" }),
-  ).toHaveCount(0);
-  await addOffered(page, EWA);
-  await addOffered(page, KUBA);
+    page.getByText("Uzupełniono na podstawie tytułu i nadawcy. Sprawdź i zapisz."),
+  ).toBeVisible();
+  await expect(form.locator("fieldset legend")).toHaveText([EWA, KUBA]);
+  await expectFilled(page, EWA);
+  await expectFilled(page, KUBA);
+  await expect(form.locator("fieldset").first()).toContainText("imię i nazwisko w tytule");
   await expect(page.getByText("Przypisano: 240,00 zł z 240,00 zł.")).toBeVisible();
-  await page.getByRole("button", { name: "Zapisz rozliczenie" }).click();
+  // The search still offers Members only: Ola has no member profile (D37).
+  await expect(memberSearch(page)).toHaveAccessibleName("Dodaj członka");
+  await memberSearch(page).fill("Zając Ola");
+  await expect(page.getByText("Nie znaleziono członka.")).toBeVisible();
+  await memberSearch(page).press("Escape");
+  // One press saves the filled-in rows.
+  await page.getByRole("button", { name: "Zapisz i zamknij" }).click();
   await expect(page).toHaveURL(/\/backoffice\/transfers\?settled=/);
   await expect(sceneRow(page)).toContainText("Rozliczony");
 
@@ -196,7 +216,7 @@ test("the demo scene: Ola imports and settles the 240 zł Transfer, and Ewa and 
 
   // 6. Ola deletes the Transfer again; the preview names both Allocations and what reopens.
   await switchTo(page, signIn, DEMO.ola);
-  await page.getByRole("link", { name: "Przelewy" }).first().click();
+  await openRegister(page);
   await sceneRow(page).getByRole("link", { name: /^Usuń/ }).click();
   const goes = page.getByRole("table", { name: "Przypisania, które zostaną usunięte" });
   await expect(goes.locator("tbody tr")).toHaveText([

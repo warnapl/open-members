@@ -137,6 +137,15 @@ export async function organizationCurrency(ctx: OrgContext): Promise<CurrencyCod
   return parseCurrency(organization.currency);
 }
 
+function unsettledIn(ctx: OrgContext) {
+  return { organizationId: ctx.organizationId, allocations: { none: {} } };
+}
+
+/** The Operator overview needs only the count, using the register's settlement predicate. */
+export function countUnsettledTransfers(ctx: OrgContext): Promise<number> {
+  return db.transfer.count({ where: unsettledIn(ctx) });
+}
+
 /**
  * One page of the Organization's Transfer register, newest date first. Counts and rows
  * come from one snapshot, so they agree within a response. A Transfer is settled exactly
@@ -164,7 +173,7 @@ export async function listTransfers(
       const total = await tx.transfer.count({ where: { organizationId } });
       // The same derivation as each row's `settled` below (Q16).
       const unsettledTotal = await tx.transfer.count({
-        where: { organizationId, allocations: { none: {} } },
+        where: unsettledIn(ctx),
       });
       const pageCount = Math.max(1, Math.ceil(total / TRANSFERS_PAGE_SIZE));
 

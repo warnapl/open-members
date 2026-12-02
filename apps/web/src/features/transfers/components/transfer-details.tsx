@@ -23,7 +23,7 @@ export function TransferDetails({ transfer }: { transfer: TransferDetailsData })
     ["Tytuł", transfer.title],
   ];
   return (
-    <dl className="grid w-full max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-2xl border p-4 text-sm">
+    <dl className="grid w-full max-w-2xl grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl border bg-card p-4 text-sm sm:p-6">
       {items.map(([term, value]) => (
         <div key={term} className="contents">
           <dt className="font-semibold">{term}</dt>

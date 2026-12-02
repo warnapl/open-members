@@ -5,6 +5,7 @@ import { formatCalendarDate } from "@/features/dates/format";
 import type { TransferPage, TransferRow } from "../queries";
 import {
   NEW_TRANSFER_PATH,
+  SETTLE_QUEUE_PATH,
   settleHref,
   TRANSFER_IMPORT_PATH,
   transferDeleteHref,
@@ -93,13 +94,34 @@ export function TransferRegister({ register }: { register: TransferPage }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div className="flex w-full min-w-0 flex-col items-start gap-4">
       {noticeElement}
-      <p className="font-semibold">Nierozliczone: {register.unsettledTotal}</p>
-      {addLink}
+      <div className="flex w-full flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="rounded-lg border bg-card px-4 py-3 font-semibold tabular-nums">
+            Nierozliczone: {register.unsettledTotal}
+          </p>
+          {/* #87: opens the oldest unsettled Transfer; shown only while one waits. A plain link
+              to the resolver: see `settleQueueHref`. */}
+          {register.unsettledTotal > 0 ? (
+            <a
+              href={SETTLE_QUEUE_PATH}
+              className={buttonVariants({ size: "lg", variant: "secondary" })}
+            >
+              Rozliczaj po kolei
+            </a>
+          ) : null}
+        </div>
+        {addLink}
+      </div>
       {/* `relative` keeps the links' visually hidden text inside the scroll box at 360 px. */}
-      <div className="relative w-full overflow-x-auto rounded-2xl border">
-        <table className="w-full min-w-[42rem] text-sm">
+      <div
+        role="region"
+        aria-label="Tabela przelewów"
+        tabIndex={0}
+        className="relative w-full overflow-x-auto rounded-xl border bg-card"
+      >
+        <table aria-label="Rejestr przelewów" className="w-full min-w-[42rem] text-sm">
           <thead className="bg-muted text-left">
             <tr>
               <th scope="col" className="px-3 py-2 font-semibold">

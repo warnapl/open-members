@@ -1,0 +1,2562 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Members · projekt rozliczania #87</title>
+    <style>
+      @font-face {
+        font-family: Geist;
+        src: url("../../../node_modules/next/dist/next-devtools/server/font/geist-latin-ext.woff2");
+        font-weight: 100 900;
+        unicode-range: U+0100-02FF, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+      }
+      @font-face {
+        font-family: Geist;
+        src: url("../../../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2");
+        font-weight: 100 900;
+        unicode-range: U+0000-00FF, U+2000-201F, U+2021-206F, U+2190-22FF;
+      }
+      :root {
+        color-scheme: light;
+        --background: #f5f7f8;
+        --card: #fff;
+        --rail: #fafbfc;
+        --foreground: #172126;
+        --muted: #eef2f3;
+        --muted-foreground: #4c5c64;
+        --primary: oklch(0.52 0.105 223.128);
+        --primary-foreground: oklch(0.984 0.019 200.873);
+        --accent: #dfedf0;
+        --accent-foreground: #13546b;
+        --border: #dbe2e5;
+        --input: #829097;
+        --ring: #146780;
+        --success: #176044;
+        --attention: #80500e;
+        --destructive: #a02732;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --background: #101619;
+          --card: #182125;
+          --rail: #141d21;
+          --foreground: #eef5f7;
+          --muted: #222d32;
+          --muted-foreground: #b0bfc6;
+          --primary: oklch(0.715 0.143 215.221);
+          --primary-foreground: oklch(0.302 0.056 229.695);
+          --accent: #213d48;
+          --accent-foreground: #a1e4f6;
+          --border: #344147;
+          --input: #71838c;
+          --ring: #80d5eb;
+          --success: #a0dfba;
+          --attention: #f2c678;
+          --destructive: #ffb1b8;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        font:
+          15px/1.5 Geist,
+          system-ui,
+          sans-serif;
+        scroll-padding-bottom: 100px;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+        line-height: 1.12;
+        letter-spacing: -0.055em;
+      }
+      h2 {
+        font-size: 1.12rem;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 0.96rem;
+      }
+      a,
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      a {
+        color: var(--accent-foreground);
+        text-underline-offset: 0.2em;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+      }
+      a,
+      button,
+      td,
+      th,
+      dd {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+      }
+      .num,
+      time {
+        font-variant-numeric: tabular-nums;
+      }
+      .muted,
+      dt {
+        color: var(--muted-foreground);
+      }
+      .success {
+        color: var(--success);
+      }
+      .attention {
+        color: var(--attention);
+      }
+      .error {
+        color: var(--destructive);
+      }
+      .small {
+        font-size: 0.85rem;
+      }
+      .strong {
+        font-weight: 640;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+      }
+      .flow {
+        display: grid;
+        gap: 24px;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .lead {
+        margin-top: 8px;
+        max-width: 60ch;
+      }
+      .title-row {
+        align-items: end;
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 1.8);
+        min-width: 0;
+      }
+      .pad {
+        padding: clamp(16px, 3vw, 28px);
+      }
+      .btn {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 7px 14px;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius) * 2.6);
+        background: none;
+        text-decoration: none;
+        color: var(--foreground);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: center;
+      }
+      .btn:hover,
+      .navlink:hover {
+        background: var(--muted);
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn.primary:hover {
+        background: color-mix(in oklch, var(--primary) 90%, var(--foreground));
+      }
+      .btn.outline {
+        border-color: var(--input);
+        background: var(--card);
+      }
+      .btn.danger {
+        color: var(--destructive);
+        background: color-mix(in oklch, var(--card) 91%, var(--destructive));
+      }
+      .btn:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+      .icon-btn {
+        width: 44px;
+        padding: 0;
+      }
+      .skip {
+        position: absolute;
+        z-index: 8;
+        inset: 8px auto auto 8px;
+        transform: translateY(-200%);
+      }
+      .skip:focus {
+        transform: none;
+      }
+      #review {
+        padding: 8px clamp(12px, 3vw, 24px);
+        border-bottom: 1px solid var(--border);
+        background: var(--muted);
+      }
+      #review summary {
+        width: fit-content;
+        cursor: pointer;
+        padding: 4px;
+        font-weight: 600;
+      }
+      #review-controls {
+        padding: 8px 0 4px;
+        gap: 16px;
+      }
+      #review-controls label {
+        display: grid;
+        gap: 4px;
+        max-width: 100%;
+      }
+      #review-controls select {
+        max-width: min(100%, 270px);
+      }
+      .brand {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+      }
+      .brand strong,
+      .brand small {
+        display: block;
+      }
+      .brand strong {
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+      }
+      .brand small {
+        color: var(--muted-foreground);
+        line-height: 1.3;
+        margin-top: 2px;
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius);
+      }
+      .topbar {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+      }
+      .top-inner {
+        min-height: 68px;
+        padding: 8px clamp(12px, 3vw, 32px);
+        margin-inline: auto;
+        gap: 8px;
+      }
+      .member .top-inner {
+        max-width: 1240px;
+      }
+      .top-actions {
+        gap: 4px;
+      }
+      .workspace-switch {
+        color: var(--accent-foreground);
+      }
+      .navlink {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 12px;
+        min-height: 44px;
+        color: var(--muted-foreground);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: var(--radius);
+      }
+      .navlink[aria-current],
+      .navlink.section-active {
+        color: var(--accent-foreground);
+        background: var(--accent);
+      }
+      .wide-nav,
+      .rail {
+        display: none;
+      }
+      .bottom-nav {
+        position: fixed;
+        z-index: 3;
+        inset: auto 0 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+        background: var(--card);
+        border-top: 1px solid var(--border);
+      }
+      .bottom-nav .navlink {
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 2px;
+        min-height: 54px;
+        text-align: center;
+        font-size: 0.79rem;
+      }
+      .content {
+        align-content: start;
+        padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 48px);
+        min-width: 0;
+      }
+      .member .content {
+        width: min(100%, 816px);
+        margin: auto;
+        padding-bottom: calc(104px + env(safe-area-inset-bottom));
+      }
+      .operator .content {
+        width: 100%;
+        max-width: 1620px;
+      }
+      .breadcrumbs {
+        margin-bottom: 4px;
+      }
+      .member-card {
+        overflow: hidden;
+        border-color: var(--input);
+      }
+      .card-identity {
+        padding: clamp(16px, 4vw, 32px);
+        border-bottom: 1px solid var(--border);
+      }
+      .card-identity h2 {
+        font-size: clamp(1.28rem, 3vw, 1.6rem);
+        overflow-wrap: anywhere;
+      }
+      .paid-value {
+        background: var(--accent);
+        padding: clamp(20px, 4vw, 32px);
+      }
+      .paid-value strong {
+        display: block;
+        margin-top: 4px;
+        font-size: clamp(1.4rem, 5vw, 2.15rem);
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+      }
+      .paid-value.unpaid {
+        background: var(--muted);
+      }
+      .tasks {
+        display: grid;
+      }
+      .tasks a {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        color: var(--foreground);
+        text-decoration: none;
+        min-height: 62px;
+      }
+      .tasks a:hover {
+        background: var(--muted);
+      }
+      .tasks a + a {
+        border-top: 1px solid var(--border);
+      }
+      .tasks a > :last-child {
+        margin-left: auto;
+        color: var(--muted-foreground);
+      }
+      .tile-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .count {
+        font-size: 2.45rem;
+        font-weight: 650;
+        letter-spacing: -0.06em;
+        line-height: 1;
+      }
+      .notice {
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--muted);
+      }
+      .notice.success {
+        background: var(--accent);
+      }
+      .table-tools {
+        padding: 14px 16px;
+      }
+      .scroll {
+        overflow-x: auto;
+        max-width: 100%;
+        scroll-padding-inline: 150px 12px;
+      }
+      .scroll:focus-visible {
+        outline-offset: -2px;
+      }
+      .scroll-hint,
+      .matrix-hint {
+        display: none;
+      }
+      .matrix-surface {
+        container-type: inline-size;
+      }
+      @container (width < 700px) {
+        .matrix-hint {
+          display: block;
+          padding: 0 16px 10px;
+        }
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: left;
+        font-size: 0.9rem;
+      }
+      thead {
+        background: var(--muted);
+        color: var(--muted-foreground);
+      }
+      th,
+      td {
+        padding: 12px 16px;
+        vertical-align: top;
+      }
+      tbody > tr > * {
+        border-top: 1px solid var(--border);
+      }
+      .matrix {
+        table-layout: fixed;
+        min-width: 700px;
+      }
+      .register {
+        min-width: 735px;
+        table-layout: fixed;
+      }
+      .register tr.marked {
+        background: var(--accent);
+      }
+      .matrix th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        width: 145px;
+        border-right: 1px solid var(--border);
+        background: var(--card);
+      }
+      .matrix thead th:first-child {
+        background: var(--muted);
+      }
+      .range {
+        border-top: 1px solid var(--border);
+      }
+      .status {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 5px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .status b {
+        font-weight: 700;
+        flex: none;
+      }
+      .legend {
+        padding: 0 16px 12px;
+        gap: 6px 16px;
+      }
+      .pager {
+        border-top: 1px solid var(--border);
+        padding: 10px 16px;
+      }
+      .segment {
+        display: inline-flex;
+        gap: 3px;
+        background: var(--muted);
+        border-radius: 30px;
+        padding: 3px;
+      }
+      .segment .btn[aria-current] {
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: 0 0 0 1px var(--border);
+      }
+      .compact th:first-child {
+        width: 34%;
+      }
+      .field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      .field label {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      input:not([type="checkbox"]),
+      select {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        color: var(--foreground);
+        background: var(--card);
+        padding: 8px 12px;
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) * 1.8);
+      }
+      input[type="file"] {
+        overflow: hidden;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--primary);
+      }
+      .form-wrap {
+        max-width: 690px;
+      }
+      .form-grid {
+        display: grid;
+        gap: 16px;
+      }
+      .details {
+        display: grid;
+        gap: 0;
+      }
+      .details > div {
+        display: grid;
+        gap: 4px;
+        padding: 12px 0;
+      }
+      .details > div + div {
+        border-top: 1px solid var(--border);
+      }
+      .details dd {
+        font-weight: 550;
+      }
+      .auth {
+        min-height: 75vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 16px;
+      }
+      .auth-panel {
+        width: min(100%, 412px);
+      }
+      .auth .brand {
+        margin-bottom: 4px;
+      }
+      .auth h1 {
+        font-size: 2rem;
+      }
+      .drawer {
+        position: fixed;
+        inset: 0 auto 0 0;
+        margin: 0;
+        width: min(320px, 88vw);
+        height: 100%;
+        max-height: 100%;
+        padding: 16px;
+        background: var(--rail);
+        color: var(--foreground);
+        border: none;
+        border-right: 1px solid var(--border);
+      }
+      .drawer::backdrop {
+        background: rgb(0 0 0 / 58%);
+      }
+      body:has(.drawer[open]) {
+        overflow: hidden;
+      }
+      .drawer nav,
+      .rail nav {
+        display: grid;
+        gap: 4px;
+        align-content: start;
+      }
+      .drawer-footer,
+      .rail-footer {
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+      @media (min-width: 540px) {
+        .form-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .form-grid > .full {
+          grid-column: 1 / -1;
+        }
+        .details > div {
+          grid-template-columns: 120px 1fr;
+        }
+      }
+      @media (width >= 64rem) {
+        .operator {
+          display: grid;
+          grid-template-columns: 232px minmax(0, 1fr);
+          min-height: calc(100vh - 44px);
+        }
+        .rail {
+          position: sticky;
+          top: 0;
+          align-self: start;
+          min-height: calc(100vh - 40px);
+          max-height: 100dvh;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 28px;
+          background: var(--rail);
+          border-right: 1px solid var(--border);
+          padding: 24px 16px;
+        }
+        .rail-footer {
+          margin-top: auto;
+          display: grid;
+          gap: 8px;
+        }
+        .wide-nav {
+          display: flex;
+          gap: 4px;
+        }
+        .bottom-nav,
+        .operator .topbar {
+          display: none;
+        }
+        .member .content {
+          padding-bottom: 48px;
+        }
+        .matrix th:first-child {
+          width: 185px;
+        }
+        .tasks.shortcuts {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .tasks.shortcuts a + a {
+          border-top: 0;
+          border-left: 1px solid var(--border);
+        }
+      }
+      @media (width < 64rem) {
+        .btn,
+        input:not([type="checkbox"]),
+        select {
+          min-height: 44px;
+        }
+        .scroll {
+          margin-bottom: 3px;
+        }
+        .scroll-hint {
+          display: block;
+          padding: 0 16px 10px;
+        }
+        .compact th,
+        .compact td {
+          padding: 10px;
+        }
+      }
+      @media (max-width: 420px) {
+        .brand small {
+          max-width: 128px;
+        }
+        .top-actions .btn {
+          padding-inline: 8px;
+        }
+        .top-actions .workspace-switch svg {
+          display: none;
+        }
+        .top-inner .brand {
+          gap: 6px;
+        }
+        .top-inner .mark {
+          width: 30px;
+          height: 30px;
+        }
+        .payment th,
+        .payment td {
+          padding: 10px 7px;
+        }
+      }
+    </style>
+    <style>
+      /* #87 settle workbench, revision 1. Additions on top of the accepted #86 base above. */
+      .progress {
+        gap: 6px 16px;
+        padding: 10px 14px;
+        border-radius: var(--radius);
+        background: var(--muted);
+        font-size: 0.9rem;
+      }
+      .workbench {
+        display: grid;
+        gap: 24px;
+        min-width: 0;
+      }
+      .queue {
+        display: none;
+      }
+      .queue h2 {
+        padding: 14px 16px 10px;
+        font-size: 0.95rem;
+      }
+      .queue ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .queue a {
+        display: grid;
+        gap: 2px;
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        color: var(--foreground);
+        text-decoration: none;
+        font-size: 0.86rem;
+      }
+      .queue a:hover {
+        background: var(--muted);
+      }
+      .queue a[aria-current] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+      .queue .line {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .clip {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .queue .more {
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .settle-main {
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+        max-width: 780px;
+      }
+      .transfer-card {
+        display: grid;
+        gap: 12px;
+      }
+      .transfer-amount {
+        font-size: clamp(1.6rem, 4vw, 2.1rem);
+        font-weight: 650;
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+      }
+      .transfer-facts {
+        display: grid;
+        gap: 10px;
+      }
+      .transfer-facts div {
+        display: grid;
+        gap: 2px;
+      }
+      .transfer-facts dd {
+        font-weight: 550;
+      }
+      .suggestion {
+        display: grid;
+        gap: 8px;
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--muted);
+      }
+      .suggestion > p {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .suggestion.filled {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .suggestion.warn > p {
+        color: var(--attention);
+      }
+      .suggestion .cand {
+        border-color: color-mix(in oklch, var(--border) 70%, transparent);
+      }
+      .actions-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        margin: 0 -8px -8px;
+        padding: 12px 8px 8px;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+      }
+      .cand {
+        display: grid;
+        gap: 6px;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+      .cand-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 20px;
+        background: var(--muted);
+        color: var(--muted-foreground);
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      .tag.warn {
+        color: var(--attention);
+        background: color-mix(in oklch, var(--card) 88%, var(--attention));
+      }
+      .settle-form {
+        display: grid;
+        gap: 18px;
+        container: settle / inline-size;
+      }
+      @container settle (width < 520px) {
+        .actions.actions-bar {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .actions.actions-bar > :first-child {
+          grid-column: 1 / -1;
+        }
+        .alloc-grid {
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: end;
+        }
+        .alloc-grid > :first-child {
+          grid-column: 1 / -1;
+        }
+      }
+      @container settle (width >= 520px) {
+        .alloc-grid {
+          grid-template-columns: minmax(0, 1fr) 9rem auto;
+          align-items: end;
+        }
+      }
+      .combo {
+        position: relative;
+      }
+      .combo-list {
+        position: absolute;
+        z-index: 5;
+        inset: calc(100% + 4px) 0 auto;
+        max-height: 288px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 4px;
+        list-style: none;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 1.4);
+        box-shadow: 0 12px 28px rgb(0 0 0 / 16%);
+      }
+      .combo-list li {
+        padding: 9px 10px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+      .combo-list li[data-active] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .combo-list li[aria-disabled="true"] {
+        color: var(--muted-foreground);
+        cursor: default;
+      }
+      .combo-list li.empty {
+        cursor: default;
+        color: var(--muted-foreground);
+      }
+      .block {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 14px 16px 16px;
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 1.6);
+        min-width: 0;
+      }
+      .block legend {
+        padding: 0 6px;
+        font-weight: 650;
+      }
+      .alloc-row {
+        display: grid;
+        gap: 10px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+      .alloc-grid {
+        display: grid;
+        gap: 10px;
+      }
+      .field-error {
+        color: var(--destructive);
+        font-size: 0.85rem;
+      }
+      input[aria-invalid="true"],
+      select[aria-invalid="true"] {
+        border-color: var(--destructive);
+      }
+      .totals {
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--muted);
+        font-weight: 640;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .done {
+        max-width: 640px;
+      }
+      @media (min-width: 540px) {
+        .transfer-facts {
+          grid-template-columns: 9rem minmax(0, 1fr);
+        }
+        .transfer-facts div {
+          display: contents;
+        }
+      }
+      @media (width >= 64rem) {
+        .workbench {
+          grid-template-columns: 248px minmax(0, 1fr);
+          align-items: start;
+        }
+        .queue {
+          display: block;
+          position: sticky;
+          top: 24px;
+          overflow: hidden;
+        }
+      }
+      @media (width >= 64rem) and (width < 80rem) {
+        .operator .content {
+          padding-inline: 24px;
+        }
+        .workbench {
+          gap: 16px;
+          grid-template-columns: 224px minmax(0, 1fr);
+        }
+        .settle-form {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip btn primary" href="#main">Przejdź do treści</a>
+    <details id="review">
+      <summary>Prototyp #87 · rewizja 1 · dane przykładowe</summary>
+      <div class="row" id="review-controls">
+        <label
+          >Zestaw danych
+          <select id="scenario">
+            <option value="demo">Import z pliku demo (7 przelewów)</option>
+            <option value="edge">Przypadki brzegowe (4 przelewy)</option>
+          </select>
+        </label>
+        <label
+          >Ekran
+          <select id="screens"></select>
+        </label>
+        <label
+          >Odpowiedź serwera przy zapisie
+          <select id="server">
+            <option value="">Zapis udany</option>
+            <option value="already">Już rozliczony przez innego operatora</option>
+            <option value="notfound">Przelew usunięty w międzyczasie</option>
+            <option value="stale">Przelew zmieniony w międzyczasie</option>
+            <option value="failed">Błąd zapisu</option>
+          </select>
+        </label>
+        <button class="btn outline" type="button" id="reset">Zacznij od nowa</button>
+        <p class="muted small">
+          Zapis, kolejka i podpowiedzi działają w pamięci przeglądarki. Wygląd wynika z ustawień
+          systemu.
+        </p>
+      </div>
+    </details>
+    <div id="app"></div>
+    <script>
+      // ---------- Shell (copied from the accepted #86 design, revision 2) ----------
+      const icons = {
+        card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4m-4 4h8"/>',
+        home: '<path d="m3 10 9-7 9 7v10H3zm6 10v-6h6v6"/>',
+        users:
+          '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m4 9v-2a4 4 0 0 0-3-4"/>',
+        transfer: '<path d="M3 8h17m-4-4 4 4-4 4m5 4H4m4-4-4 4 4 4"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        close: '<path d="m6 6 12 12M18 6 6 18"/>',
+        right: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+        logout: '<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/>',
+        check: '<path d="m5 12 5 5 9-10"/>',
+      };
+      const icon = (name) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
+        icons[name] +
+        "</svg>";
+      const brand = () =>
+        '<div class="brand"><span class="mark">' +
+        icon("card") +
+        "</span><span><strong>Open Members</strong><small>Klub Gumowej Kaczki</small></span></div>";
+      const office = "/backoffice",
+        membersPath = office + "/members",
+        transfersPath = office + "/transfers",
+        runPath = transfersPath + "/settle";
+      const navEntries = [
+        [office, "home", "Zaplecze"],
+        [membersPath, "users", "Członkowie"],
+        [transfersPath, "transfer", "Przelewy"],
+      ];
+      const escapeText = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char],
+        );
+      const money = (value) =>
+        value.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+        " zł";
+      const date = (iso) => iso.split("-").reverse().join(".");
+      const url = (path, values = {}) => {
+        const query = new URLSearchParams(
+          Object.entries(values).filter(([, value]) => value !== undefined && value !== ""),
+        );
+        return "#" + path + (query.size ? "?" + query : "");
+      };
+      let route = "",
+        params = new URLSearchParams();
+      let focusNext = 0;
+      const go = (path, values = {}, replace = false) => {
+        const target = url(path, values);
+        focusNext = 1;
+        if (location.hash === target) render();
+        else if (replace) {
+          history.replaceState(null, "", target);
+          render();
+        } else location.hash = target;
+      };
+      const link = (path, label, variant = "outline", values = {}, extra = "") =>
+        '<a class="btn ' +
+        variant +
+        '" href="' +
+        escapeText(url(path, values)) +
+        '"' +
+        extra +
+        ">" +
+        label +
+        "</a>";
+      const button = (label, variant = "primary", attributes = "") =>
+        '<button class="btn ' + variant + '" ' + attributes + ">" + label + "</button>";
+      const notice = (copy, tone = "") =>
+        '<p class="notice ' +
+        tone +
+        '" role="' +
+        (tone === "error" ? "alert" : "status") +
+        '">' +
+        copy +
+        "</p>";
+      function nav(style = "") {
+        return (
+          '<nav aria-label="Panel" class="' +
+          style +
+          '">' +
+          navEntries
+            .map(([path, symbol, label]) => {
+              const current = route === path;
+              const parent = path === transfersPath && route.startsWith(transfersPath + "/");
+              return (
+                '<a class="navlink' +
+                (parent ? " section-active" : "") +
+                '" href="' +
+                url(path) +
+                '"' +
+                (current ? ' aria-current="page"' : "") +
+                ">" +
+                icon(symbol) +
+                label +
+                "</a>"
+              );
+            })
+            .join("") +
+          "</nav>"
+        );
+      }
+      const logout = () => button(icon("logout") + "Wyloguj", "", 'type="button"');
+      function shell(content) {
+        const top =
+          '<header class="topbar"><div class="top-inner row between">' +
+          brand() +
+          '<div class="row top-actions">' +
+          button(
+            icon("menu"),
+            "outline icon-btn",
+            'type="button" id="open-menu" aria-label="Otwórz menu" aria-controls="drawer" aria-expanded="false"',
+          ) +
+          "</div></div></header>";
+        const rail =
+          '<aside class="rail">' +
+          brand() +
+          nav() +
+          '<div class="rail-footer">' +
+          logout() +
+          "</div></aside>";
+        const drawer =
+          '<dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div class="flow"><div class="row between"><h2 id="drawer-title">Menu Zaplecza</h2>' +
+          button(
+            icon("close"),
+            "icon-btn",
+            'type="button" id="close-menu" aria-label="Zamknij menu" autofocus',
+          ) +
+          "</div>" +
+          nav() +
+          '<div class="drawer-footer">' +
+          logout() +
+          "</div></div></dialog>";
+        return (
+          '<div class="operator">' +
+          rail +
+          top +
+          '<main class="content flow" id="main" tabindex="-1">' +
+          content +
+          "</main>" +
+          drawer +
+          "</div>"
+        );
+      }
+
+      // ---------- Fixtures: the demo club (apps/web/prisma/demo-data.ts) ----------
+      const RATE = 120;
+      // [number, first, last, start, { paid: [[from, to]], part2026, advance, couple }]
+      const ROSTER = [
+        [1, "Ewa", "Nowak", "2026-01-10", {}],
+        [2, "Kuba", "Wiśniewski", "2026-02-01", {}],
+        [3, "Marek", "Lewandowski", "2021-01-04", { paid: [[2021, 2025]] }],
+        [4, "Zofia", "Kamińska", "2023-01-05", { paid: [[2023, 2025]], part2026: 60 }],
+        [
+          5,
+          "Piotr",
+          "Zieliński",
+          "2022-01-07",
+          {
+            paid: [
+              [2022, 2023],
+              [2025, 2025],
+            ],
+          },
+        ],
+        [6, "Jan", "Kowalski", "2024-01-08", { paid: [[2024, 2025]], couple: 7 }],
+        [7, "Maria", "Kowalska", "2024-01-08", { paid: [[2024, 2025]], partner: true }],
+        [8, "Tomasz", "Wiśniewski", "2021-01-09", { paid: [[2021, 2026]] }],
+        [9, "Agnieszka", "Wójcik", "2021-01-04", { paid: [[2021, 2025]] }],
+        [10, "Michał", "Kowalczyk", "2022-01-03", { paid: [[2022, 2025]] }],
+        [11, "Barbara", "Woźniak", "2023-01-02", { paid: [[2023, 2025]] }],
+        [12, "Krzysztof", "Mazur", "2024-01-05", { paid: [[2024, 2025]] }],
+        [13, "Anna", "Krawczyk", "2025-01-07", { paid: [[2025, 2025]] }],
+        [14, "Andrzej", "Kaczmarek", "2021-01-08", { paid: [[2021, 2025]] }],
+        [15, "Magdalena", "Piotrowska", "2022-01-09", { paid: [[2022, 2025]] }],
+        [16, "Grzegorz", "Grabowski", "2023-01-04", { paid: [[2023, 2025]] }],
+        [17, "Joanna", "Pawłowska", "2024-01-02", { paid: [[2024, 2025]] }],
+        [18, "Łukasz", "Michalski", "2025-01-03", { paid: [[2025, 2025]] }],
+        [19, "Monika", "Król", "2021-01-05", { paid: [[2021, 2025]] }],
+        [20, "Rafał", "Wieczorek", "2022-01-07", { paid: [[2022, 2025]] }],
+        [21, "Natalia", "Jabłońska", "2023-01-08", { paid: [[2023, 2025]] }],
+        [22, "Dariusz", "Wróbel", "2024-01-09", { paid: [[2024, 2025]] }],
+        [23, "Karolina", "Majewska", "2025-01-02", { paid: [[2025, 2025]] }],
+        [24, "Marcin", "Olszewski", "2021-01-03", { paid: [[2021, 2025]] }],
+        [25, "Aleksandra", "Stępień", "2022-01-04", { paid: [[2022, 2025]] }],
+        [26, "Jakub", "Malinowski", "2023-01-05", { paid: [[2023, 2025]] }],
+        [27, "Beata", "Jaworska", "2024-01-07", { paid: [[2024, 2025]] }],
+        [28, "Wojciech", "Adamczyk", "2025-01-08", { paid: [[2025, 2025]] }],
+        [29, "Ewelina", "Dudek", "2021-01-09", { paid: [[2021, 2025]] }],
+        [30, "Sebastian", "Nowicki", "2022-01-02", { paid: [[2022, 2025]] }],
+        [31, "Dorota", "Pawlak", "2023-01-03", { paid: [[2023, 2025]] }],
+        [32, "Mateusz", "Górski", "2024-01-04", { paid: [[2024, 2025]] }],
+        [33, "Justyna", "Witkowska", "2021-01-05", { paid: [[2021, 2026]] }],
+        [34, "Robert", "Walczak", "2022-01-07", { paid: [[2022, 2026]] }],
+        [35, "Iwona", "Sikora", "2023-01-08", { paid: [[2023, 2026]] }],
+        [36, "Kamil", "Baran", "2024-01-09", { paid: [[2024, 2026]] }],
+        [37, "Alicja", "Rutkowska", "2025-01-02", { paid: [[2025, 2026]] }],
+        [38, "Bartosz", "Michalak", "2026-01-03", { paid: [[2026, 2026]] }],
+        [39, "Elżbieta", "Szewczyk", "2021-01-04", { paid: [[2021, 2026]] }],
+        [40, "Damian", "Ostrowski", "2022-01-05", { paid: [[2022, 2026]] }],
+        [41, "Renata", "Tomaszewska", "2023-01-07", { paid: [[2023, 2026]] }],
+        [42, "Artur", "Pietrzak", "2024-01-08", { paid: [[2024, 2026]] }],
+        [43, "Małgorzata", "Marciniak", "2025-01-09", { paid: [[2025, 2026]] }],
+        [44, "Szymon", "Wróblewski", "2026-01-02", { paid: [[2026, 2026]] }],
+        [45, "Weronika", "Zalewska", "2021-01-03", { paid: [[2021, 2026]] }],
+        [46, "Patryk", "Jakubowski", "2022-01-04", { paid: [[2022, 2026]] }],
+        [47, "Halina", "Jasińska", "2022-01-05", { paid: [[2022, 2025]], advance: true }],
+        [48, "Tadeusz", "Zawadzki", "2024-01-07", { paid: [[2024, 2025]], advance: true }],
+        [
+          49,
+          "Kinga",
+          "Sadowska",
+          "2021-01-08",
+          {
+            paid: [
+              [2021, 2022],
+              [2024, 2025],
+            ],
+          },
+        ],
+        [
+          50,
+          "Jerzy",
+          "Bąk",
+          "2022-01-09",
+          {
+            paid: [
+              [2022, 2023],
+              [2026, 2026],
+            ],
+          },
+        ],
+        [51, "Paulina", "Chmielewska", "2021-01-02", { paid: [[2021, 2025]], part2026: 60 }],
+        [52, "Mariusz", "Włodarczyk", "2023-01-03", { paid: [[2023, 2025]], part2026: 40 }],
+        [53, "Teresa", "Borkowska", "2025-01-04", { paid: [[2025, 2025]], part2026: 80 }],
+        [54, "Ryszard", "Czarnecki", "2021-01-05", { paid: [[2021, 2024]] }],
+        [55, "Julia", "Sawicka", "2023-01-07", { paid: [[2023, 2024]] }],
+        [56, "Filip", "Sokołowski", "2024-03-01", {}],
+        [57, "Urszula", "Urbańska", "2024-09-01", {}],
+        [58, "Henryk", "Kubiak", "2026-03-01", {}],
+        [59, "Emilia", "Maciejewska", "2026-04-15", {}],
+        [60, "Stanisław", "Szczepański", "2026-05-01", {}],
+        [61, "Wiktoria", "Kucharska", "2026-06-01", {}],
+        [62, "Zbigniew", "Wilk", "2026-09-01", {}],
+        [63, "Lena", "Kalinowska", "2026-10-01", {}],
+        [64, "Oskar", "Lis", "2026-11-02", {}],
+      ];
+      // Unsettled Transfers. `seq` stands for the entry time; the demo export's rows were
+      // imported in file order (newest first), so the scene has the lowest seq.
+      const DEMO_TRANSFERS = [
+        ["t-ann", "2026-11-24", 1, 240, "ANNA NOWAK", "Składka 2026 Ewa Nowak i Kuba Wiśniewski"],
+        ["t-lew", "2026-11-23", 2, 120, "MAREK LEWANDOWSKI", "Składka 2026 M. Lewandowski"],
+        ["t-kam", "2026-11-21", 3, 60, "ZOFIA KAMIŃSKA", "Składka 2026 Z. Kamińska, wpłata 2 z 2"],
+        ["t-zie", "2026-11-19", 4, 240, "PIOTR ZIELIŃSKI", "Składki zaległe P. Zieliński"],
+        ["t-kow", "2026-11-17", 5, 240, "JAN KOWALSKI", "Składka 2026 Jan i Maria Kowalscy"],
+        ["t-tom", "2026-11-12", 6, 120, "TOMASZ WIŚNIEWSKI", "Składka 2027 T. Wiśniewski"],
+        ["t-don", "2026-11-10", 7, 50, "FUNDACJA KACZY STAW", "Darowizna na działalność statutową"],
+      ];
+      const EDGE_TRANSFERS = [
+        ["e-amb", "2026-11-25", 11, 120, "BEATA ZIĘBA", "Składka K. Wiśniewski"],
+        ["e-sur", "2026-11-26", 12, 120, "BOGNA PSZCZÓŁKA", "Składka Lewandowski"],
+        ["e-his", "2026-11-27", 13, 240, "Anna  Nowak", "Składka 2027"],
+        [
+          "e-nw",
+          "2026-11-28",
+          14,
+          300,
+          "HALINA JASIŃSKA",
+          "Składka Halina Jasińska i Tadeusz Zawadzki",
+        ],
+      ];
+      let scenario = "demo";
+      let members = [],
+        transfers = [],
+        senderHistory = new Map();
+
+      // ---------- Matching (spec: Architecture › Core) ----------
+      const normalizeNameText = (text) =>
+        text
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .replace(/ł/g, "l")
+          .replace(/Ł/g, "L")
+          .toLowerCase()
+          .replace(/[^\p{L}]+/gu, " ")
+          .trim();
+      const family = (word) => {
+        for (const [endings, keep] of [
+          [["dzki", "dzka", "dzcy"], "dzk"],
+          [["cki", "cka", "ccy"], "ck"],
+          [["ski", "ska", "scy"], "sk"],
+        ])
+          for (const ending of endings)
+            if (word.length > ending.length + 1 && word.endsWith(ending))
+              return word.slice(0, -ending.length) + keep;
+        return word;
+      };
+      function tokens(text) {
+        const result = [];
+        for (const match of text.matchAll(/(\p{L}+)(\.)?/gu)) {
+          const word = normalizeNameText(match[1]);
+          result.push({ w: word, initial: word.length === 1 && match[2] === ".", raw: match[1] });
+        }
+        return result;
+      }
+      const givenMatches = (token, member) =>
+        token.initial ? member.firstN[0] === token.w : token.w === member.firstN;
+      function spansOf(text) {
+        const list = tokens(text);
+        const pairs = [];
+        for (let i = 0; i + 1 < list.length; i++) pairs.push([list[i], list[i + 1], i]);
+        // „A i B S” gives „A S” and „B S”; „B S” is already an adjacent pair.
+        for (let i = 0; i + 3 < list.length; i++)
+          if (list[i + 1].w === "i" && !list[i + 1].initial) pairs.push([list[i], list[i + 3], i]);
+        return pairs
+          .map(([a, b, at]) => {
+            const matched = members.filter(
+              (m) =>
+                (m.fam === family(b.w) && givenMatches(a, m)) ||
+                (m.fam === family(a.w) && givenMatches(b, m)),
+            );
+            return { at, ids: [...new Set(matched.map((m) => m.id))] };
+          })
+          .filter((span) => span.ids.length > 0)
+          .sort((x, y) => x.at - y.at);
+      }
+      function suggestSettlement(transfer) {
+        const reasons = new Map();
+        const add = (id, reason) => {
+          if (!reasons.has(id)) reasons.set(id, { order: 1e6, list: [] });
+          const entry = reasons.get(id);
+          if (!entry.list.includes(reason)) entry.list.push(reason);
+          return entry;
+        };
+        let ambiguous = false;
+        const named = [];
+        [
+          ["title", transfer.title],
+          ["sender", transfer.sender],
+        ].forEach(([field, text], fieldIndex) => {
+          const spans = spansOf(text);
+          const inSpan = new Set();
+          for (const span of spans) {
+            if (span.ids.length > 1) {
+              ambiguous = true;
+              span.ids.forEach((id) => add(id, "ambiguous"));
+            } else {
+              const id = span.ids[0];
+              const entry = add(id, field === "title" ? "name_in_title" : "name_in_sender");
+              entry.order = Math.min(entry.order, fieldIndex * 1000 + span.at);
+              if (!named.includes(id)) named.push(id);
+            }
+            span.ids.forEach((id) => inSpan.add(id));
+          }
+          const words = new Set(tokens(text).map((t) => family(t.w)));
+          for (const m of members)
+            if (words.has(m.fam) && !inSpan.has(m.id))
+              add(m.id, field === "title" ? "surname_in_title" : "surname_in_sender");
+        });
+        const sets = senderHistory.get(normalizeNameText(transfer.sender)) ?? [];
+        const counts = new Map();
+        sets.forEach((set) => set.forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1)));
+        counts.forEach((count, id) => add(id, "history:" + count));
+        const consistent = sets.length > 0 && sets.every((set) => set.join() === sets[0].join());
+
+        named.sort((a, b) => reasons.get(a).order - reasons.get(b).order);
+        const strength = (id) => {
+          const list = reasons.get(id).list;
+          return (
+            (list.some((r) => r.startsWith("name_")) ? 4 : 0) +
+            (list.some((r) => r.startsWith("history")) ? 2 : 0) +
+            (list.includes("ambiguous") ? 1 : 0)
+          );
+        };
+        const candidates = [...reasons.keys()]
+          .sort(
+            (a, b) =>
+              strength(b) - strength(a) ||
+              (counts.get(b) ?? 0) - (counts.get(a) ?? 0) ||
+              member(a).label.localeCompare(member(b).label, "pl"),
+          )
+          .slice(0, 5)
+          .map((id) => ({ id, reasons: reasons.get(id).list }));
+
+        let set = named;
+        if (set.length === 0 && consistent)
+          set = [...sets[0]].sort((a, b) => member(a).label.localeCompare(member(b).label, "pl"));
+        const none = (reason) => ({ candidates, fill: null, reason });
+        if (ambiguous) return none("ambiguous");
+        if (set.length === 0) return none(candidates.length ? "candidates_only" : "none");
+        const lastYear = Number(transfer.date.slice(0, 4)) + 10;
+        let remainder = transfer.amount;
+        const fill = [];
+        if (set.length === 1) {
+          const m = member(set[0]);
+          const rows = [];
+          for (let y = m.start; y <= lastYear && remainder > 0; y++) {
+            const due = dueOf(m, y);
+            if (due > 0) {
+              const take = Math.min(due, remainder);
+              rows.push({ year: y, amount: take });
+              remainder -= take;
+            }
+          }
+          fill.push({ id: m.id, rows });
+        } else
+          for (const id of set) {
+            const offer = offerAllocation(member(id), null, remainder, lastYear);
+            fill.push({ id, rows: offer && offer.amount > 0 ? [offer] : [] });
+            if (offer) remainder -= offer.amount;
+          }
+        if (remainder !== 0 || fill.some((f) => f.rows.length === 0)) return none("not_whole");
+        return { candidates, fill, reason: "filled" };
+      }
+
+      // ---------- Dues ledger and offers (R04, R05, R09) ----------
+      const member = (id) => members.find((m) => m.id === id);
+      const dueOf = (m, year) => (year < m.start ? 0 : Math.max(0, RATE - (m.alloc[year] ?? 0)));
+      function offerAllocation(m, after, remainder, lastYear) {
+        for (let y = after === null ? m.start : Math.max(after + 1, m.start); y <= lastYear; y++) {
+          const due = dueOf(m, y);
+          if (due > 0) return { year: y, amount: Math.min(due, Math.max(0, remainder)) };
+        }
+        return null;
+      }
+      function paidThrough(m) {
+        let last = null;
+        for (let y = m.start; y < m.start + 40; y++) {
+          if (dueOf(m, y) > 0) break;
+          last = y;
+        }
+        return last === null ? "brak" : "31.12." + last;
+      }
+
+      function reset() {
+        members = ROSTER.map(([n, first, last, start, plan]) => {
+          const alloc = {};
+          for (const [from, to] of plan.paid ?? [])
+            for (let y = from; y <= to; y++) alloc[y] = RATE;
+          if (plan.part2026) alloc[2026] = plan.part2026;
+          if (plan.advance) alloc[2026] = alloc[2027] = RATE;
+          return {
+            id: "m" + n,
+            n,
+            first,
+            last,
+            startDate: start,
+            start: Number(start.slice(0, 4)),
+            label: last + " " + first + " (#" + String(n).padStart(4, "0") + ")",
+            firstN: normalizeNameText(first),
+            fam: family(normalizeNameText(last)),
+            search: normalizeNameText(last + " " + first + " " + String(n).padStart(4, "0")),
+            alloc,
+            plan,
+          };
+        });
+        senderHistory = new Map();
+        const remember = (sender, ids) => {
+          const key = normalizeNameText(sender);
+          if (!senderHistory.has(key)) senderHistory.set(key, []);
+          senderHistory.get(key).push([...ids].sort());
+        };
+        for (const m of members) {
+          if (m.plan.partner) continue;
+          const ids = m.plan.couple ? [m.id, "m" + m.plan.couple] : [m.id];
+          const years = Object.keys(m.alloc).length;
+          for (let i = 0; i < years - (m.plan.advance ? 1 : 0); i++)
+            remember(m.first + " " + m.last, ids);
+        }
+        let source = DEMO_TRANSFERS;
+        if (scenario === "edge") {
+          source = EDGE_TRANSFERS;
+          const kamil = {
+            ...members[1],
+            id: "m65",
+            n: 65,
+            first: "Kamil",
+            startDate: "2024-01-10",
+            start: 2024,
+            label: "Wiśniewski Kamil (#0065)",
+            firstN: "kamil",
+            search: normalizeNameText("Wiśniewski Kamil 0065"),
+            alloc: { 2024: RATE, 2025: RATE },
+            plan: {},
+          };
+          members.push(kamil);
+          // The demo scene was settled before these Transfers arrived.
+          member("m1").alloc[2026] = RATE;
+          member("m2").alloc[2026] = RATE;
+          remember("ANNA NOWAK", ["m1", "m2"]);
+        }
+        members.sort((a, b) => a.label.localeCompare(b.label, "pl"));
+        transfers = source.map(([id, d, seq, amount, sender, title]) => ({
+          id,
+          date: d,
+          seq,
+          amount,
+          sender,
+          title,
+          settled: null,
+        }));
+        forms.clear();
+      }
+
+      // ---------- Queue (spec: Architecture › Web, Cursor) ----------
+      const orderKey = (t) => [t.date, t.seq, t.id];
+      const compareKeys = (a, b) => {
+        for (let i = 0; i < 3; i++) {
+          if (a[i] < b[i]) return -1;
+          if (a[i] > b[i]) return 1;
+        }
+        return 0;
+      };
+      const unsettled = () =>
+        transfers.filter((t) => !t.settled).sort((a, b) => compareKeys(orderKey(a), orderKey(b)));
+      const cursorOf = (t) => t.date + "~" + t.seq + "~" + t.id;
+      function parseCursor(text) {
+        const match = /^(\d{4}-\d{2}-\d{2})~(\d+)~([\w-]+)$/.exec(text ?? "");
+        return match ? [match[1], Number(match[2]), match[3]] : null;
+      }
+      const nextAfter = (cursor) =>
+        unsettled().find((t) => !cursor || compareKeys(orderKey(t), cursor) > 0) ?? null;
+      const settleRoute = (id) => transfersPath + "/" + id + "/settle";
+      const plural = (n, one, few, many) =>
+        n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+
+      // ---------- Settle form state ----------
+      const forms = new Map();
+      let rowKey = 0;
+      function formFor(transfer) {
+        if (forms.has(transfer.id)) return forms.get(transfer.id);
+        const suggestion = suggestSettlement(transfer);
+        const form = {
+          suggestion,
+          blocks: (suggestion.fill ?? []).map((f) => ({
+            id: f.id,
+            rows: f.rows.map((r) => ({
+              key: ++rowKey,
+              year: String(r.year),
+              amount: fmt(r.amount),
+            })),
+          })),
+          announcement: "",
+          error: null,
+          errorCode: null,
+          rowErrors: {},
+          pending: false,
+        };
+        forms.set(transfer.id, form);
+        return form;
+      }
+      const fmt = (amount) =>
+        amount.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const parseAmount = (text) => {
+        const clean = String(text).replace(/\s/g, "").replace(",", ".");
+        if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+        return Math.round(Number(clean) * 100) / 100;
+      };
+      const allocated = (form) =>
+        form.blocks.reduce(
+          (sum, b) => sum + b.rows.reduce((s, r) => s + (parseAmount(r.amount) ?? 0), 0),
+          0,
+        );
+      function totalsText(transfer, form) {
+        const sum = Math.round(allocated(form) * 100) / 100;
+        const head = "Przypisano: " + money(sum) + " z " + money(transfer.amount) + ".";
+        const rest = Math.round((transfer.amount - sum) * 100) / 100;
+        if (rest > 0) return head + " Pozostało do przypisania: " + money(rest) + ".";
+        if (rest < 0)
+          return head + " Przypisania przekraczają kwotę przelewu o " + money(-rest) + ".";
+        return head;
+      }
+      const remainderOf = (transfer, form) =>
+        Math.max(0, Math.round((transfer.amount - allocated(form)) * 100) / 100);
+      function addMember(transfer, form, id) {
+        if (form.blocks.some((b) => b.id === id)) return;
+        const m = member(id);
+        const lastYear = Number(transfer.date.slice(0, 4)) + 10;
+        const offer = offerAllocation(m, null, remainderOf(transfer, form), lastYear);
+        form.blocks.push({
+          id,
+          rows: [
+            {
+              key: ++rowKey,
+              year: offer ? String(offer.year) : "",
+              amount: offer && offer.amount > 0 ? fmt(offer.amount) : "",
+            },
+          ],
+        });
+        form.announcement =
+          "Dodano: " +
+          m.label +
+          "." +
+          (offer ? " Proponowany rok " + offer.year + ": " + money(offer.amount) + "." : "");
+        form.error = null;
+      }
+      function changeMember(transfer, form, fromId, toId) {
+        const block = form.blocks.find((b) => b.id === fromId);
+        if (!block || form.blocks.some((b) => b.id === toId)) return;
+        block.rows = [];
+        const m = member(toId);
+        const lastYear = Number(transfer.date.slice(0, 4)) + 10;
+        const offer = offerAllocation(m, null, remainderOf(transfer, form), lastYear);
+        block.id = toId;
+        block.rows = [
+          {
+            key: ++rowKey,
+            year: offer ? String(offer.year) : "",
+            amount: offer && offer.amount > 0 ? fmt(offer.amount) : "",
+          },
+        ];
+        form.announcement =
+          "Zmieniono członka na: " +
+          m.label +
+          "." +
+          (offer ? " Proponowany rok " + offer.year + ": " + money(offer.amount) + "." : "");
+      }
+      function commitAmount(transfer, form, blockId, key) {
+        const block = form.blocks.find((b) => b.id === blockId);
+        const row = block?.rows.find((r) => r.key === key);
+        if (!row) return;
+        const value = parseAmount(row.amount);
+        if (value === null) return;
+        row.amount = fmt(value);
+        const m = member(blockId);
+        const year = Number(row.year);
+        if (!year) return;
+        const due = dueOf(m, year);
+        if (value <= due) return;
+        row.amount = fmt(due);
+        let excess = Math.round((value - due) * 100) / 100;
+        const lastYear = Number(transfer.date.slice(0, 4)) + 10;
+        const moved = [];
+        for (let y = year + 1; y <= lastYear && excess > 0; y++) {
+          if (block.rows.some((r) => Number(r.year) === y)) continue;
+          const owe = dueOf(m, y);
+          if (owe <= 0) continue;
+          const take = Math.min(owe, excess);
+          block.rows.push({ key: ++rowKey, year: String(y), amount: fmt(take) });
+          moved.push(y + " – " + money(take));
+          excess = Math.round((excess - take) * 100) / 100;
+        }
+        form.announcement = moved.length
+          ? "Nadwyżkę przeniesiono na kolejne lata: " + moved.join(", ") + "."
+          : "";
+      }
+
+      // ---------- Screens ----------
+      function overview() {
+        const count = unsettled().length;
+        return (
+          '<header class="row between title-row"><div><h1>Zaplecze</h1></div></header>' +
+          '<section class="card pad stack" aria-labelledby="outstanding-title"><h2 id="outstanding-title">Nierozliczone przelewy</h2>' +
+          (count
+            ? '<p><span class="count num">' +
+              count +
+              "</span> " +
+              plural(count, "przelew czeka", "przelewy czekają", "przelewów czeka") +
+              " na rozliczenie.</p>" +
+              '<div class="row">' +
+              link(runPath, "Rozliczaj po kolei" + icon("right"), "primary") +
+              link(transfersPath, "Otwórz rejestr") +
+              "</div>"
+            : '<p class="success strong">' +
+              icon("check") +
+              " Wszystkie przelewy są rozliczone.</p>") +
+          "</section>"
+        );
+      }
+      function register() {
+        const marked = params.get("settled");
+        const count = unsettled().length;
+        const rows = [...transfers].sort((a, b) => compareKeys(orderKey(b), orderKey(a)));
+        return (
+          '<header class="row between title-row"><div><h1>Przelewy</h1><p class="muted lead">Nierozliczone: <span class="num">' +
+          count +
+          "</span></p></div>" +
+          (count
+            ? '<div class="row">' + link(runPath, "Rozliczaj po kolei", "primary") + "</div>"
+            : "") +
+          "</header>" +
+          (marked ? notice("Przelew został rozliczony.", "success") : "") +
+          '<section class="card" aria-label="Rejestr przelewów"><div class="scroll" tabindex="0" role="region" aria-label="Tabela przelewów"><table class="register"><thead><tr><th style="width:110px">Data</th><th>Nadawca</th><th>Tytuł</th><th style="width:110px">Kwota</th><th style="width:160px">Stan</th></tr></thead><tbody>' +
+          rows
+            .map(
+              (t) =>
+                "<tr" +
+                (t.id === marked ? ' class="marked"' : "") +
+                '><td class="num">' +
+                (t.id === marked ? '<span class="strong">Właśnie rozliczony</span><br>' : "") +
+                date(t.date) +
+                "</td><td>" +
+                escapeText(t.sender) +
+                "</td><td>" +
+                escapeText(t.title) +
+                '</td><td class="num">' +
+                money(t.amount) +
+                "</td><td>" +
+                (t.settled
+                  ? '<span class="success strong">Rozliczony</span>'
+                  : '<span class="attention strong">Nierozliczony</span><br><a href="' +
+                    url(settleRoute(t.id)) +
+                    '">Rozlicz</a>') +
+                "</td></tr>",
+            )
+            .join("") +
+          "</tbody></table></div></section>"
+        );
+      }
+      function completion() {
+        const left = unsettled().length;
+        return (
+          '<nav class="breadcrumbs small" aria-label="Okruszki"><a href="' +
+          url(transfersPath) +
+          '">Przelewy</a></nav>' +
+          '<header><h1 tabindex="-1" id="page-title">Koniec listy</h1></header>' +
+          (params.get("settled") ? notice("Poprzedni przelew został rozliczony.", "success") : "") +
+          '<section class="card pad stack done">' +
+          (left === 0
+            ? '<p class="success strong">' +
+              icon("check") +
+              " Wszystkie przelewy są rozliczone.</p>" +
+              '<div class="row">' +
+              link(office, "Wróć do Zaplecza", "primary") +
+              "</div>"
+            : '<p>Do końca listy nie ma już przelewów do rozliczenia. Nierozliczone wcześniej: <span class="num strong">' +
+              left +
+              "</span>.</p>" +
+              '<div class="row">' +
+              link(runPath, "Zacznij od najstarszego", "primary") +
+              link(transfersPath, "Wróć do rejestru") +
+              "</div>") +
+          "</section>"
+        );
+      }
+      const REASON_TEXT = {
+        name_in_title: "imię i nazwisko w tytule",
+        name_in_sender: "imię i nazwisko w nadawcy",
+        surname_in_title: "nazwisko w tytule",
+        surname_in_sender: "nazwisko w nadawcy",
+        ambiguous: "pasuje kilku członków",
+      };
+      const reasonTags = (list) =>
+        '<span class="tags">' +
+        list
+          .map((r) =>
+            r.startsWith("history:")
+              ? '<span class="tag">nadawca jak we wcześniejszych rozliczeniach: ' +
+                r.split(":")[1] +
+                "</span>"
+              : '<span class="tag' +
+                (r === "ambiguous" ? " warn" : "") +
+                '">' +
+                REASON_TEXT[r] +
+                "</span>",
+          )
+          .join("") +
+        "</span>";
+      const SUGGESTION_COPY = {
+        filled: "Uzupełniono na podstawie tytułu i nadawcy. Sprawdź i zapisz.",
+        ambiguous: "Kilku członków pasuje do tego samego nazwiska. Wybierz właściwego.",
+        not_whole: "Sugerowani członkowie nie pokrywają całej kwoty.",
+        candidates_only: "Sprawdź sugerowanych członków i dodaj właściwych.",
+        none: "Brak sugestii. Wyszukaj członka.",
+      };
+      function suggestionPanel(form) {
+        const s = form.suggestion;
+        const added = new Set(form.blocks.map((b) => b.id));
+        const candidate = (c) =>
+          '<div class="cand"><div class="cand-head"><span class="strong">' +
+          escapeText(member(c.id).label) +
+          "</span>" +
+          (added.has(c.id)
+            ? '<span class="muted small">Dodany</span>'
+            : button(
+                'Dodaj<span class="visually-hidden">: ' +
+                  escapeText(member(c.id).label) +
+                  "</span>",
+                "outline",
+                'type="button" data-candidate="' + c.id + '"',
+              )) +
+          "</div>" +
+          reasonTags(c.reasons) +
+          "</div>";
+        const filledIds = new Set((s.fill ?? []).map((f) => f.id));
+        const others = s.candidates.filter((c) => !filledIds.has(c.id));
+        const list =
+          s.reason === "filled"
+            ? others.length
+              ? '<details><summary class="small strong">Inne dopasowania (' +
+                others.length +
+                ")</summary>" +
+                others.map(candidate).join("") +
+                "</details>"
+              : ""
+            : s.candidates.map(candidate).join("");
+        const tone =
+          s.reason === "filled"
+            ? " filled"
+            : s.reason === "ambiguous" || s.reason === "not_whole"
+              ? " warn"
+              : "";
+        return (
+          '<div class="suggestion' +
+          tone +
+          '"><p class="strong">' +
+          (s.reason === "filled" ? icon("check") + " " : "") +
+          SUGGESTION_COPY[s.reason] +
+          "</p>" +
+          list +
+          "</div>"
+        );
+      }
+      // Combobox: Base UI Combobox in the implementation; here an ARIA 1.2 combobox.
+      const combos = {};
+      function comboHtml(id, label, placeholder, excludeAdded) {
+        const state = (combos[id] ??= { query: "", open: false, active: -1 });
+        return (
+          '<div class="field combo" data-combo="' +
+          id +
+          '"><label for="' +
+          id +
+          '">' +
+          label +
+          '</label><input id="' +
+          id +
+          '" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="' +
+          state.open +
+          '" aria-controls="' +
+          id +
+          '-list" placeholder="' +
+          placeholder +
+          '" value="' +
+          escapeText(state.query) +
+          '" data-exclude="' +
+          (excludeAdded ?? "") +
+          '"><ul class="combo-list" role="listbox" id="' +
+          id +
+          '-list" aria-label="' +
+          label +
+          '"' +
+          (state.open ? "" : " hidden") +
+          "></ul></div>"
+        );
+      }
+      function comboOptions(id) {
+        const state = combos[id];
+        const q = normalizeNameText(state.query);
+        const form = currentForm();
+        const added = new Set(form ? form.blocks.map((b) => b.id) : []);
+        return members
+          .filter((m) => !q || m.search.includes(q))
+          .map((m) => ({ m, disabled: added.has(m.id) }));
+      }
+      function paintOptions(id) {
+        const list = document.getElementById(id + "-list");
+        const input = document.getElementById(id);
+        if (!list || !input) return;
+        const state = combos[id];
+        const options = comboOptions(id);
+        list.hidden = !state.open;
+        input.setAttribute("aria-expanded", String(state.open));
+        list.innerHTML = options.length
+          ? options
+              .map(
+                (o, i) =>
+                  '<li role="option" id="' +
+                  id +
+                  "-opt-" +
+                  i +
+                  '" data-member="' +
+                  o.m.id +
+                  '"' +
+                  (o.disabled ? ' aria-disabled="true"' : "") +
+                  (i === state.active
+                    ? ' data-active aria-selected="true"'
+                    : ' aria-selected="false"') +
+                  ">" +
+                  escapeText(o.m.label) +
+                  (o.disabled ? " – już dodany" : "") +
+                  "</li>",
+              )
+              .join("")
+          : '<li class="empty" role="option" aria-disabled="true">Nie znaleziono członka.</li>';
+        if (state.active >= 0)
+          input.setAttribute("aria-activedescendant", id + "-opt-" + state.active);
+        else input.removeAttribute("aria-activedescendant");
+        document.getElementById(id + "-opt-" + state.active)?.scrollIntoView({ block: "nearest" });
+      }
+      function blockHtml(transfer, form, block) {
+        const m = member(block.id);
+        const lastYear = Number(transfer.date.slice(0, 4)) + 10;
+        return (
+          '<fieldset class="block"><legend>' +
+          escapeText(m.label) +
+          "</legend>" +
+          (() => {
+            const c = form.suggestion.candidates.find((x) => x.id === block.id);
+            return c ? reasonTags(c.reasons) : "";
+          })() +
+          (form.changing === block.id
+            ? comboHtml("change-" + block.id, "Zmień członka", "Wyszukaj innego członka")
+            : "") +
+          '<p class="small">Składki należne od: ' +
+          date(m.startDate) +
+          " · Składka opłacona do: " +
+          paidThrough(m) +
+          "</p>" +
+          block.rows
+            .map((row, index) => {
+              const held = new Set(block.rows.filter((r) => r.key !== row.key).map((r) => r.year));
+              const id = "row-" + row.key;
+              const err = form.rowErrors[row.key] ?? {};
+              const amount = parseAmount(row.amount);
+              const year = Number(row.year);
+              let note = "";
+              if (year && amount) {
+                const missing =
+                  dueOf(m, year) -
+                  block.rows
+                    .filter((r) => Number(r.year) === year)
+                    .reduce((s, r) => s + (parseAmount(r.amount) ?? 0), 0);
+                note =
+                  missing > 0
+                    ? "Rok " + year + " pozostanie nieopłacony: brakuje " + money(missing) + "."
+                    : "Rok " + year + " zostanie opłacony.";
+              }
+              let options = '<option value="">Wybierz rok</option>';
+              for (let y = m.start; y <= lastYear; y++) {
+                const due = dueOf(m, y);
+                const taken = held.has(String(y));
+                options +=
+                  '<option value="' +
+                  y +
+                  '"' +
+                  (due === 0 || taken ? " disabled" : "") +
+                  (String(y) === row.year ? " selected" : "") +
+                  ">" +
+                  (due === 0
+                    ? y + " (opłacony)"
+                    : y + " (należne " + money(due) + ")" + (taken ? " – już wybrany" : "")) +
+                  "</option>";
+              }
+              return (
+                '<div class="alloc-row" role="group" aria-label="' +
+                escapeText(m.label) +
+                ", wiersz " +
+                (index + 1) +
+                '"><div class="alloc-grid"><div class="field"><label for="' +
+                id +
+                '-year">Rok</label><select id="' +
+                id +
+                '-year" data-year="' +
+                block.id +
+                ":" +
+                row.key +
+                '">' +
+                options +
+                '</select></div><div class="field"><label for="' +
+                id +
+                '-amount">Kwota (zł)</label><input id="' +
+                id +
+                '-amount" inputmode="decimal" autocomplete="off" value="' +
+                escapeText(row.amount) +
+                '" data-amount="' +
+                block.id +
+                ":" +
+                row.key +
+                '"' +
+                (err.amount
+                  ? ' aria-invalid="true" aria-describedby="' + id + '-amount-error"'
+                  : "") +
+                ">" +
+                "</div>" +
+                button(
+                  'Usuń<span class="visually-hidden"> wiersz ' +
+                    (index + 1) +
+                    ": " +
+                    escapeText(m.label) +
+                    "</span>",
+                  "",
+                  'type="button" data-remove-row="' + block.id + ":" + row.key + '"',
+                ) +
+                "</div>" +
+                (err.amount
+                  ? '<p class="field-error" id="' + id + '-amount-error">' + err.amount + "</p>"
+                  : "") +
+                (note ? '<p class="small muted">' + note + "</p>" : "") +
+                "</div>"
+              );
+            })
+            .join("") +
+          '<div class="row">' +
+          button("Dodaj rok", "outline", 'type="button" data-add-row="' + block.id + '"') +
+          (form.changing === block.id
+            ? ""
+            : button("Zmień członka", "", 'type="button" data-change-member="' + block.id + '"')) +
+          button("Usuń członka", "", 'type="button" data-remove-member="' + block.id + '"') +
+          "</div></fieldset>"
+        );
+      }
+      function queuePane(transfer) {
+        const list = unsettled();
+        const index = list.findIndex((t) => t.id === transfer.id);
+        const upcoming = list.slice(index + 1, index + 11);
+        const item = (t, current) =>
+          '<li><a href="' +
+          url(settleRoute(t.id)) +
+          '"' +
+          (current ? ' aria-current="page"' : "") +
+          '><span class="line"><time class="num">' +
+          date(t.date) +
+          '</time><span class="num strong">' +
+          money(t.amount) +
+          '</span></span><span class="clip strong">' +
+          escapeText(t.sender) +
+          '</span><span class="clip muted" title="' +
+          escapeText(t.title) +
+          '">' +
+          escapeText(t.title) +
+          "</span></a></li>";
+        return (
+          '<aside class="card queue" aria-labelledby="queue-title"><h2 id="queue-title">Kolejne do rozliczenia</h2><ol>' +
+          item(transfer, true) +
+          upcoming.map((t) => item(t, false)).join("") +
+          "</ol>" +
+          (list.length - index - 1 > upcoming.length
+            ? '<p class="more small muted">I jeszcze ' +
+              (list.length - index - 1 - upcoming.length) +
+              "</p>"
+            : "") +
+          (upcoming.length === 0
+            ? '<p class="more small muted">To ostatni przelew na liście.</p>'
+            : "") +
+          "</aside>"
+        );
+      }
+      function progressLine(transfer) {
+        const list = unsettled();
+        const index = list.findIndex((t) => t.id === transfer.id);
+        if (index < 0) return "";
+        return (
+          '<div class="row between progress"><span class="strong">' +
+          (list.length === 1
+            ? "Ostatni nierozliczony przelew"
+            : "Przelew " + (index + 1) + " z " + list.length + " nierozliczonych") +
+          "</span>" +
+          (index > 0
+            ? '<span>Wcześniej na liście: <span class="num">' +
+              index +
+              '</span> · <a href="' +
+              url(runPath) +
+              '">Zacznij od najstarszego</a></span>'
+            : "") +
+          "</div>"
+        );
+      }
+      const transferFacts = (t) =>
+        '<section class="card pad transfer-card" aria-labelledby="page-title"><p class="transfer-amount num">' +
+        money(t.amount) +
+        '</p><dl class="transfer-facts"><div><dt>Data</dt><dd class="num">' +
+        date(t.date) +
+        "</dd></div><div><dt>Nadawca</dt><dd>" +
+        escapeText(t.sender) +
+        "</dd></div><div><dt>Tytuł</dt><dd>" +
+        escapeText(t.title) +
+        "</dd></div></dl></section>";
+      let current = null;
+      const currentForm = () => (current ? forms.get(current.id) : null);
+      function settlePage(transfer) {
+        const crumbs =
+          '<nav class="breadcrumbs small" aria-label="Okruszki"><a href="' +
+          url(transfersPath) +
+          '">Przelewy</a></nav>';
+        const next =
+          '<a class="btn outline" href="' +
+          escapeText(url(runPath, { after: cursorOf(transfer) })) +
+          '">Przejdź do następnego</a>';
+        if (transfer.settled) {
+          return (
+            crumbs +
+            '<header><h1 tabindex="-1" id="page-title">Rozlicz przelew</h1></header>' +
+            notice("Ten przelew jest już rozliczony.", "success") +
+            transferFacts(transfer) +
+            '<section class="card"><div class="scroll"><table><caption class="visually-hidden">Przypisania przelewu</caption><thead><tr><th>Członek</th><th>Rok</th><th>Kwota</th></tr></thead><tbody>' +
+            transfer.settled
+              .map(
+                (a) =>
+                  "<tr><td>" +
+                  escapeText(member(a.id).label) +
+                  '</td><td class="num">' +
+                  a.year +
+                  '</td><td class="num">' +
+                  money(a.amount) +
+                  "</td></tr>",
+              )
+              .join("") +
+            "</tbody></table></div></section>" +
+            '<div class="row">' +
+            next +
+            link(transfersPath, "Wróć do rejestru", "") +
+            "</div>"
+          );
+        }
+        const form = formFor(transfer);
+        const fromNew = params.get("from") === "new";
+        const later = fromNew
+          ? link(transfersPath, "Rozlicz później", "", { saved: transfer.id })
+          : '<a class="btn" href="' +
+            escapeText(url(runPath, { after: cursorOf(transfer) })) +
+            '">Pomiń</a>';
+        const refusalLinks =
+          form.errorCode === "already" || form.errorCode === "notfound"
+            ? '<div class="row">' + next + link(transfersPath, "Wróć do rejestru", "") + "</div>"
+            : "";
+        return (
+          crumbs +
+          '<header><h1 tabindex="-1" id="page-title">Rozlicz przelew</h1></header>' +
+          progressLine(transfer) +
+          (params.get("settled") ? notice("Poprzedni przelew został rozliczony.", "success") : "") +
+          (fromNew
+            ? notice(
+                "Przelew został zapisany jako nierozliczony. Rozlicz go teraz albo wróć do niego później.",
+                "success",
+              )
+            : "") +
+          '<div class="workbench">' +
+          queuePane(transfer) +
+          '<div class="settle-main">' +
+          transferFacts(transfer) +
+          '<form class="card pad settle-form" id="settle-form" novalidate aria-labelledby="form-title"><h2 id="form-title">Przypisania</h2>' +
+          suggestionPanel(form) +
+          form.blocks.map((b) => blockHtml(transfer, form, b)).join("") +
+          comboHtml(
+            "picker",
+            form.blocks.length ? "Dodaj członka" : "Wyszukaj członka",
+            "Nazwisko lub imię",
+          ) +
+          '<p role="status" class="small" id="announce">' +
+          escapeText(form.announcement) +
+          "</p>" +
+          '<p class="totals num">' +
+          totalsText(transfer, form) +
+          "</p>" +
+          (form.error
+            ? '<div class="stack">' + notice(form.error, "error") + refusalLinks + "</div>"
+            : "") +
+          '<div class="actions actions-bar">' +
+          button(
+            form.pending === "next" ? "Zapisywanie…" : "Zapisz i przejdź do następnego",
+            "primary",
+            'type="submit" name="then" value="next"' + (form.pending ? " disabled" : ""),
+          ) +
+          button(
+            form.pending === "close" ? "Zapisywanie…" : "Zapisz i zamknij",
+            "outline",
+            'type="submit" name="then" value="close"' + (form.pending ? " disabled" : ""),
+          ) +
+          later +
+          "</div></form></div></div>"
+        );
+      }
+
+      // ---------- Routing ----------
+      const SERVER_MESSAGES = {
+        already: "Ten przelew jest już rozliczony.",
+        notfound: "Nie ma takiego przelewu w rejestrze.",
+        stale: "Przelew zmienił się w międzyczasie. Odśwież stronę i rozlicz go ponownie.",
+        failed:
+          "Nie udało się zapisać rozliczenia. Nic nie zostało zapisane, a przelew pozostaje nierozliczony. Spróbuj ponownie albo rozlicz go później.",
+      };
+      function render() {
+        const [path, query = ""] = location.hash.slice(1).split("?");
+        route = path || office;
+        params = new URLSearchParams(query);
+        current = null;
+        let content;
+        const match = route.match(/^\/backoffice\/transfers\/([\w-]+)\/settle$/);
+        if (route === runPath) {
+          const next = nextAfter(parseCursor(params.get("after")));
+          if (next) return go(settleRoute(next.id), { settled: params.get("settled") ?? "" }, true);
+          content = completion();
+        } else if (match) {
+          const transfer = transfers.find((t) => t.id === match[1]);
+          if (!transfer)
+            content =
+              '<h1 tabindex="-1" id="page-title">Nie znaleziono strony</h1><p>' +
+              link(transfersPath, "Wróć do rejestru") +
+              "</p>";
+          else {
+            current = transfer;
+            content = settlePage(transfer);
+          }
+        } else if (route === transfersPath) content = register();
+        else content = overview();
+        app.innerHTML = shell(content);
+        syncScreens();
+        if (focusNext) {
+          focusNext = 0;
+          (document.querySelector("#page-title") ?? document.querySelector("#main")).focus();
+        }
+        if (pendingFocus) {
+          const el = document.getElementById(pendingFocus.id);
+          if (el) {
+            el.focus();
+            if (pendingFocus.caret != null && el.setSelectionRange)
+              el.setSelectionRange(pendingFocus.caret, pendingFocus.caret);
+          }
+          pendingFocus = null;
+        }
+      }
+      let pendingFocus = null;
+      const rerender = (focusId, caret) => {
+        pendingFocus = focusId ? { id: focusId, caret } : null;
+        render();
+      };
+      const app = document.querySelector("#app");
+      const scenarioControl = document.querySelector("#scenario");
+      const screenControl = document.querySelector("#screens");
+      const serverControl = document.querySelector("#server");
+      function syncScreens() {
+        const options = [
+          [office, "Zaplecze"],
+          [transfersPath, "Rejestr przelewów"],
+          [runPath, "Rozliczaj po kolei (od najstarszego)"],
+          ...[...transfers]
+            .sort((a, b) => compareKeys(orderKey(a), orderKey(b)))
+            .map((t) => [settleRoute(t.id), "Rozlicz: " + date(t.date) + " · " + t.sender]),
+        ];
+        if (scenario === "demo")
+          options.push([settleRoute("t-lew") + "?from=new", "Przybycie z „Zapisz i rozlicz”"]);
+        screenControl.innerHTML = options
+          .map(
+            ([value, label]) =>
+              '<option value="' + escapeText(value) + '">' + escapeText(label) + "</option>",
+          )
+          .join("");
+        const here = route + (params.get("from") ? "?from=" + params.get("from") : "");
+        screenControl.value = options.some(([v]) => v === here) ? here : route;
+      }
+      scenarioControl.addEventListener("change", () => {
+        scenario = scenarioControl.value;
+        reset();
+        go(runPath);
+      });
+      screenControl.addEventListener("change", () => {
+        const [path, query = ""] = screenControl.value.split("?");
+        go(path, Object.fromEntries(new URLSearchParams(query)));
+      });
+      document.querySelector("#reset").addEventListener("click", () => {
+        reset();
+        go(office);
+      });
+
+      // ---------- Interactions ----------
+      app.addEventListener("click", (event) => {
+        const target = event.target.closest("button, [role=option]");
+        if (!target) return;
+        if (target.id === "open-menu") {
+          const drawer = document.querySelector("#drawer");
+          drawer.showModal();
+          target.setAttribute("aria-expanded", "true");
+          return;
+        }
+        if (target.id === "close-menu") {
+          document.querySelector("#drawer").close();
+          document.querySelector("#open-menu")?.setAttribute("aria-expanded", "false");
+          document.querySelector("#open-menu")?.focus();
+          return;
+        }
+        const form = currentForm();
+        if (!form || !current) return;
+        if (target.matches("[role=option]")) {
+          const id = target.closest("[data-combo]").dataset.combo;
+          if (target.getAttribute("aria-disabled") === "true" || !target.dataset.member) return;
+          pick(id, target.dataset.member);
+          return;
+        }
+        if (target.dataset.candidate) {
+          addMember(current, form, target.dataset.candidate);
+          rerender("picker");
+        } else if (target.dataset.addRow) {
+          const block = form.blocks.find((b) => b.id === target.dataset.addRow);
+          const m = member(block.id);
+          const after = Math.max(...block.rows.map((r) => Number(r.year) || 0), 0) || null;
+          const offer = offerAllocation(
+            m,
+            after,
+            remainderOf(current, form),
+            Number(current.date.slice(0, 4)) + 10,
+          );
+          block.rows.push({
+            key: ++rowKey,
+            year: offer ? String(offer.year) : "",
+            amount: offer && offer.amount > 0 ? fmt(offer.amount) : "",
+          });
+          form.announcement = offer ? "" : "Żaden kolejny rok nie jest należny.";
+          rerender("row-" + block.rows.at(-1).key + "-year");
+        } else if (target.dataset.removeRow) {
+          const [id, key] = target.dataset.removeRow.split(":");
+          const block = form.blocks.find((b) => b.id === id);
+          block.rows = block.rows.filter((r) => r.key !== Number(key));
+          if (block.rows.length === 0) form.blocks = form.blocks.filter((b) => b !== block);
+          rerender("picker");
+        } else if (target.dataset.changeMember) {
+          form.changing = target.dataset.changeMember;
+          combos["change-" + form.changing] = { query: "", open: true, active: -1 };
+          rerender("change-" + form.changing);
+        } else if (target.dataset.removeMember) {
+          form.blocks = form.blocks.filter((b) => b.id !== target.dataset.removeMember);
+          form.announcement = "Usunięto: " + member(target.dataset.removeMember).label + ".";
+          rerender("picker");
+        }
+      });
+      function pick(comboId, memberId) {
+        const form = currentForm();
+        const state = combos[comboId];
+        state.query = "";
+        state.open = false;
+        state.active = -1;
+        if (comboId === "picker") {
+          addMember(current, form, memberId);
+          rerender("picker");
+        } else {
+          const from = comboId.replace("change-", "");
+          changeMember(current, form, from, memberId);
+          form.changing = null;
+          rerender("picker");
+        }
+      }
+      app.addEventListener("input", (event) => {
+        const el = event.target;
+        const form = currentForm();
+        if (el.getAttribute("role") === "combobox") {
+          const state = combos[el.id];
+          state.query = el.value;
+          state.open = true;
+          state.active = comboOptions(el.id).findIndex((o) => !o.disabled);
+          paintOptions(el.id);
+        } else if (el.dataset.amount && form) {
+          const [id, key] = el.dataset.amount.split(":");
+          const row = form.blocks.find((b) => b.id === id).rows.find((r) => r.key === Number(key));
+          row.amount = el.value;
+          delete form.rowErrors[row.key];
+          form.error = null;
+          document.querySelector(".totals").textContent = totalsText(current, form);
+        }
+      });
+      app.addEventListener("change", (event) => {
+        const el = event.target;
+        const form = currentForm();
+        if (el.dataset.year && form) {
+          const [id, key] = el.dataset.year.split(":");
+          const row = form.blocks.find((b) => b.id === id).rows.find((r) => r.key === Number(key));
+          row.year = el.value;
+          rerender(el.id);
+        }
+      });
+      app.addEventListener("focusout", (event) => {
+        const el = event.target;
+        const form = currentForm();
+        if (el.dataset?.amount && form) {
+          const [id, key] = el.dataset.amount.split(":");
+          setTimeout(() => {
+            const focusId = document.activeElement?.id;
+            commitAmount(current, form, id, Number(key));
+            rerender(focusId);
+          });
+        }
+        if (el.getAttribute?.("role") === "combobox")
+          setTimeout(() => {
+            if (!el.closest("[data-combo]")?.contains(document.activeElement) && combos[el.id]) {
+              combos[el.id].open = false;
+              paintOptions(el.id);
+            }
+          }, 150);
+      });
+      app.addEventListener("focusin", (event) => {
+        const el = event.target;
+        if (el.getAttribute?.("role") === "combobox" && combos[el.id] && el.id !== "picker") return;
+      });
+      app.addEventListener("keydown", (event) => {
+        const el = event.target;
+        if (el.getAttribute?.("role") === "combobox") {
+          const state = combos[el.id];
+          const options = comboOptions(el.id);
+          const move = (step) => {
+            if (!options.length) return;
+            let i = state.active;
+            for (let n = 0; n < options.length; n++) {
+              i = (i + step + options.length) % options.length;
+              if (!options[i].disabled) break;
+            }
+            state.active = i;
+          };
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!state.open) state.open = true;
+            move(event.key === "ArrowDown" ? 1 : -1);
+            paintOptions(el.id);
+          } else if (event.key === "Enter") {
+            // Enter never submits the settle form (spec: Enter in a field never submits).
+            event.preventDefault();
+            const option = state.open ? options[state.active] : null;
+            if (option && !option.disabled) pick(el.id, option.m.id);
+          } else if (event.key === "Escape") {
+            const form = currentForm();
+            if (el.id.startsWith("change-") && form) {
+              form.changing = null;
+              return rerender("picker");
+            }
+            state.open = false;
+            state.active = -1;
+            paintOptions(el.id);
+          }
+          return;
+        }
+        if (event.key === "Enter" && el.matches("#settle-form input, #settle-form select")) {
+          event.preventDefault();
+          if (el.dataset.amount) {
+            const form = currentForm();
+            const [id, key] = el.dataset.amount.split(":");
+            commitAmount(current, form, id, Number(key));
+            rerender(el.id, el.value.length);
+          }
+        }
+      });
+      app.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = currentForm();
+        if (!form || form.pending) return;
+        const then = event.submitter?.value === "next" ? "next" : "close";
+        form.rowErrors = {};
+        form.error = null;
+        form.errorCode = null;
+        const rows = form.blocks.flatMap((b) =>
+          b.rows.map((r) => ({
+            id: b.id,
+            key: r.key,
+            year: Number(r.year),
+            amount: parseAmount(r.amount),
+          })),
+        );
+        for (const r of rows)
+          if (r.amount === null || r.amount <= 0)
+            form.rowErrors[r.key] = { amount: "Podaj kwotę." };
+        if (form.blocks.length === 0) form.error = "Dodaj co najmniej jednego członka.";
+        else if (Object.keys(form.rowErrors).length) form.error = "Popraw zaznaczone pola.";
+        else {
+          const rest = Math.round((current.amount - allocated(form)) * 100) / 100;
+          if (rest !== 0)
+            form.error =
+              rest > 0
+                ? "Przypisz całą kwotę przelewu. Pozostało do przypisania: " + money(rest) + "."
+                : "Przypisania przekraczają kwotę przelewu o " + money(-rest) + ".";
+        }
+        if (form.error) return rerender(null);
+        form.pending = then;
+        rerender(null);
+        const transfer = current;
+        setTimeout(() => {
+          form.pending = false;
+          const outcome = serverControl.value;
+          if (outcome) {
+            form.errorCode = outcome;
+            form.error = SERVER_MESSAGES[outcome];
+            return rerender(null);
+          }
+          transfer.settled = rows.map((r) => ({ id: r.id, year: r.year, amount: r.amount }));
+          for (const r of rows) {
+            const m = member(r.id);
+            m.alloc[r.year] = (m.alloc[r.year] ?? 0) + r.amount;
+          }
+          const key = normalizeNameText(transfer.sender);
+          if (!senderHistory.has(key)) senderHistory.set(key, []);
+          senderHistory.get(key).push([...new Set(rows.map((r) => r.id))].sort());
+          forms.clear();
+          if (then === "next") go(runPath, { after: cursorOf(transfer), settled: "1" });
+          else go(transfersPath, { settled: transfer.id });
+        }, 450);
+      });
+      addEventListener("hashchange", render);
+      reset();
+      if (!location.hash) history.replaceState(null, "", url(office));
+      render();
+    </script>
+    <style>
+      h1[tabindex="-1"]:focus {
+        outline: none;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
+  </body>
+</html>

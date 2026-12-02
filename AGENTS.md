@@ -4,8 +4,12 @@ Read these before changing anything:
 
 - [Product brief](.ai/specs/product-brief.md): what we build, for whom, and what is out of scope. It decides scope; quote it rather than paraphrase.
 - [Engineering standards](.ai/specs/engineering-standards.md): architecture, naming, validation and test placement. The decisions behind them are in [docs/adr](docs/adr).
-- Story specs in [.ai/specs](.ai/specs), named `YYYY-MM-DD-<story>.md`. Build a domain feature only from a spec whose status line says it is approved.
+- Story specs in [.ai/specs](.ai/specs), named `YYYY-MM-DD-<story>.md`. Build a domain feature only from a spec whose status line says it is approved. A dated spec records a decision made at the time. Specs whose work has all merged move to [.ai/specs/implemented](.ai/specs/implemented) (see `om-ai-context-maintenance` in [.ai/skills](.ai/skills)). How the app behaves now is in [.ai/specs/capabilities](.ai/specs/capabilities).
 - Skills: the installed workflow skills are in [.agents/skills](.agents/skills), copied to `.claude/skills`.
+
+## Project phase
+
+The MVP is complete. It shipped as 0.1.0 on 2026-11-29. Its decisions in the product brief are the baseline: a decision changes only through a superseding row approved by the product owner, never by being reopened in passing. Don't ask whether new work belongs to the MVP or comes after it; all new work comes after it. Items parked during the MVP are in issue #10. Releases happen when the maintainer decides there is enough to ship, not on a schedule.
 
 Before editing a module, read its notes. They may not load on their own:
 
@@ -66,10 +70,10 @@ How these rules are built and tested is in [apps/web/AGENTS.md](apps/web/AGENTS.
 
 ## Pull requests and merging
 
-- Work on a branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`), never on `main`.
-- The PR title is a Conventional Commit (`type(scope): description`, at most 72 characters). It becomes the squash commit on `main`, and CI checks it.
+- Gitflow ([ADR-0005](docs/adr/0005-gitflow-branching.md)): `develop` is the default and integration branch, and `main` holds released code only. Branch from `develop` (`feat/…`, `fix/…`, `docs/…`, `chore/…`) and target `develop` with the PR. Never commit to `develop` or `main` directly.
+- The PR title is a Conventional Commit (`type(scope): description`, at most 72 characters). It becomes the squash commit on `develop`, and CI checks it.
 - CI skips draft PRs. Run `npm run check` while drafting and mark the PR ready to get CI. A docs-only PR runs only the format check (`scripts/ci/change-scope.mjs`).
-- Your job ends at a ready, green PR. A maintainer squash-merges it. Merge only when a maintainer asks. The process is in [SDLC.md](SDLC.md).
+- Your job ends at a ready, green PR. A maintainer squash-merges it. Merge only when a maintainer asks. Releases (a `develop` → `main` PR merged with a merge commit, then a tag) and hotfixes are the maintainer's call. The process is in [SDLC.md](SDLC.md).
 
 ## Never without the user's explicit consent
 

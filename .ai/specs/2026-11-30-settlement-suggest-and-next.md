@@ -35,6 +35,13 @@ The Settlement save, R02–R09, D24, the guards and the protected settle URL sta
 | Q7  | **An `om-ux-design` revision must be accepted before this spec is approved.**                                                                                                                                                                                                                                                                     | Met: revision 1 accepted on 2026-11-30; see UI/UX.                                                 |
 | Q8  | **New brief rows:** D53 supersedes D15 (the app suggests Members); D54 supersedes D17 and the picker clause of N02 (the picker gets search). **D20 stands:** the queue works only on Transfers already waiting, which settles Q20 for #87. **D24 is kept.**                                                                                       | Recorded in the product brief and in `research/decisions/` with this spec.                         |
 
+**Q3 refined (owner, 2026-12-02, on PR #106's review).** The implementation's review found three cases where the fill rule above completed a Settlement that may be wrong. The owner chose two narrower rules, which keep Q3's principle that a doubtful case never looks finished:
+
+- **The title decides.** The Members the title names are the ones filled in. The Sender's names count only when the title names nobody, and the Sender history only when neither names anyone. A Sender who is a Member and pays for someone else is listed, not filled in.
+- **No one-Member spread against another candidate.** One Member's amount is not spread over several years while another Member is a candidate (named by the surname alone, in the Sender, or in the Sender history). The form stays empty with „Sprawdź sugerowanych członków i dodaj właściwych.”.
+
+D53 stands as written: these rules only narrow when the form is filled in.
+
 ## 📝 Problem Statement
 
 The product owner reports that matching Transfers to Members and assigning dues takes too many dropdown interactions (#87). What that report rests on is not recorded (brief header). The code confirms the interaction count. In `settle-transfer-form.tsx`, a Member is added by choosing them in a `NativeSelect` that lists every Member and then pressing „Dodaj członka”. The demo scene therefore takes five interactions: choose Ewa, add, choose Kuba, add, save. With 64 demo Members (D42) and up to 500 in the target market, the list has no search (D17).
@@ -111,13 +118,14 @@ Takeaway: one new page and one new action field. The resolver is the only place 
 - **Sender history:** for each earlier settled Transfer whose normalized Sender equals this one's, the set of Members it was settled to. The history is **consistent** when every such Transfer has the same set.
 - `suggestSettlement({ title, sender, amount, currency }, members, history, ledgers, lastYear)` returns:
   - `candidates`: at most 5 Members with any evidence (an unambiguous mention, an ambiguous mention, Sender history, or a surname-only word), ranked by unambiguous mention, then history count, then label. Each carries its reason codes: `name_in_title`, `name_in_sender`, `sender_history(n)`, `surname_only`, `ambiguous`.
-  - `fill`: the rows to fill in, or `null`, with a `reason`: `filled`, `ambiguous`, `not_whole`, `currency_mismatch`, `candidates_only` (candidates exist, but none qualifies for filling) or `none` (no candidates).
+  - `fill`: the rows to fill in, or `null`, with a `reason`: `filled`, `ambiguous`, `not_whole`, `currency_mismatch`, `candidates_only` (candidates exist, but none qualifies for filling, or one Member's spread competes with another candidate) or `none` (no candidates).
 - **Fill rule (Q3):**
-  1. Take the Members named by unambiguous spans, in order of first appearance (title before Sender). If there are none and the Sender history is consistent, take its Member set, by label.
+  1. Take the Members named by unambiguous spans of the title, in order of first appearance. If there are none, take those of the Sender. If there are none and the Sender history is consistent, take its Member set, by label (Q3 refined).
   2. Refuse with `ambiguous` if any span is ambiguous; with `currency_mismatch` if the Transfer's currency differs from the Rate schedule's; with `candidates_only` or `none` if the set is empty.
   3. One Member: spread the whole amount over their owing years oldest first, calling `offerAllocation` repeatedly with `after` set to the last offered year.
   4. Several Members: one `offerAllocation` row each, capped at the running remainder.
   5. Fill only when every Member got a positive row and the rows add up exactly to the amount; otherwise refuse with `not_whole`.
+  6. Refuse with `candidates_only` when one Member got more than one row and another Member is a candidate (Q3 refined).
 - The amount never adds a Member to a set; it only decides whether a set fits.
 
 Expected results on the demo export, frozen by a core test and by `demo-export.int.test.ts`:
@@ -200,7 +208,7 @@ Between 1024 and 1279 px, the pane narrows to 224 px. The right pane holds the T
 - „Przelew 3 z 7 nierozliczonych”;
 - when unsettled Transfers come earlier in order, „Wcześniej na liście: N” with „Zacznij od najstarszego”. Once the run has started from the oldest, these are the Transfers it skipped.
 
-**Suggestion states**, announced through the existing `role="status"` region:
+**Suggestion states**, announced through the existing `role="status"` region, which moves to the top of the form. It reads the state until the Operator's next action is announced („Dodano: …”), and again once an action clears that:
 
 | State               | Shown                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -242,31 +250,32 @@ On arrival from the add form (`?from=new`), the third action stays „Rozlicz p�
 
 ## 📝 Edge Cases & Failure Scenarios
 
-| Case                                                               | What the Operator sees                                                                                                                                                                    |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Save refused (validation, `exceeds_due`, `stale`, `save_failed`)   | The page stays, the rows and the reason are kept, nothing moves on (existing behaviour, now also for `then=next`).                                                                        |
-| Another Operator settled this Transfer first                       | „Ten przelew jest już rozliczony.” with „Przejdź do następnego” (resolver after this Transfer's cursor) and „Wróć do rejestru”. Nothing is written.                                       |
-| The response to a successful save is lost and the Operator retries | The retry is refused as `settlement.already_settled` by the `version` claim; no second set of Allocations. Same links as above.                                                           |
-| Double click on save                                               | Both submits are disabled while pending; a second request that gets through is refused as above.                                                                                          |
-| The Transfer was deleted meanwhile                                 | `transfer.not_found` message, with „Przejdź do następnego”. The cursor carries the deleted Transfer's tuple, so the run moves forward.                                                    |
-| A settled Transfer's settle URL is opened                          | The read-only view, as today, plus „Przejdź do następnego”.                                                                                                                               |
-| Two Operators run the queue at once                                | Both may open the same next Transfer; the second save is refused as already settled and offers the next one.                                                                              |
-| A new import adds older Transfers during a run                     | They sort before the cursor and appear under „Wcześniej na liście”.                                                                                                                       |
-| A malformed `after`, or one copied from another Organization       | A malformed cursor is ignored, and the run starts from the oldest. A well-formed one only positions the run within the caller's own Organization. Nothing is looked up, so nothing leaks. |
-| A suggested Member owes nothing up to the last allocatable year    | Their offer is empty, so the fill is refused (`not_whole`) and they appear as a candidate.                                                                                                |
-| Transfer currency differs from the Rate schedule                   | No fill (`currency_mismatch`), candidates still shown; the save is refused as today (`settlement.currency_mismatch`).                                                                     |
-| Broken Rate configuration                                          | The settle page shows the error boundary as today; the resolver only redirects and is unaffected.                                                                                         |
-| No JavaScript                                                      | A filled-in suggestion saves through either submit; „Pomiń” is a plain link; adding Members needs JavaScript, as today.                                                                   |
-| Operator-only account (D37)                                        | Never a candidate or picker item: suggestions read Member profiles only.                                                                                                                  |
-| Enter pressed in the picker, „Zmień członka” or an amount field    | Nothing is submitted; in an amount field the amount is committed (R09).                                                                                                                   |
-| A non-dues Transfer (a donation)                                   | It stays in the queue and opens with `none` until the Operator deletes it (D26). „Pomiń” passes it; it counts in „Wcześniej na liście” and in the completion count until it is deleted.   |
-| Wrong suggestion                                                   | The Operator removes or changes the Member before saving. Nothing is saved without a save button (#87 out of scope: automatic saving).                                                    |
+| Case                                                               | What the Operator sees                                                                                                                                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save refused (validation, `exceeds_due`, `stale`, `save_failed`)   | The page stays, the rows and the reason are kept, nothing moves on (existing behaviour, now also for `then=next`).                                                                                      |
+| Another Operator settled this Transfer first                       | „Ten przelew jest już rozliczony.” with „Przejdź do następnego” (resolver after this Transfer's cursor) and „Wróć do rejestru”. Nothing is written.                                                     |
+| The response to a successful save is lost and the Operator retries | The retry is refused as `settlement.already_settled` by the `version` claim; no second set of Allocations. Same links as above.                                                                         |
+| Double click on save                                               | Both submits are disabled while pending; a second request that gets through is refused as above.                                                                                                        |
+| The Transfer was deleted meanwhile                                 | `transfer.not_found` message, with „Przejdź do następnego”. The cursor carries the deleted Transfer's tuple, so the run moves forward.                                                                  |
+| A settled Transfer's settle URL is opened                          | The read-only view, as today, plus „Przejdź do następnego”.                                                                                                                                             |
+| Two Operators run the queue at once                                | Both may open the same next Transfer; the second save is refused as already settled and offers the next one.                                                                                            |
+| A new import adds older Transfers during a run                     | They sort before the cursor and appear under „Wcześniej na liście”.                                                                                                                                     |
+| A malformed `after`, or one copied from another Organization       | A malformed cursor is ignored, and the run starts from the oldest. A well-formed one only positions the run within the caller's own Organization. Nothing is looked up, so nothing leaks.               |
+| A suggested Member owes nothing up to the last allocatable year    | Their offer is empty, so the fill is refused (`not_whole`) and they appear as a candidate.                                                                                                              |
+| Transfer currency differs from the Rate schedule                   | No fill (`currency_mismatch`), candidates still shown; the save is refused as today (`settlement.currency_mismatch`).                                                                                   |
+| Broken Rate configuration                                          | The settle page shows the error boundary as today; the resolver only redirects and is unaffected.                                                                                                       |
+| No JavaScript                                                      | A filled-in suggestion saves through either submit; „Pomiń” is a plain link; adding Members needs JavaScript, as today.                                                                                 |
+| Operator-only account (D37)                                        | Never a candidate or picker item: suggestions read Member profiles only.                                                                                                                                |
+| Enter pressed in the picker, „Zmień członka” or an amount field    | Nothing is submitted; in an amount field the amount is committed (R09).                                                                                                                                 |
+| A non-dues Transfer (a donation)                                   | It stays in the queue and opens with `none` until the Operator deletes it (D26). „Pomiń” passes it; it counts in „Wcześniej na liście” and in the completion count until it is deleted.                 |
+| The Sender is a Member who pays for someone the title names        | The title decides: only the title's Members are filled in, and the Sender is a candidate. When the one named Member's amount would spread over several years, nothing is filled in (`candidates_only`). |
+| Wrong suggestion                                                   | The Operator removes or changes the Member before saving. Nothing is saved without a save button (#87 out of scope: automatic saving).                                                                  |
 
 ## 📝 Risks & Impact Review
 
 - **Money, `risk-high`.** Under SDLC, every implementation PR needs tests for the failure, retry and idempotency paths, a second person's review, `needs-qa` and no self-QA. The save path is unchanged, which keeps the blast radius on what the form proposes, not on what the server accepts. R03, R08 and R09 are still enforced server-side.
 - **Wrong suggestions are the main product risk (A03).** Mitigations:
-  - fill only when unambiguous and whole (Q3);
+  - fill only when unambiguous and whole (Q3), with the title deciding and no one-Member spread against another candidate (Q3 refined);
   - visible reasons;
   - a mandatory save click;
   - no amount-only matching.
@@ -512,7 +521,7 @@ The system SHALL list as candidates, with their reasons in words, at most 5 Memb
 ##### Scenario: Names from different people do not combine
 
 - WHEN the Members include Jan Kowalski and Anna Kowalska but no Jan Nowak, and a 240 zł Transfer is titled „Składka Jan Nowak i Anna Kowalska”
-- THEN Jan Kowalski is not filled in; Anna Kowalska is suggested, and the form is not filled in unless her offer alone covers 240 zł
+- THEN Jan Kowalski is not filled in; Anna Kowalska is suggested with „imię i nazwisko w tytule”, and Jan Kowalski only with „nazwisko w tytule”
 
 ##### Scenario: Surname only
 
@@ -528,7 +537,7 @@ The system SHALL list as candidates, with their reasons in words, at most 5 Memb
 
 Ships in: Phase 3.
 
-The system SHALL fill in the form with the suggested Members' offered rows only when no name span matches more than one Member, the Sender history used (if any) is consistent, and the rows give every suggested Member a positive amount and add up to the whole amount. It SHALL save nothing until the Operator presses a save button.
+The system SHALL fill in the form with the suggested Members' offered rows only when no name span matches more than one Member, the Sender history used (if any) is consistent, and the rows give every suggested Member a positive amount and add up to the whole amount. The Members named in the title SHALL be the ones filled in; the Sender's names count only when the title names nobody, and the Sender history only when neither does. One Member's amount SHALL NOT be spread over several years while another Member is a candidate. It SHALL save nothing until the Operator presses a save button.
 
 ##### Scenario: The demo scene in one click
 
@@ -564,6 +573,16 @@ The system SHALL fill in the form with the suggested Members' offered rows only 
 
 - WHEN, in the demo club, a 300 zł Transfer from „HALINA JASIŃSKA” is titled „Składka Halina Jasińska i Tadeusz Zawadzki”, and each owes 2028 in full
 - THEN nothing is filled in, „Sugerowani członkowie nie pokrywają całej kwoty.” is shown, and both are candidates
+
+##### Scenario: A Sender who pays for someone else
+
+- WHEN the Members include Zosia Kowalska and Jan Kowalski, and a Transfer from „JAN KOWALSKI” is titled „Składka Zosia Kowalska”
+- THEN at 120 zł the form shows only Kowalska Zosia 2026 – 120,00 zł, and Kowalski Jan is under „Inne dopasowania” with „imię i nazwisko w nadawcy”; at 240 zł nothing is filled in, „Sprawdź sugerowanych członków i dodaj właściwych.” is shown, and both are candidates
+
+##### Scenario: One Member over several years while another is a candidate
+
+- WHEN, in the demo club, a 240 zł Transfer is titled „Składka Jan oraz Maria Kowalscy”, which names Maria in full and Jan by the surname alone; or a 240 zł Transfer from „ANNA NOWAK”, whose earlier Transfer was settled to Ewa and Kuba, is titled „Składka Kuba Wiśniewski”
+- THEN nothing is filled in, „Sprawdź sugerowanych członków i dodaj właściwych.” is shown, and both Members are candidates
 
 ### Capability: demo
 

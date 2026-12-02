@@ -420,7 +420,7 @@ The system SHALL list as candidates, with their reasons in words, at most 5 Memb
 ### Scenario: Names from different people do not combine
 
 - WHEN the Members include Jan Kowalski and Anna Kowalska but no Jan Nowak, and a 240 zł Transfer is titled „Składka Jan Nowak i Anna Kowalska”
-- THEN Jan Kowalski is not filled in; Anna Kowalska is suggested, and the form is not filled in unless her offer alone covers 240 zł
+- THEN Jan Kowalski is not filled in; Anna Kowalska is suggested with „imię i nazwisko w tytule”, and Jan Kowalski only with „nazwisko w tytule”
 
 ### Scenario: Surname only
 
@@ -436,7 +436,7 @@ Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md
 
 ## Requirement: A complete, unambiguous suggestion is filled in for confirmation
 
-The system SHALL fill in the form with the suggested Members' offered rows only when no name span matches more than one Member, the Sender history used (if any) is consistent, and the rows give every suggested Member a positive amount and add up to the whole amount. It SHALL save nothing until the Operator presses a save button.
+The system SHALL fill in the form with the suggested Members' offered rows only when no name span matches more than one Member, the Sender history used (if any) is consistent, and the rows give every suggested Member a positive amount and add up to the whole amount. The Members named in the title SHALL be the ones filled in; the Sender's names count only when the title names nobody, and the Sender history only when neither does. One Member's amount SHALL NOT be spread over several years while another Member is a candidate. It SHALL save nothing until the Operator presses a save button.
 
 ### Scenario: The demo scene in one click
 
@@ -472,5 +472,15 @@ The system SHALL fill in the form with the suggested Members' offered rows only 
 
 - WHEN, in the demo club, a 300 zł Transfer from „HALINA JASIŃSKA” is titled „Składka Halina Jasińska i Tadeusz Zawadzki”, and each owes 2028 in full
 - THEN nothing is filled in, „Sugerowani członkowie nie pokrywają całej kwoty.” is shown, and both are candidates
+
+### Scenario: A Sender who pays for someone else
+
+- WHEN the Members include Zosia Kowalska and Jan Kowalski, and a Transfer from „JAN KOWALSKI” is titled „Składka Zosia Kowalska”
+- THEN at 120 zł the form shows only Kowalska Zosia 2026 – 120,00 zł, and Kowalski Jan is under „Inne dopasowania” with „imię i nazwisko w nadawcy”; at 240 zł nothing is filled in, „Sprawdź sugerowanych członków i dodaj właściwych.” is shown, and both are candidates
+
+### Scenario: One Member over several years while another is a candidate
+
+- WHEN, in the demo club, a 240 zł Transfer is titled „Składka Jan oraz Maria Kowalscy”, which names Maria in full and Jan by the surname alone; or a 240 zł Transfer from „ANNA NOWAK”, whose earlier Transfer was settled to Ewa and Kuba, is titled „Składka Kuba Wiśniewski”
+- THEN nothing is filled in, „Sprawdź sugerowanych członków i dodaj właściwych.” is shown, and both Members are candidates
 
 Source: .ai/specs/2026-11-30-settlement-suggest-and-next.md

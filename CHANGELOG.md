@@ -2,7 +2,7 @@
 
 ## Highlights
 
-<!-- TODO: Highlights — auto-update-changelog leaves this blank for the human author to fill in. -->
+This release focuses on improving the interface. Members and Operators now work in separate workspaces with their own navigation, and anyone with both roles can switch between them. Both workspaces offer a light, dark or system appearance. Settling Transfers takes fewer steps: the settle screen suggests Members from the Transfer's title and Sender, finds Members by name, and moves straight on to the next unsettled Transfer.
 
 ## ✨ Features
 

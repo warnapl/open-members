@@ -1,5 +1,7 @@
 # Settlement: an Operator settles a Transfer
 
+> ⚠️ Superseded by `.ai/specs/2026-12-07-setup-cli-and-org-settings.md` (2026-12-07) — sections: Resolved decisions › Q2 (one Rate row per Organization, set with no screen); Risks › Rate changes. Current state: see the new spec.
+
 > ⚠️ Superseded by `.ai/specs/2026-11-30-settlement-suggest-and-next.md` (2026-11-30) — sections: Resolved decisions › Q5 (where the Operator lands after saving); Proposed Solution › 5. Pages and components, the Member picker without search, „Zapisz rozliczenie” and „Rozlicz później” outside the add-form arrival (D53, D54). Current state: see the new spec.
 
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator…` URLs, wherever they appear. Current state: see the new spec.

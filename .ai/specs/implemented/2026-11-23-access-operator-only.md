@@ -1,5 +1,6 @@
 # Access: only Operators can use the Operator panel, enforced on the server
 
+> ⚠️ Superseded by `.ai/specs/2026-12-07-setup-cli-and-org-settings.md` (2026-12-07) — sections: Proposed Solution › 2. Action wrappers (the role check in step 2), 3. Enforcement tests (the Operator page guard). Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear. Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile". Current state: see the new spec.
 

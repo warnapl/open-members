@@ -1,4 +1,4 @@
-# D58 — Operators manage Rates in „Zaplecze”, entered per month, with R07
+# D58 — Operators manage Rates in the Backoffice („Zaplecze”), entered per month, with R07
 
 - Date, owner: 2026-12-07, Damian Tarnacki (product owner).
 - Context and the options weighed: D01 kept the Rate in configuration, with no screen. A real club sets its own Rate, and its Rate changes over time. Rates are already stored by year, and the earliest step also covers every year before it. Dues are computed, never stored, so changing a Rate changes past dues unless R07 is applied. R07 is in the brief but was not implemented. The agent offered three options for which Rates may change:

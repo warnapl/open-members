@@ -37,7 +37,7 @@ Last filed: 2026-12-07 (#120–#136 filed for D55–D64: club-setup, members-reg
 | club-setup                                     | epic  | #120  | A club sets up its own install and keeps its name and Rates                              | —    | —             | no      | —               |
 | club-setup/first-install                       | story | #123  | Someone sets up a fresh install from the command line and signs in as its first Operator | #120 | —             | no      | —               |
 | club-setup/reset-password                      | story | #124  | Someone resets an account's password from the command line, without email                | #120 | —             | no      | —               |
-| club-setup/organization-name                   | story | #125  | An Operator renames the Organization in „Zaplecze”                                       | #120 | —             | no      | —               |
+| club-setup/organization-name                   | story | #125  | An Operator renames the Organization in the Backoffice                                   | #120 | —             | no      | —               |
 | club-setup/organization-name/named-actions     | task  | #133  | Operator actions are authorized by named actions                                         | #125 | —             | no      | —               |
 | club-setup/rates                               | story | #126  | An Operator keeps the Rates per month, and Members' dues follow the change               | #120 | #125          | no      | —               |
 | club-setup/rates/dues-rule                     | task  | #134  | R07 and R10 in the core dues ledger                                                      | #126 | —             | no      | —               |

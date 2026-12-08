@@ -46,9 +46,9 @@ apps/web/                       @open-members/web: the Next.js app
 docs/                           architecture, ADRs, hosting options
 ```
 
-**Dependency direction:** `src/app` → `src/features` → `src/server` and `@open-members/core`. The core imports nothing from the app. Features never import from `src/app`. Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`. Every `actions.ts` starts with `"use server"`.
+**Dependency direction:** `src/app` → `src/features` → `src/server` and `@open-members/core`. The core imports nothing from the app. Features never import from `src/app`. Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`. The one exception is `src/server/env-schemas.ts`, the configuration rules `env.ts` shares with the setup command, which runs outside Next.js where that import throws; it must stay free of secrets and I/O. Every `actions.ts` starts with `"use server"`.
 
-**Configuration:** one `.env` at the repository root, created from `.env.example` with `npm run env:init`. Docker Compose, the Prisma CLI (`prisma.config.ts`) and Next.js (`next.config.ts`) all read it. The Prisma CLI and Next.js read an optional root `.env.local` first, which `neon init` writes for the Cloudflare demo ([ADR-0001](../../docs/adr/0001-tech-stack.md)). Variables already set in the environment take precedence. Only `src/server/env.ts` reads server secrets, and it validates them with Zod on first use. The one exception is the Worker's `HYPERDRIVE` binding, which `src/server/db.ts` reads from the request context.
+**Configuration:** one `.env` at the repository root, created from `.env.example` with `npm run env:init`. Docker Compose, the Prisma CLI (`prisma.config.ts`) and Next.js (`next.config.ts`) all read it. The Prisma CLI and Next.js read an optional root `.env.local` first, which `neon init` writes for the Cloudflare demo ([ADR-0001](../../docs/adr/0001-tech-stack.md)). Variables already set in the environment take precedence. Only `src/server/env.ts` reads server secrets, and it validates them with Zod on first use. The exceptions are the Worker's `HYPERDRIVE` binding, which `src/server/db.ts` reads from the request context, and the setup command (`apps/web/scripts/setup.ts`), which reads `DATABASE_URL` and `OPEN_MEMBERS_ORG_SLUG` itself, validated with the schemas in `src/server/env-schemas.ts`, after loading the root `.env.local` and then `.env` without overriding variables already set, as the app does.
 
 ## Naming
 
@@ -150,11 +150,12 @@ Pages and queries never compute dues years or periods; they use the core ledger'
 ## Server-side role and ownership checks
 
 - **Authentication:** Better Auth sessions in HTTP-only cookies, configured in `src/server/auth.ts`.
-  - Email and password sign-in only, and **public sign-up is disabled**. In the MVP, accounts come only from the demo seed; Operator provisioning is parked under #10.
+  - Email and password sign-in only, and **public sign-up is disabled**. Accounts come from `npm run setup`, which creates the first Operator of a fresh install, and from the demo seed on a demo database. Further Operator provisioning is parked under #10.
   - **Better Auth is used only through its server API** (`auth.api.*`) from our own code. Its HTTP router is not mounted, so no Better Auth endpoint is reachable over HTTP. A future client SDK, OAuth or mobile sign-in must add the route back with an explicit allow-list and its own throttle policy.
   - Sessions are created and ended only by `signInAction` and `signOutAction` in `src/features/auth/actions.ts`.
   - Better Auth telemetry is off.
 - **Roles are per organisation.** `member` and `operator` (`OrgRole` in `src/server/org-context.ts`; our own tables, not the Better Auth organization plugin). Being a Member is having a `MemberProfile` there: the code derives `member` from it and never stores it as a role. Every other role is a row in `organization_roles` (enum `organization_role`), and an account may hold several. An Operator need not be a Member (D37): an Operator without a profile works in „Zaplecze” only, and `/me` sends them to `/backoffice`. An Operator who is also a Member keeps their own `/me` panel.
+- **Setup is the bootstrap boundary.** `npm run setup` (`src/features/setup`) acts before any Organization or account exists, so it has no `OrgContext` and no session. Its authority is shell access to the install plus the credentials in `DATABASE_URL`: whoever can run commands on the install can set it up, which is why it refuses once any Organization or account exists. Its global existence checks (any Organization, any account) are the one exception to organisation scoping; nothing else may use them.
 - **The Data Access Layer is the security boundary**, as the Next.js 16.4 docs recommend (`guides/data-security.md`). `src/server/guards.ts` exposes `requireSession()`, `redirectIfSignedIn()`, `redirectToLanding()`, `landingPath()`, `requireOrgContext()`, `requireMember()`, `requireOperator()`, `requireNoMembership()` and the non-redirecting `resolveOrgContext()`.
   - The context is loaded fresh for each request, so a role change applies immediately. An `OrgContext` is `organizationId`, `userId`, `roles` and `memberId: string | null`. `roles` holds `member` exactly when `memberId` is set, then the stored roles, and is never empty. Code asks `hasRole(ctx, role)`.
   - `requireOrgContext()` needs a session (else `/sign-in`) and a role in the configured Organization (else `/no-membership`). Only the shared panel chrome and the two guards below call it; pages call their group's guard.
@@ -210,7 +211,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 ## Data and migrations
 
 - **Prisma 7.10 is pinned.** Never install `prisma` without an exact version: its npm `latest` tag points to a release candidate.
-- **The Prisma client is generated** to `apps/web/src/generated/prisma` by `postinstall` and `npm run db:generate`. Import it as `@/generated/prisma/client`, and only from `src/server/db.ts`. The one exception is the demo seed runner `apps/web/prisma/seed.ts`, which runs outside Next.js (like `prisma.config.ts`).
+- **The Prisma client is generated** to `apps/web/src/generated/prisma` by `postinstall` and `npm run db:generate`. Import it as `@/generated/prisma/client`, and only from `src/server/db.ts`. The exceptions are two command entries that run outside Next.js (like `prisma.config.ts`) and create their own client: the demo seed runner `apps/web/prisma/seed.ts` and the setup command `apps/web/scripts/setup.ts`.
 - **Primary keys:**
   - Domain tables use UUID v7 (`@id @default(uuid(7)) @db.Uuid`), and human-facing numbers get their own column.
   - Auth tables follow Better Auth's schema, with text IDs generated by Better Auth.
@@ -261,6 +262,7 @@ Form errors return to the UI as typed results, `{ ok: false, formErrors, fieldEr
 | Create `.env` from `.env.example`                         | `npm run env:init`                                                     |
 | Start PostgreSQL and wait until it is healthy             | `npm run db:up`                                                        |
 | Apply migrations                                          | `npm run db:migrate`                                                   |
+| Set up a fresh install on a migrated, empty database      | `npm run setup` (`-- --help` lists the parameters)                     |
 | Run the app at http://localhost:3000                      | `npm run dev`                                                          |
 | Stop PostgreSQL (data is kept in a volume)                | `npm run db:down`                                                      |
 | Everything CI checks before the build                     | `npm run check` (format, lint, typecheck, unit tests, CI script tests) |

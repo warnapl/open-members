@@ -48,15 +48,17 @@ Phase 1 of the spec ("pages and actions check named actions"). The spec's Phasin
 
 ## Progress
 
+PR: #143
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: pages and actions check named actions
 
-- [ ] 1.1 Characterize today's refusals
-- [ ] 1.2 Catalogue and role map
-- [ ] 1.3 Actions take named actions
-- [ ] 1.4 Pages call requirePermission
-- [ ] 1.5 Static checks for pages and actions
-- [ ] 1.6 Matrix for actions
-- [ ] 1.7 Docs
-- [ ] 1.8 Archive the Phase 1 Delta
+- [x] 1.1 Characterize today's refusals — a7f70089
+- [x] 1.2 Catalogue and role map — 533b3096
+- [x] 1.3 Actions take named actions — 8c5d42fb
+- [x] 1.4 Pages call requirePermission — 20a903f7
+- [x] 1.5 Static checks for pages and actions — 2eb00b58
+- [x] 1.6 Matrix for actions — 2ca50ec7
+- [x] 1.7 Docs — f1db546d
+- [x] 1.8 Archive the Phase 1 Delta — 2217ce9b

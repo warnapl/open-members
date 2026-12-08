@@ -1,13 +1,13 @@
 # Backlogs
 
-The local record of backlogs filed by `om-backlog`. GitHub is the live authority; this file keeps each source's id-to-issue map and retired ids. The Epic column holds the parent issue: the epic for a story, the story for a task.
+The local record of backlogs filed by `om-backlog`. GitHub is the live authority; this file keeps each source's id-to-issue map and retired ids. The Epic and Blocked by columns copy the GitHub links: Epic is the parent issue (the epic for a story, the story for a task), and Blocked by lists the issues it is blocked by.
 
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
 Last filed: 2026-12-07 (#120–#136 filed for D55–D64: club-setup, members-register, member-sign-in; #10 parked list refreshed). Before: 2026-11-27 (#66–#70 filed for D37–D44; #5–#10, #24 and #25 updated to the brief's 2026-11-27 refresh, #6 retitled)
 
-| Id                                             | Type  | Issue | Title                                                                                    | Epic | Depends on    | Adopted | Retired aliases |
+| Id                                             | Type  | Issue | Title                                                                                    | Epic | Blocked by    | Adopted | Retired aliases |
 | ---------------------------------------------- | ----- | ----- | ---------------------------------------------------------------------------------------- | ---- | ------------- | ------- | --------------- |
 | access                                         | epic  | #5    | Members and Operators sign in and see only what their role allows                        | —    | —             | no      | —               |
 | access/sign-in                                 | story | #11   | A Member signs in and lands in their own panel                                           | #5   | —             | no      | —               |

@@ -38,6 +38,16 @@ Before any of that, `om-discover` establishes the product context every later de
 
 After merge, this process stops. Deployment, smoke tests, monitoring, and rollback belong to the repository's release process, not to this document: the Maintainer — or a release manager, when the team names one — drafts the changelog with `om-auto-update-changelog` and reconciles the tracker with `om-close-fixed-issues`, and `om-pipeline-retro` reads finished runs to rank what second passes cost. Merge is where this document ends; delivering the change to users is a separate process the team owns.
 
+## Epics, stories and dependencies
+
+The backlog's structure lives in GitHub's issue relationships, not in issue bodies:
+
+- A story is a **sub-issue** of its epic, and a task is a sub-issue of its story. The epic lists its stories and shows how many are closed, so its body has no checklist of stories.
+- When one issue must be finished before another can start, the later one is **blocked by** the earlier one. GitHub shows the link on both issues, so the body has no `Depends on:` line. Pick up an issue only when every issue it is blocked by is closed.
+- The `blocked` label is separate: people set and clear it, as the Label state machine says.
+
+`om-backlog` and `om-prepare-issue` write these links through their repo-local extensions in `.ai/skills`. The tracker operations are under Issue relationships in `.ai/trackers/github.md`.
+
 <!-- discovery:start -->
 
 ## Definition of Ready

@@ -241,6 +241,57 @@ gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | {id,
 gh api -X PATCH repos/{owner}/{repo}/issues/comments/{commentId} -F body=@<path>
 ```
 
+### Issue relationships
+
+Added for open-members. GitHub records an issue's place in a tree as **sub-issues** (one parent, ordered children, nested up to eight levels, at most 100 children per parent) and order dependencies as **issue dependencies** ("blocked by" / "blocking"). Both live in the issue's sidebar, outside the body, so they survive body edits and show progress on the parent. They are REST-only through `gh api`: `gh issue` has no flags for them.
+
+The write endpoints take the issue's **database id** (`.id`, a large integer), not its number. Resolve it with `issue_db_id`, and pass ids with `-F` so `gh` sends them as integers. Adding a link that already exists, or a sub-issue that already has a parent, answers 422: read the current links with **get-issue-relations** first and write only what is missing. A failed write is a stop for that item, never retried blindly.
+
+```bash
+issue_db_id() { gh api repos/{owner}/{repo}/issues/$1 --jq .id; }
+```
+
+#### get-issue-relations
+`{issueId}` → parent number (empty when none), ordered sub-issue numbers with their state, and the numbers it is blocked by and blocking. The parent call answers 404 when the issue has no parent, and `gh` prints that error body on stdout: keep only a number, so no parent is an empty result, not a failure.
+```bash
+gh api repos/{owner}/{repo}/issues/{issueId}/parent --jq .number 2>/dev/null | grep -E '^[0-9]+$' || true
+gh api --paginate repos/{owner}/{repo}/issues/{issueId}/sub_issues --jq '.[] | {number,state,title}'
+gh api --paginate repos/{owner}/{repo}/issues/{issueId}/dependencies/blocked_by --jq '.[] | {number,state,title}'
+gh api --paginate repos/{owner}/{repo}/issues/{issueId}/dependencies/blocking --jq '.[] | {number,state,title}'
+```
+`gh api repos/{owner}/{repo}/issues/{issueId} --jq '{sub_issues_summary, issue_dependencies_summary}'` gives the counts in one call.
+
+#### add-sub-issue
+`{parentId}`, `{childId}`, optional replace → `{childId}` becomes the last sub-issue of `{parentId}`. A child already under another parent is refused unless `replace_parent` is set, which moves it. Set it only for a confirmed move, never to resolve a surprise.
+```bash
+gh api -X POST repos/{owner}/{repo}/issues/{parentId}/sub_issues -F sub_issue_id="$(issue_db_id {childId})"
+gh api -X POST repos/{owner}/{repo}/issues/{parentId}/sub_issues -F sub_issue_id="$(issue_db_id {childId})" -F replace_parent=true
+```
+
+#### remove-sub-issue
+`{parentId}`, `{childId}` → detaches the child; both issues stay open.
+```bash
+gh api -X DELETE repos/{owner}/{repo}/issues/{parentId}/sub_issue -F sub_issue_id="$(issue_db_id {childId})"
+```
+
+#### reorder-sub-issue
+`{parentId}`, `{childId}`, `{afterId}` → places the child right after another sub-issue of the same parent (`before_id` places it before one).
+```bash
+gh api -X PATCH repos/{owner}/{repo}/issues/{parentId}/sub_issues/priority -F sub_issue_id="$(issue_db_id {childId})" -F after_id="$(issue_db_id {afterId})"
+```
+
+#### add-blocked-by
+`{issueId}`, `{blockerId}` → `{issueId}` is blocked by `{blockerId}`; GitHub shows the reverse "blocking" link on the blocker. The blocker may be closed, or in another repository (`repos/{owner}/{otherRepo}/issues/{n}` for its id).
+```bash
+gh api -X POST repos/{owner}/{repo}/issues/{issueId}/dependencies/blocked_by -F issue_id="$(issue_db_id {blockerId})"
+```
+
+#### remove-blocked-by
+`{issueId}`, `{blockerId}` → removes that dependency.
+```bash
+gh api -X DELETE repos/{owner}/{repo}/issues/{issueId}/dependencies/blocked_by/"$(issue_db_id {blockerId})"
+```
+
 #### get-lock
 
 `{kind}` (`issue` or `pr`), `{item}` → `null` for an absent exact lock, or

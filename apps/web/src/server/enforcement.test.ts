@@ -12,6 +12,7 @@ import {
   findUseServerProblems,
   handWrittenActions,
   memberActionAllowList,
+  operatorActionPermissionsIn,
   PERMISSIONS_MODULE_PATH,
   readPermissionCatalogue,
   readSourceTree,
@@ -552,6 +553,24 @@ describe("classifyRouteFile", () => {
     expect(classifyRouteFile({ path: "src/app/(member)/me/loading.tsx", text: "" })).toEqual({
       kind: "not a route file",
       problem: null,
+    });
+  });
+});
+
+describe("operatorActionPermissionsIn", () => {
+  it("reads every exported operatorAction's named actions in any file", () => {
+    const file = {
+      path: "tests/things/fixtures.ts",
+      text: `${WRAPPER_IMPORTS}
+export const aAction = operatorAction("aAction", ["things.view", "things.edit"], z.object({}), async () => null);
+export const bAction = operatorAction("bAction", z.object({}), async () => null);
+export const cAction = memberAction("cAction", z.object({}), async () => null);
+const dAction = operatorAction("dAction", ["things.view"], z.object({}), async () => null);`,
+    };
+
+    expect(operatorActionPermissionsIn(file)).toEqual({
+      "tests/things/fixtures.ts#aAction": ["things.view", "things.edit"],
+      "tests/things/fixtures.ts#bAction": null,
     });
   });
 });

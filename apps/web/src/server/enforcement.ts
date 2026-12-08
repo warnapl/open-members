@@ -404,6 +404,31 @@ function operatorActionNamedActions(argument: ts.Expression | undefined): string
   return stringLiterals(argument.elements);
 }
 
+/**
+ * The named actions of every `export const x = operatorAction("x", [ … ], …)` in one file,
+ * by `module#export`, whatever the file's path: the authorization matrix also reads its
+ * test-only fixtures with it. An unreadable list maps to null.
+ */
+export function operatorActionPermissionsIn(file: SourceText): Record<string, string[] | null> {
+  const parsed = parse(file);
+  if (!parsed.ok) throw new Error(parsed.problem);
+  const wrappers = valueImports(parsed.source, WRAPPERS_MODULE);
+  const found: Record<string, string[] | null> = {};
+  for (const statement of parsed.source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    if (!hasModifier(statement, ts.SyntaxKind.ExportKeyword)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(declaration.name)) continue;
+      const built = wrapperCall(declaration.initializer, wrappers);
+      if (built?.wrapper !== "operatorAction") continue;
+      found[`${file.path}#${declaration.name.text}`] = operatorActionNamedActions(
+        built.call.arguments[1],
+      );
+    }
+  }
+  return found;
+}
+
 function lineOf(source: ts.SourceFile, node: ts.Node): number {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }

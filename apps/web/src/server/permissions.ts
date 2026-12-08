@@ -3,9 +3,10 @@ import type { OrgContext } from "./org-context";
 import { rolePermissions } from "./role-permissions";
 
 /**
- * Named actions (named-actions spec, section 1; D56). Every Backoffice page, Operator Server
- * Action and Operator query is authorized by one or more of them, never by a role directly,
- * so a new role can later be given a subset by changing the role map only. In code a named
+ * Named actions (named-actions spec, section 1; D56). Every Backoffice page and Operator
+ * Server Action is authorized by one or more of them, never by a role directly, so a new
+ * role can later be given a subset by changing the role map only. Operator queries still
+ * take an `OrgContext`; they take a checked context in the spec's Phase 2. In code a named
  * action is a `Permission`, to keep it apart from Server Actions.
  *
  * `src/server/enforcement.ts` reads this list from the source text, so keep it one array
@@ -48,12 +49,20 @@ export type AnyPermittedContext<P extends Permission> = P extends Permission
 type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
 
 /**
- * Each element must be exactly one named action: a union, or `Permission` itself, becomes
- * `never`, so a context is never typed with more than the run-time check proved (E10).
+ * The list must have one shape, and each element must be exactly one named action, so a
+ * context is never typed with more than the run-time check proved (E10). A union element,
+ * or `Permission` itself, becomes `never`; so does the whole list when its type allows more
+ * than one list: a union of tuples (`["a"] | ["b", "c"]`), a rest element or an optional
+ * element. Each of those would type the context with every named action any shape holds.
  */
-export type Exact<P extends readonly Permission[]> = {
-  readonly [K in keyof P]: IsUnion<P[K]> extends true ? never : P[K];
-};
+export type Exact<P extends readonly Permission[]> =
+  IsUnion<P> extends true
+    ? never
+    : number extends P["length"]
+      ? never
+      : IsUnion<P["length"]> extends true
+        ? never
+        : { readonly [K in keyof P]: IsUnion<P[K]> extends true ? never : P[K] };
 
 /** A non-empty list of named actions, as `permit`, `requirePermission` and `operatorAction` take it. */
 export type PermissionList = readonly [Permission, ...Permission[]];

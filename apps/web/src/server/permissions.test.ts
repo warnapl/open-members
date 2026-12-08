@@ -86,6 +86,12 @@ export function namedActionArgumentTypes(ctx: OrgContext, schema: z.ZodType): vo
   const oneOfTwo = "transfers.view" as "transfers.view" | "transfers.edit";
   const anyNamedAction = "transfers.view" as Permission;
   const list: Permission[] = ["transfers.view"];
+  const alternatives = ["transfers.view"] as
+    readonly ["transfers.view"] | readonly ["transfers.edit"];
+  const longerOrShorter = ["transfers.view"] as
+    readonly ["transfers.view"] | readonly ["transfers.create", "transfers.settle"];
+  const withRest = ["transfers.view"] as readonly ["transfers.view", ..."transfers.edit"[]];
+  const withOptional = ["transfers.view"] as readonly ["transfers.view", "transfers.edit"?];
   const handler = async () => ({ ok: true as const, data: null });
 
   // Accepted: literals, one named action per element, in every form.
@@ -107,6 +113,14 @@ export function namedActionArgumentTypes(ctx: OrgContext, schema: z.ZodType): vo
   permit(ctx, list);
   // @ts-expect-error an empty list checks nothing
   permit(ctx, []);
+  // @ts-expect-error alternative lists of one length: the check proves one of them
+  permit(ctx, alternatives);
+  // @ts-expect-error alternative lists of different lengths
+  permit(ctx, longerOrShorter);
+  // @ts-expect-error a rest element may hold none of its named action
+  permit(ctx, withRest);
+  // @ts-expect-error an optional element may be missing
+  permit(ctx, withOptional);
   // @ts-expect-error a misspelt named action (E6)
   permit(ctx, ["transfer.view"]);
 
@@ -118,6 +132,10 @@ export function namedActionArgumentTypes(ctx: OrgContext, schema: z.ZodType): vo
   void requirePermissionForTypes(...list);
   // @ts-expect-error a page must name at least one named action
   void requirePermissionForTypes();
+  // @ts-expect-error alternative lists: the check proves only one of them
+  void requirePermissionForTypes(...longerOrShorter);
+  // @ts-expect-error a rest element may hold none of its named action
+  void requirePermissionForTypes(...withRest);
 
   // @ts-expect-error a union element could hold either named action
   operatorActionForTypes("xAction", [oneOfTwo], schema, handler);
@@ -125,6 +143,10 @@ export function namedActionArgumentTypes(ctx: OrgContext, schema: z.ZodType): vo
   operatorActionForTypes("xAction", [anyNamedAction], schema, handler);
   // @ts-expect-error a plain array is not a non-empty tuple
   operatorActionForTypes("xAction", list, schema, handler);
+  // @ts-expect-error alternative lists: the check proves only one of them
+  operatorActionForTypes("xAction", longerOrShorter, schema, handler);
+  // @ts-expect-error an optional element may be missing
+  operatorActionForTypes("xAction", withOptional, schema, handler);
   // @ts-expect-error an action without named actions (named-actions spec, Delta)
   operatorActionForTypes("xAction", schema, handler);
 

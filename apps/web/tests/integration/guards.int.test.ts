@@ -309,18 +309,20 @@ describe("requirePermission (named-actions spec, section 2)", () => {
       restoreRoleMap();
     });
 
+    // Each row calls the guard with its own literals: a table of alternative lists would not
+    // compile, because the context's type would claim every named action of every row.
     it.each([
-      ["the only listed named action", ["transfers.view"], "transfers.view"],
+      ["the only listed named action", "transfers.view", () => requirePermission("transfers.view")],
       [
         "one of two listed named actions",
-        ["transfers.create", "transfers.settle"],
         "transfers.settle",
+        () => requirePermission("transfers.create", "transfers.settle"),
       ],
-    ] as const)("sends an Operator whose role lacks %s to /me", async (_, listed, missing) => {
+    ] as const)("sends an Operator whose role lacks %s to /me", async (_, missing, guard) => {
       await signedInMember("operator");
       operatorHoldsAllExcept(missing);
 
-      await expect(redirectTarget(requirePermission(...listed))).resolves.toBe("/me");
+      await expect(redirectTarget(guard())).resolves.toBe("/me");
     });
 
     it("sends an Operator without a profile whose role lacks the named action to /me", async () => {

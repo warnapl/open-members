@@ -68,3 +68,4 @@ PR: #144
 - [x] 1.7 Archive the Delta — f7d1b19c
 - [x] Gate fix: stop dropping the unmigrated test database, whose DROP took 20 s under parallel load and timed the test out — a14bc465
 - [x] Post-review fix: Ctrl+C at an echoed prompt exits 130 through the same abort as the hidden prompt (spec E7) — 313fcf9f
+- [x] Re-review fix: listen for SIGINT only in stages 3 and 4, so Ctrl+C still ends a hanging connection or the write — 215abece

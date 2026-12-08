@@ -1,6 +1,7 @@
 # Access: an Operator who is not a Member uses only „Zaplecze”
 
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-29-application-layout.md` (2026-11-29) — sections: navigation presentation only. Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-12-08-access-named-actions.md` (2026-12-08) — sections: Proposed Solution › 5. Guards, the `(operator)` → `requireOperator` pin and the `requireOperator()` bullet; 6. Wrappers, `operatorAction`'s role check. Current state: see the new spec.
 
 Supersedes: .ai/specs/implemented/2026-11-23-access-sign-in.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member and keeps their own Member panel"), and the Data Model's role on `member_profiles` as the only place a role lives
 Supersedes: .ai/specs/implemented/2026-11-23-access-operator-only.md — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile"

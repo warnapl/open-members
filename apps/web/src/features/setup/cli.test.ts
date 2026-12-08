@@ -441,6 +441,28 @@ describe("stage 3 at a terminal", () => {
     expect(run.signals.listenerCount("SIGINT")).toBe(0);
   });
 
+  it("listens for SIGINT only while it asks, so Ctrl+C still ends the check and the write", async () => {
+    const listening: Record<string, number> = {};
+    const run = harness({
+      check: async () => {
+        listening.check = run.signals.listenerCount("SIGINT");
+      },
+      write: async () => {
+        listening.write = run.signals.listenerCount("SIGINT");
+      },
+    });
+    const write = run.io.stdout.write.bind(run.io.stdout);
+    run.io.stdout.write = (text: string) => {
+      if (text === "Organization name: ") listening.prompt = run.signals.listenerCount("SIGINT");
+      return write(text);
+    };
+    run.type(TYPED_ANSWERS);
+
+    await expect(run.run()).resolves.toBe(0);
+
+    expect(listening).toEqual({ check: 0, prompt: 1, write: 0 });
+  });
+
   it("stops listening for SIGINT after a run without prompts", async () => {
     const run = harness({ argv: ["--help"] });
 

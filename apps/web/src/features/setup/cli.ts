@@ -49,8 +49,11 @@ export interface SetupCliIo {
   /** Stage 2: the committed migrations. */
   migrationNames: () => readonly string[];
   /**
-   * Where SIGINT arrives (`process`). Ctrl+C at an echoed prompt raises it; listening turns
-   * it into the same abort as Ctrl+C at the hidden prompt: exit 130, nothing written.
+   * Where SIGINT arrives (`process`). Ctrl+C at an echoed prompt raises it. While answers are
+   * collected and confirmed (stages 3 and 4), the command listens and turns it into the same
+   * abort as Ctrl+C at the hidden prompt: exit 130, nothing written. Outside those stages it
+   * does not listen, so Ctrl+C still ends a hanging connection or write at once; an
+   * interrupted transaction rolls back.
    */
   signals: {
     on(event: "SIGINT", listener: () => void): unknown;
@@ -361,7 +364,6 @@ function summary(setup: SetupInput): string {
 export async function runSetupCli(io: SetupCliIo): Promise<number> {
   const input = new TerminalInput(io.stdin, io.stdout);
   const interrupt = () => input.interrupt();
-  io.signals.on("SIGINT", interrupt);
   let database: SetupDatabase | undefined;
   try {
     const given = parseParameters(io.argv);
@@ -388,6 +390,7 @@ export async function runSetupCli(io: SetupCliIo): Promise<number> {
     }
 
     const interactive = Boolean(io.stdin.isTTY && io.stdout.isTTY) && !given.passwordStdin;
+    io.signals.on("SIGINT", interrupt);
     const setup = await collect(io, input, given, answers, interactive, config.slug);
 
     if (interactive && !given.yes) {
@@ -397,6 +400,7 @@ export async function runSetupCli(io: SetupCliIo): Promise<number> {
         throw new Stop(EXIT.refused, "setup.cancelled: nothing was created.");
       }
     }
+    io.signals.off("SIGINT", interrupt);
 
     try {
       await database.write(setup, io.now());

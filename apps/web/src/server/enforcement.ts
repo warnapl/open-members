@@ -1,4 +1,5 @@
-// Static enforcement of the server-side guards (operator-only spec, section 3). Every check
+// Static enforcement of the server-side guards (operator-only spec, section 3; named-actions
+// spec, section 5). Every check
 // parses source text with the TypeScript compiler API and never imports application code,
 // so `server-only`, Prisma, `next/headers` and `env.ts` play no part (E12). Used by
 // `enforcement.test.ts` and by the authorization matrix's registry check.
@@ -30,6 +31,30 @@ export const handWrittenActions: readonly string[] = [
  * in `memberAction` by mistake fails the check instead of passing silently.
  */
 export const memberActionAllowList: Readonly<Record<string, string>> = {};
+
+/**
+ * The named actions each Backoffice page and data-loading Backoffice layout must check, by
+ * its path (named-actions spec, section 2). The page calls `requirePermission` with exactly
+ * these string literals. A page's named actions cannot be derived from its queries: two pages
+ * share `countUnsettledTransfers` with different named actions, and the import page loads no
+ * query. A new page gets its entry in the same PR; a stale entry fails.
+ */
+export const backofficeRoutePermissions: Readonly<Record<string, readonly string[]>> = {
+  "src/app/(operator)/backoffice/page.tsx": ["transfers.view"],
+  "src/app/(operator)/backoffice/members/page.tsx": ["members.view"],
+  "src/app/(operator)/backoffice/transfers/page.tsx": ["transfers.view"],
+  "src/app/(operator)/backoffice/transfers/new/page.tsx": ["transfers.create"],
+  "src/app/(operator)/backoffice/transfers/import/page.tsx": ["transfers.import"],
+  "src/app/(operator)/backoffice/transfers/[transferId]/edit/page.tsx": ["transfers.edit"],
+  "src/app/(operator)/backoffice/transfers/[transferId]/delete/page.tsx": ["transfers.delete"],
+  // The Member picker is part of settling, so not `members.view` too.
+  "src/app/(operator)/backoffice/transfers/[transferId]/settle/page.tsx": ["transfers.settle"],
+  "src/app/(operator)/backoffice/transfers/settle/page.tsx": ["transfers.settle"],
+  "src/app/(operator)/backoffice/transfers/settle/done/page.tsx": ["transfers.settle"],
+};
+
+/** The module that declares the named-action catalogue, read as text (never imported). */
+export const PERMISSIONS_MODULE_PATH = "src/server/permissions.ts";
 
 const WRAPPERS_MODULE = "@/server/action-wrappers";
 const GUARDS_MODULE = "@/server/guards";
@@ -131,6 +156,72 @@ function callsGuard(source: ts.SourceFile, guard: string): boolean {
   return false;
 }
 
+/** The argument lists of every call to `localName` in the file. */
+function callArguments(source: ts.SourceFile, localName: string): ts.NodeArray<ts.Expression>[] {
+  const calls: ts.NodeArray<ts.Expression>[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === localName
+    ) {
+      calls.push(node.arguments);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return calls;
+}
+
+/** The texts of the string literals, or null when any element is not a string literal. */
+function stringLiterals(elements: readonly ts.Expression[]): string[] | null {
+  const texts: string[] = [];
+  for (const element of elements) {
+    if (!ts.isStringLiteral(element)) return null;
+    texts.push(element.text);
+  }
+  return texts;
+}
+
+function sameNamedActions(left: readonly string[], right: readonly string[]): boolean {
+  const sortedLeft = [...left].sort();
+  const sortedRight = [...right].sort();
+  return (
+    sortedLeft.length === sortedRight.length &&
+    sortedLeft.every((value, index) => value === sortedRight[index])
+  );
+}
+
+function quoted(values: readonly string[]): string {
+  return values.map((value) => `"${value}"`).join(", ");
+}
+
+// ---------------------------------------------------------------------------------------
+// The named-action catalogue
+
+/**
+ * The named actions of `export const PERMISSIONS = [ … ] as const` in
+ * `src/server/permissions.ts`, read from the source text, or null when the file or the
+ * array literal of strings is missing.
+ */
+export function readPermissionCatalogue(files: readonly SourceText[]): string[] | null {
+  const file = files.find((candidate) => candidate.path === PERMISSIONS_MODULE_PATH);
+  if (!file) return null;
+  const parsed = parse(file);
+  if (!parsed.ok) return null;
+  for (const statement of parsed.source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== "PERMISSIONS") continue;
+      let initializer = declaration.initializer;
+      if (initializer && ts.isAsExpression(initializer)) initializer = initializer.expression;
+      if (!initializer || !ts.isArrayLiteralExpression(initializer)) return null;
+      return stringLiterals(initializer.elements);
+    }
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------------------
 // Actions
 
@@ -139,6 +230,8 @@ export interface ActionScan {
   problems: string[];
   /** `module#export` of every `operatorAction`, for the authorization registry check. */
   operatorActionKeys: string[];
+  /** Each `operatorAction`'s named actions as its source lists them, by `module#export`. */
+  operatorActionPermissions: Record<string, string[]>;
 }
 
 export interface ActionAllowLists {
@@ -162,7 +255,9 @@ function wrapperCall(
  * Every export of every `src/features/**\/actions.ts` must be
  * `export const <name> = memberAction|operatorAction("<name>", …)`, with the wrapper imported
  * from `@/server/action-wrappers`. Only `handWritten` functions are exempt, and only listed
- * `memberAction` exports may use `memberAction`. Stale list entries fail too.
+ * `memberAction` exports may use `memberAction`. Stale list entries fail too. An
+ * `operatorAction`'s second argument is a non-empty array literal of named actions from the
+ * catalogue (named-actions spec, section 3), by default the one in `src/server/permissions.ts`.
  */
 export function findUnguardedExports(
   files: readonly SourceText[],
@@ -170,9 +265,12 @@ export function findUnguardedExports(
     handWritten: handWrittenActions,
     memberActions: memberActionAllowList,
   },
+  catalogue: readonly string[] | null = readPermissionCatalogue(files),
 ): ActionScan {
   const problems: string[] = [];
   const operatorActionKeys: string[] = [];
+  const operatorActionPermissions: Record<string, string[]> = {};
+  let catalogueMissing = false;
   const handWrittenFound = new Set<string>();
   const memberActionsFound = new Set<string>();
 
@@ -254,6 +352,23 @@ export function findUnguardedExports(
         }
         if (built.wrapper === "operatorAction") {
           operatorActionKeys.push(key(name));
+          const permissions = operatorActionNamedActions(built.call.arguments[1]);
+          if (!permissions) {
+            fail(
+              name,
+              "operatorAction needs a non-empty array literal of named actions as its second argument",
+            );
+            continue;
+          }
+          operatorActionPermissions[key(name)] = permissions;
+          if (!catalogue) {
+            catalogueMissing = true;
+            continue;
+          }
+          const unknown = permissions.filter((permission) => !catalogue.includes(permission));
+          if (unknown.length > 0) {
+            fail(name, `names ${quoted(unknown)}, which the named-action catalogue does not hold`);
+          }
         } else if (key(name) in allow.memberActions) {
           memberActionsFound.add(key(name));
         } else {
@@ -263,6 +378,11 @@ export function findUnguardedExports(
     }
   }
 
+  if (catalogueMissing) {
+    problems.push(
+      `${PERMISSIONS_MODULE_PATH}: the named-action catalogue PERMISSIONS was not found`,
+    );
+  }
   for (const entry of allow.handWritten) {
     if (!handWrittenFound.has(entry)) {
       problems.push(`${entry}: listed in handWrittenActions but not exported as a function`);
@@ -273,7 +393,15 @@ export function findUnguardedExports(
       problems.push(`${entry}: listed in memberActionAllowList but not exported as a memberAction`);
     }
   }
-  return { problems, operatorActionKeys };
+  return { problems, operatorActionKeys, operatorActionPermissions };
+}
+
+/** The string literals of a non-empty array literal, or null for anything else. */
+function operatorActionNamedActions(argument: ts.Expression | undefined): string[] | null {
+  if (!argument || !ts.isArrayLiteralExpression(argument) || argument.elements.length === 0) {
+    return null;
+  }
+  return stringLiterals(argument.elements);
 }
 
 function lineOf(source: ts.SourceFile, node: ts.Node): number {
@@ -367,8 +495,9 @@ const EXACT_PAGES: Record<string, { kind: RouteFileKind; guard: string }> = {
   // `/` is public (no session needed) but only redirects, through its guard (D40).
   "src/app/route.ts": { kind: "landing route", guard: "redirectToLanding" },
 };
+const PERMISSION_GUARD = "requirePermission";
 const PANEL_GROUPS: Record<string, { page: RouteFileKind; guard: string }> = {
-  "(operator)": { page: "operator page", guard: "requirePermission" },
+  "(operator)": { page: "operator page", guard: PERMISSION_GUARD },
   "(member)": { page: "member page", guard: "requireMember" },
 };
 const QUERIES_IMPORT = /(?:^|\/)features\/(?:.+\/)?queries(?:\/|\.|$)/;
@@ -383,8 +512,15 @@ function importsQueries(source: ts.SourceFile): boolean {
   );
 }
 
-/** Classifies a file under `src/app` and checks that it calls its class's guard. */
-export function classifyRouteFile(file: SourceText): RouteFileCheck {
+/**
+ * Classifies a file under `src/app` and checks that it calls its class's guard. A Backoffice
+ * page, or a Backoffice layout that loads a query, must also call `requirePermission` with
+ * exactly the named actions `routePermissions` lists for its path.
+ */
+export function classifyRouteFile(
+  file: SourceText,
+  routePermissions: Readonly<Record<string, readonly string[]>> = backofficeRoutePermissions,
+): RouteFileCheck {
   const match = /^src\/app\/(?:(.*)\/)?(page|route|layout)\.[cm]?[jt]sx?$/.exec(file.path);
   if (!match) return { kind: "not a route file", problem: null };
   const segments = match[1] ? match[1].split("/") : [];
@@ -413,7 +549,13 @@ export function classifyRouteFile(file: SourceText): RouteFileCheck {
   if (expected.kind === "panel layout" && !importsQueries(parsed.source)) {
     return { kind: "panel layout", problem: null };
   }
-  if (callsGuard(parsed.source, expected.guard)) return { kind: expected.kind, problem: null };
+  if (callsGuard(parsed.source, expected.guard)) {
+    const problem =
+      expected.guard === PERMISSION_GUARD
+        ? namedActionProblem(file.path, parsed.source, routePermissions)
+        : null;
+    return { kind: expected.kind, problem };
+  }
   const what =
     expected.kind === "panel layout"
       ? "a panel layout that loads a query"
@@ -424,9 +566,44 @@ export function classifyRouteFile(file: SourceText): RouteFileCheck {
   };
 }
 
-/** Runs `classifyRouteFile` over every file and returns the problems. */
-export function findUnguardedRouteFiles(files: readonly SourceText[]): string[] {
-  return files.flatMap((file) => classifyRouteFile(file).problem ?? []);
+/** Every `requirePermission(…)` call of the file lists exactly the path's named actions. */
+function namedActionProblem(
+  filePath: string,
+  source: ts.SourceFile,
+  routePermissions: Readonly<Record<string, readonly string[]>>,
+): string | null {
+  const expected = routePermissions[filePath];
+  if (!expected) {
+    return `${filePath}: has no entry in backofficeRoutePermissions in enforcement.ts`;
+  }
+  for (const [local, imported] of valueImports(source, GUARDS_MODULE)) {
+    if (imported !== PERMISSION_GUARD) continue;
+    for (const args of callArguments(source, local)) {
+      const listed = stringLiterals(args);
+      if (!listed || !sameNamedActions(listed, expected)) {
+        return `${filePath}: requirePermission must be called with exactly ${quoted(expected)} (backofficeRoutePermissions)`;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Runs `classifyRouteFile` over every file and returns the problems, and each entry of
+ * `routePermissions` without a file.
+ */
+export function findUnguardedRouteFiles(
+  files: readonly SourceText[],
+  routePermissions: Readonly<Record<string, readonly string[]>> = backofficeRoutePermissions,
+): string[] {
+  const problems = files.flatMap((file) => classifyRouteFile(file, routePermissions).problem ?? []);
+  const paths = new Set(files.map((file) => file.path));
+  for (const entry of Object.keys(routePermissions)) {
+    if (!paths.has(entry)) {
+      problems.push(`${entry}: listed in backofficeRoutePermissions but there is no such file`);
+    }
+  }
+  return problems;
 }
 
 // ---------------------------------------------------------------------------------------

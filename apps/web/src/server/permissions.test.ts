@@ -1,8 +1,12 @@
-// Named actions and the role map (named-actions spec, sections 1 and 4).
+// Named actions, the role map and the type of a checked context (named-actions spec,
+// sections 1, 4 and 5).
 import { describe, expect, it } from "vitest";
+import type { z } from "zod";
+import type { operatorAction } from "./action-wrappers";
+import type { requirePermission } from "./guards";
 import type { OrgContext } from "./org-context";
 import { ORG_ROLES } from "./org-context";
-import { can, PERMISSIONS, permit } from "./permissions";
+import { can, PERMISSIONS, permit, type Permission, type PermittedContext } from "./permissions";
 import { rolePermissions } from "./role-permissions";
 
 function context(roles: OrgContext["roles"]): OrgContext {
@@ -64,3 +68,66 @@ describe("permit", () => {
     expect(permit(context([]), ["transfers.view", "transfers.settle"])).toBeNull();
   });
 });
+
+// Type tests (section 5): never called, so Vitest runs nothing; `npm run typecheck` fails when
+// a `@ts-expect-error` line compiles. A widened argument would type a context with more
+// named actions than the run-time check proved (E10), and a misspelt one is rejected (E6).
+declare const requirePermissionForTypes: typeof requirePermission;
+declare const operatorActionForTypes: typeof operatorAction;
+
+export function namedActionArgumentTypes(ctx: OrgContext, schema: z.ZodType): void {
+  const oneOfTwo = "transfers.view" as "transfers.view" | "transfers.edit";
+  const anyNamedAction = "transfers.view" as Permission;
+  const list: Permission[] = ["transfers.view"];
+  const handler = async () => ({ ok: true as const, data: null });
+
+  // Accepted: literals, one named action per element, in every form.
+  permit(ctx, ["transfers.view"]);
+  permit(ctx, ["transfers.create", "transfers.settle"]);
+  void requirePermissionForTypes("transfers.view");
+  void requirePermissionForTypes("transfers.create", "transfers.settle");
+  operatorActionForTypes("xAction", ["transfers.create", "transfers.settle"], schema, handler);
+  operatorActionForTypes("xAction", ["transfers.edit"], schema, async (checked) => {
+    const edit: PermittedContext<"transfers.edit"> = checked;
+    return { ok: true, data: edit.organizationId };
+  });
+
+  // @ts-expect-error a union element could hold either named action
+  permit(ctx, [oneOfTwo]);
+  // @ts-expect-error `Permission` itself is a union of every named action
+  permit(ctx, [anyNamedAction]);
+  // @ts-expect-error a plain array is not a non-empty tuple
+  permit(ctx, list);
+  // @ts-expect-error an empty list checks nothing
+  permit(ctx, []);
+  // @ts-expect-error a misspelt named action (E6)
+  permit(ctx, ["transfer.view"]);
+
+  // @ts-expect-error a union element could hold either named action
+  void requirePermissionForTypes(oneOfTwo);
+  // @ts-expect-error `Permission` itself is a union of every named action
+  void requirePermissionForTypes(anyNamedAction);
+  // @ts-expect-error a plain array is not a non-empty tuple
+  void requirePermissionForTypes(...list);
+  // @ts-expect-error a page must name at least one named action
+  void requirePermissionForTypes();
+
+  // @ts-expect-error a union element could hold either named action
+  operatorActionForTypes("xAction", [oneOfTwo], schema, handler);
+  // @ts-expect-error `Permission` itself is a union of every named action
+  operatorActionForTypes("xAction", [anyNamedAction], schema, handler);
+  // @ts-expect-error a plain array is not a non-empty tuple
+  operatorActionForTypes("xAction", list, schema, handler);
+  // @ts-expect-error an action without named actions (named-actions spec, Delta)
+  operatorActionForTypes("xAction", schema, handler);
+
+  // The context an action's handler gets holds only the action's named actions.
+  operatorActionForTypes("xAction", ["transfers.view"], schema, async (checked) => {
+    // @ts-expect-error checked for transfers.view, not transfers.edit
+    const edit: PermittedContext<"transfers.edit"> = checked;
+    return { ok: true, data: edit.organizationId };
+  });
+  // @ts-expect-error a plain OrgContext is not a checked one
+  const unchecked: PermittedContext<"transfers.view"> = ctx;
+  void unchecked;
+}

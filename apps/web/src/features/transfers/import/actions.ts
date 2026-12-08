@@ -23,6 +23,7 @@ import { importTransfersInputSchema, previewTransferImportInputSchema } from "./
  */
 export const previewTransferImportAction = operatorAction(
   "previewTransferImportAction",
+  ["transfers.import"],
   previewTransferImportInputSchema,
   async (ctx, { file }): Promise<ActionResult<ImportPreview>> => {
     const currency = await organizationCurrency(ctx);
@@ -51,6 +52,7 @@ export const previewTransferImportAction = operatorAction(
  */
 export const importTransfersAction = operatorAction(
   "importTransfersAction",
+  ["transfers.import"],
   importTransfersInputSchema,
   async (ctx, { rows }): Promise<ActionResult<never>> => {
     // Throws for a currency missing from the core's table (E18): a configuration error.

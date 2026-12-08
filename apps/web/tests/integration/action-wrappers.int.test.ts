@@ -1,12 +1,14 @@
 // memberAction and operatorAction (operator-only spec, section 2): the order of checks,
-// both call shapes, the validation result, E1, E2, E8 and the Q6 refusal log; and the
-// Operator without a member profile (operator-without-membership spec, Q5, D37).
+// both call shapes, the validation result, E1, E2, E8 and the Q6 refusal log; the
+// Operator without a member profile (operator-without-membership spec, Q5, D37); and a
+// caller who lacks one of an action's named actions (named-actions spec, section 3, E3).
 import { redirect } from "next/navigation";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { memberAction, operatorAction, type ActionResult } from "@/server/action-wrappers";
 import { db } from "@/server/db";
 import type { MemberContext, OrgContext } from "@/server/org-context";
+import type * as RolePermissionsModule from "@/server/role-permissions";
 import { fixtureMemberEchoAction, formFields } from "./authorization/fixtures";
 import {
   buildConfiguredOrganization,
@@ -17,7 +19,14 @@ import {
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
 import { redirectTarget, testRequest } from "./support/next-request";
+import { operatorHoldsAllExcept, restoreRoleMap } from "./support/role-map";
 import { signInAs } from "./support/sessions";
+
+vi.mock("@/server/role-permissions", async (importOriginal) => ({
+  rolePermissions: {
+    ...(await importOriginal<typeof RolePermissionsModule>()).rolePermissions,
+  },
+}));
 
 let orgId: string;
 
@@ -48,7 +57,12 @@ const handler = vi.fn(
     return { ok: true, data: { memberId: ctx.memberId } };
   },
 );
-const renameOwnProfileAction = operatorAction("renameOwnProfileAction", renameSchema, handler);
+const renameOwnProfileAction = operatorAction(
+  "renameOwnProfileAction",
+  ["members.view"],
+  renameSchema,
+  handler,
+);
 
 // Test-only: no production memberAction exists yet (memberActionAllowList is empty).
 const memberHandler = vi.fn(
@@ -77,6 +91,7 @@ let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   testRequest.reset();
   vi.restoreAllMocks();
+  restoreRoleMap();
   handler.mockClear();
   memberHandler.mockClear();
   parse = vi.spyOn(renameSchema, "safeParse");
@@ -268,15 +283,58 @@ describe("an Operator's call", () => {
 
   it("lets a handler's exception and redirect() propagate (E8)", async () => {
     await signedIn("operator");
-    const failing = operatorAction("failingAction", z.object({}), async () => {
+    const failing = operatorAction("failingAction", ["members.view"], z.object({}), async () => {
       throw new Error("programming error");
     });
-    const redirecting = operatorAction("redirectingAction", z.object({}), async () =>
-      redirect("/backoffice"),
+    const redirecting = operatorAction(
+      "redirectingAction",
+      ["members.view"],
+      z.object({}),
+      async () => redirect("/backoffice"),
     );
 
     await expect(failing({})).rejects.toThrow("programming error");
     await expect(redirectTarget(redirecting({}))).resolves.toBe("/backoffice");
+  });
+});
+
+describe("named actions (named-actions spec, section 3)", () => {
+  // Like createTransferAndSettleAction: two named actions.
+  const twoPermissionAction = operatorAction(
+    "renameWithTwoPermissionsAction",
+    ["transfers.create", "transfers.settle"],
+    renameSchema,
+    handler,
+  );
+
+  it.each(["transfers.create", "transfers.settle"] as const)(
+    "refuses an Operator whose role lacks %s with auth.forbidden before parsing, and changes nothing (E3)",
+    async (missing) => {
+      const operator = await signedIn("operator");
+      operatorHoldsAllExcept(missing);
+      const before = await profileNames();
+
+      await expect(twoPermissionAction(validInput)).resolves.toEqual({
+        ok: false,
+        error: "auth.forbidden",
+      });
+
+      expectNothingRan();
+      expect(warn).toHaveBeenCalledExactlyOnceWith({
+        event: "auth.forbidden",
+        action: "renameWithTwoPermissionsAction",
+        userId: operator.user.id,
+      });
+      expect(await profileNames()).toEqual(before);
+    },
+  );
+
+  it("runs when the role lacks only a named action the action does not list", async () => {
+    await signedIn("operator");
+    operatorHoldsAllExcept("members.view", "rates.edit");
+
+    await expect(twoPermissionAction(validInput)).resolves.toMatchObject({ ok: true });
+    expect(handler).toHaveBeenCalledOnce();
   });
 });
 
@@ -367,10 +425,12 @@ describe("an Operator without a member profile (operator-without-membership spec
 
   it("runs an Operator action with a context that has no member profile (D37)", async () => {
     const operator = await signedInOperatorWithoutProfile();
-    const echo = operatorAction("echoContextAction", z.object({}), async (ctx) => ({
-      ok: true,
-      data: ctx,
-    }));
+    const echo = operatorAction(
+      "echoContextAction",
+      ["members.view"],
+      z.object({}),
+      async (ctx) => ({ ok: true, data: ctx }),
+    );
 
     await expect(echo({})).resolves.toEqual({
       ok: true,

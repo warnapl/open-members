@@ -2,6 +2,8 @@
 
 Status: **Approved, 2026-11-30.** The owner confirmed Q1–Q8 and, on 2026-11-30, accepted design revision 1 in chat („approve rev 1”), which met Q7 and approved the spec.
 
+Issues: #87
+
 Issue: [#87](https://github.com/warnapl/open-members/issues/87). Depends on: [#86](https://github.com/warnapl/open-members/issues/86), shipped in `6c67b423`.
 
 Extends: .ai/specs/implemented/2026-11-29-application-layout.md

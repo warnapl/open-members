@@ -4,6 +4,8 @@ Extends: .ai/specs/2026-12-08-members-register-add-edit.md
 
 Status: **Approved, 2026-12-08.** The owner answered Q1–Q3 on 2026-12-08, the review findings were applied, and the owner approved the spec in chat („approve and open PR”). The same day it was aligned with the merged #127 spec (add and edit, with the profile `version` and the number counter) and the #133 spec (named actions). Issue #128 (story `members-register/delete`, epic #121). Depends on #127, its task #135 and #133.
 
+Issues: #128
+
 ## 📝 TLDR
 
 Proposed: an Operator who added a Member by mistake (a duplicate, the wrong person, a number taken by error) can delete that Member in the Backoffice, from the Member's edit page or from their row in the members list, as long as nothing has been settled for them (D61). Today Members come only from the demo seed and none can be removed; once #127 lets Operators type Members in, a mistaken entry would otherwise stay in the members list and the Member picker for good, holding a membership number and an email the right record needs. Deleting removes only the member profile: a sign-in account and an Operator role stay (D61, D37). A Member with anything settled is refused on the confirmation page with the reason.

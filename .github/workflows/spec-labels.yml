@@ -1,0 +1,72 @@
+name: Spec labels
+
+# Keeps the spec-approved and spec-in-progress issue labels in step with the specs (SDLC.md,
+# Label state machine). A spec names its issues on its `Issues:` header line.
+#
+# - A push to develop that touches a spec, or a manual run: issues listed by an approved spec on
+#   develop get spec-approved and lose spec-in-progress; spec-approved goes from issues no
+#   approved spec lists any more.
+# - A spec pull request closed without merging: its listed issues lose spec-in-progress.
+#
+# pull_request_target runs the workflow and script from develop, never from the pull request.
+# The script reads the pull request's spec files through the API as text and never runs them.
+on:
+  push:
+    branches: [develop]
+    paths: [".ai/specs/**"]
+  pull_request_target:
+    types: [closed]
+    branches: [develop]
+    paths: [".ai/specs/**"]
+  workflow_dispatch:
+
+permissions: {}
+
+# One labelling run at a time, in order, so two quick merges cannot race.
+concurrency:
+  group: spec-labels
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Label issues from the specs on develop
+    if: ${{ github.event_name != 'pull_request_target' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A manual run from another branch still labels from develop.
+          ref: develop
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/specs/spec-labels.mjs sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  closed-pr:
+    name: Clear spec-in-progress after a closed spec pull request
+    if: ${{ github.event_name == 'pull_request_target' && !github.event.pull_request.merged }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/specs/spec-labels.mjs closed-pr "$PR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}

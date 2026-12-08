@@ -5,6 +5,8 @@ Extends: .ai/specs/implemented/2026-11-29-application-layout.md
 
 Status: **Approved by the product owner, 2026-12-08.** The owner answered Q1–Q6 the same day (see [Resolved questions](#-resolved-questions)) and accepted the mockup, revision 1.
 
+Issues: #125
+
 Story: [#125](https://github.com/warnapl/open-members/issues/125) `club-setup/organization-name`, with its task [#133](https://github.com/warnapl/open-members/issues/133) `club-setup/organization-name/named-actions` · Epic [#120](https://github.com/warnapl/open-members/issues/120) · Depends on: none
 Design authority: [product brief](product-brief.md) (Scope › S1 and S3; D37, D39, D41, D55, D56, D59) · [engineering standards](engineering-standards.md) (Server-side role and ownership checks; Input validation; Test placement)
 

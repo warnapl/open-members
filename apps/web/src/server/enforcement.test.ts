@@ -249,8 +249,8 @@ describe("classifyRouteFile", () => {
     `import { ${guard} } from "@/server/guards";\nexport default async function Page() {\n  await ${guard}();\n  return null;\n}\n`;
 
   it.each([
-    ["src/app/(operator)/backoffice/page.tsx", "requireOperator", "operator page"],
-    ["src/app/(operator)/backoffice/transfers/[id]/page.tsx", "requireOperator", "operator page"],
+    ["src/app/(operator)/backoffice/page.tsx", "requirePermission", "operator page"],
+    ["src/app/(operator)/backoffice/transfers/[id]/page.tsx", "requirePermission", "operator page"],
     ["src/app/(member)/me/page.tsx", "requireMember", "member page"],
     ["src/app/(auth)/sign-in/page.tsx", "redirectIfSignedIn", "sign-in page"],
     ["src/app/(auth)/no-membership/page.tsx", "requireNoMembership", "no-membership page"],
@@ -271,7 +271,7 @@ describe("classifyRouteFile", () => {
     expect(classifyRouteFile(page)).toEqual({
       kind: "operator page",
       problem:
-        "src/app/(operator)/backoffice/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
+        "src/app/(operator)/backoffice/page.tsx: an operator page must import requirePermission from @/server/guards and call it",
     });
   });
 
@@ -279,17 +279,17 @@ describe("classifyRouteFile", () => {
     ["the wrong guard", guarded("requireMember")],
     [
       "a guard from another module",
-      `import { requireOperator } from "./local";\nexport default async function Page() {\n  await requireOperator();\n}\n`,
+      `import { requirePermission } from "./local";\nexport default async function Page() {\n  await requirePermission();\n}\n`,
     ],
     [
       "an imported guard that is never called",
-      `import { requireOperator } from "@/server/guards";\nexport default function Page() {\n  return requireOperator;\n}\n`,
+      `import { requirePermission } from "@/server/guards";\nexport default function Page() {\n  return requirePermission;\n}\n`,
     ],
   ])("fails an (operator) page with %s", (_, text) => {
     expect(
       classifyRouteFile({ path: "src/app/(operator)/backoffice/page.tsx", text }).problem,
     ).toBe(
-      "src/app/(operator)/backoffice/page.tsx: an operator page must import requireOperator from @/server/guards and call it",
+      "src/app/(operator)/backoffice/page.tsx: an operator page must import requirePermission from @/server/guards and call it",
     );
   });
 
@@ -318,7 +318,7 @@ describe("classifyRouteFile", () => {
   it("accepts a panel layout that loads a query after its guard, or loads nothing", () => {
     const withQuery = {
       path: "src/app/(operator)/layout.tsx",
-      text: `import { listDues } from "@/features/dues/queries/list";\nimport { requireOperator } from "@/server/guards";\nexport default async function Layout() {\n  await requireOperator();\n  await listDues();\n  return null;\n}\n`,
+      text: `import { listDues } from "@/features/dues/queries/list";\nimport { requirePermission } from "@/server/guards";\nexport default async function Layout() {\n  await requirePermission();\n  await listDues();\n  return null;\n}\n`,
     };
     const withoutQuery = {
       path: "src/app/(member)/layout.tsx",
@@ -361,7 +361,7 @@ describe("classifyRouteFile", () => {
     "src/app/page.tsx",
     "src/app/api/things/route.ts",
   ])("fails the unclassified %s", (filePath) => {
-    expect(classifyRouteFile({ path: filePath, text: guarded("requireOperator") })).toEqual({
+    expect(classifyRouteFile({ path: filePath, text: guarded("requirePermission") })).toEqual({
       kind: "unclassified",
       problem: expect.stringMatching(/^.+: unclassified (page|route); /),
     });

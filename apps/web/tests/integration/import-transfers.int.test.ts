@@ -11,7 +11,7 @@ import type { ImportPreview, ImportPreviewRow } from "@/features/transfers/impor
 import { todayInWarsaw } from "@/features/transfers/dates";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 import type { ActionResult } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
 import { bankExportText, csvFile, utf8Bytes } from "../support/bank-exports";
@@ -37,7 +37,7 @@ beforeEach(async () => {
   const org = await buildConfiguredOrganization();
   const operator = await buildMember(org.id, { role: "operator" });
   await signInAs(operator.user.email, operator.password);
-  ctx = await requireOperator();
+  ctx = await requirePermission("transfers.import");
 });
 
 afterAll(async () => {

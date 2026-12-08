@@ -6,7 +6,7 @@ import { createTransferAction, createTransferAndSettleAction } from "@/features/
 import { todayInWarsaw } from "@/features/transfers/dates";
 import { listTransfers } from "@/features/transfers/queries";
 import { db } from "@/server/db";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 import type { OrgContext } from "@/server/org-context";
 import { encode, snapshotDatabase, stableJson, type Encoding } from "./authorization/probes";
 import { buildConfiguredOrganization, buildMember } from "./builders/organizations";
@@ -33,7 +33,7 @@ beforeEach(async () => {
   const org = await buildConfiguredOrganization();
   const operator = await buildMember(org.id, { role: "operator" });
   await signInAs(operator.user.email, operator.password);
-  ctx = await requireOperator();
+  ctx = await requirePermission("transfers.create");
 });
 
 afterAll(async () => {

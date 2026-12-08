@@ -10,7 +10,8 @@ import {
   findUnregisteredOperatorActions,
   readSourceTree,
 } from "@/server/enforcement";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
+import { PERMISSIONS } from "@/server/permissions";
 import { redirectTarget, testRequest } from "../support/next-request";
 import { signInAs } from "../support/sessions";
 import { fixtureMemberEchoAction } from "./fixtures";
@@ -176,8 +177,12 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
           });
         }
       } else {
-        // A query is reachable only through an `(operator)` page, whose guard redirects.
-        await expectRefused(() => redirectTarget(requireOperator()), caller.operatorPageRedirect);
+        // A query is reachable only through an `(operator)` page, whose guard redirects. Until
+        // queries name their own (Phase 2), the guard asks for every named action.
+        await expectRefused(
+          () => redirectTarget(requirePermission(...PERMISSIONS)),
+          caller.operatorPageRedirect,
+        );
       }
     });
 
@@ -185,7 +190,7 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
       it.each(operatorsOfA)("returns exactly A's rows to %s", async (_, operator) => {
         await signIn(operator(world));
 
-        await expectScopedRead(operation, world, await requireOperator());
+        await expectScopedRead(operation, world, await requirePermission(...PERMISSIONS));
       });
       return;
     }

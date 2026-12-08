@@ -106,7 +106,7 @@ describe("the members list's surface", () => {
     expect(read.sort()).toEqual(["page", "view", "year"]);
   });
 
-  it("calls requireOperator() in the page", () => {
+  it("calls requirePermission() in the page", () => {
     expect(classifyRouteFile({ path: PAGE, text: read(PAGE) })).toEqual({
       kind: "operator page",
       problem: null,

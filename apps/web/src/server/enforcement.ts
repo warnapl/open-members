@@ -368,7 +368,7 @@ const EXACT_PAGES: Record<string, { kind: RouteFileKind; guard: string }> = {
   "src/app/route.ts": { kind: "landing route", guard: "redirectToLanding" },
 };
 const PANEL_GROUPS: Record<string, { page: RouteFileKind; guard: string }> = {
-  "(operator)": { page: "operator page", guard: "requireOperator" },
+  "(operator)": { page: "operator page", guard: "requirePermission" },
   "(member)": { page: "member page", guard: "requireMember" },
 };
 const QUERIES_IMPORT = /(?:^|\/)features\/(?:.+\/)?queries(?:\/|\.|$)/;

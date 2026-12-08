@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TransferImport } from "@/features/transfers/components/transfer-import";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Importuj przelewy z pliku CSV · Open Members" };
 
@@ -17,7 +17,7 @@ export default function TransferImportPage() {
 }
 
 async function ImportPage() {
-  await requireOperator();
+  await requirePermission("transfers.import");
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Importuj przelewy z pliku CSV</h1>

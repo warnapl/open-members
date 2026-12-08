@@ -7,13 +7,13 @@ import {
   findMemberProfile,
   findStoredRoles,
   getConfiguredOrganization,
-  hasRole,
   isMemberContext,
   orgRoles,
   type MemberContext,
   type OrgContext,
 } from "./org-context";
 import { panelHome } from "./panel-home";
+import { permit, type Exact, type PermissionList, type PermittedContext } from "./permissions";
 
 /**
  * Authorization guards: the Data Access Layer boundary (engineering standards,
@@ -140,7 +140,8 @@ export async function redirectToLanding(): Promise<never> {
  * Requires a session with at least one role in the configured Organization: without a
  * session → `/sign-in`; without a role → `/no-membership`. The roles are looked up by the
  * session's account only, so no request parameter can select another account. Only the
- * shared panel chrome and the two guards below call it; pages call their group's guard.
+ * shared panel chrome, `requireMember` and `requirePermission` call it; pages call their
+ * group's guard.
  */
 export async function requireOrgContext(): Promise<OrgContext> {
   const result = await resolveOrgContext();
@@ -159,13 +160,19 @@ export async function requireMember(): Promise<MemberContext> {
 }
 
 /**
- * Requires the Operator role in the configured Organization, with or without a member
- * profile (D37). A Member who is not an Operator goes to `/me`.
+ * For a Backoffice page (named-actions spec, section 2): requires a role in the configured
+ * Organization whose named actions include every listed one, with or without a member
+ * profile (D37). Anyone else with a role goes to `/me`, which today is exactly a Member who
+ * is not an Operator; `/me` sends an Operator without a profile on to `/backoffice` (D41).
+ * Each page's list is pinned by `backofficeRoutePermissions` in `enforcement.ts`.
  */
-export async function requireOperator(): Promise<OrgContext> {
+export async function requirePermission<const P extends PermissionList>(
+  ...permissions: P & Exact<P>
+): Promise<PermittedContext<P[number]>> {
   const context = await requireOrgContext();
-  if (!hasRole(context, "operator")) redirect("/me");
-  return context;
+  const permitted = permit<P>(context, permissions);
+  if (!permitted) redirect("/me");
+  return permitted;
 }
 
 /**

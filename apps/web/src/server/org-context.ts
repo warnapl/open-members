@@ -17,7 +17,7 @@ export type StoredOrgRole = Exclude<OrgRole, "member">;
 
 /**
  * The signed-in account's context in the configured Organization, returned by
- * `requireOrgContext()` and `requireOperator()`. Every data function takes it first and
+ * `requireOrgContext()` and `requirePermission()`. Every data function takes it first and
  * filters by `organizationId`. `roles` is never empty: it holds `member` exactly when
  * `memberId` is set, followed by the stored roles, in the order of `ORG_ROLES`. An Operator
  * need not be a Member (D37), so `memberId` is null for an Operator without a profile.

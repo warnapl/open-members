@@ -245,8 +245,9 @@ describe("setup refuses a database that is not migrated", () => {
         code: "setup.not_migrated",
       });
     } finally {
+      // Not dropped: DROP DATABASE forces a checkpoint that takes seconds while the other
+      // files write, and the container is thrown away after the run, as every file's is.
       await fresh.$disconnect();
-      await admin.query(`DROP DATABASE "${name}"`);
       await admin.end();
     }
   });

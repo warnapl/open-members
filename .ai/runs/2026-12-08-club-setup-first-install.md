@@ -27,7 +27,7 @@ The spec's one phase, in one PR (spec, Phasing).
 
 ## Decisions recorded for this run
 
-- The configuration loader lives in `src/features/setup/env-files.ts` (a pure function over a file reader) so the "set variables, then `.env.local`, then `.env`" order is unit-tested with fixture files; the entry only passes the root directory.
+- The configuration loader lives in `src/features/setup/install-files.ts` (`loadInstallEnv`, beside `listMigrationNames`) so the "set variables, then `.env.local`, then `.env`" order is unit-tested with fixture files; the entry only passes the root directory.
 - Prompt and error messages are English, like the seed's and the other command output; UI text stays Polish. The answer schemas carry codes as messages (`messages.ts` maps them), so #125's Polish form can reuse `organizationNameSchema`. The confirmation formats amounts with the app's `formatMoney`.
 - Parameters are parsed with `parseArgs` in non-strict mode with `tokens`, then checked by hand: an unknown parameter is refused exactly as strict mode would, but named by its name only, and a stray argument is not echoed at all (strict mode's own messages would echo `npm run setup -- secret`). A value starting with `-` needs `--option=value`, so `--email --yes` is refused rather than read as an email.
 - The "not migrated" check asks `to_regclass('_prisma_migrations')` instead of catching PostgreSQL `42P01`: the same outcome without relying on how the driver adapter wraps the error.
@@ -66,3 +66,4 @@ PR: #144
 - [x] 1.5 Entry and scripts — 4b067028
 - [x] 1.6 Docs — 0da3d3f8
 - [x] 1.7 Archive the Delta — f7d1b19c
+- [x] Gate fix: stop dropping the unmigrated test database, whose DROP took 20 s under parallel load and timed the test out

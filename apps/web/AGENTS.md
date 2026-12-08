@@ -14,13 +14,14 @@ Paths below are relative to `apps/web`. The root [AGENTS.md](../../AGENTS.md) st
 
 ## Server code and authorization
 
-- Pages call a guard from `src/server/guards.ts`: `requireMember()` in `(member)`, `requireOperator()` in `(operator)`. Call it inside the `<Suspense>` boundary, because Cache Components is on. Only the shared panel chrome (`PanelNav`) calls `requireOrgContext()`: an Operator need not be a Member, so `requireMember()` there would loop on `/backoffice`.
-- Ask about a role with `hasRole(ctx, "operator")`, never by reading `memberId`. `requireMember()` and `memberAction` handlers get a `MemberContext`; `requireOperator()` and `operatorAction` handlers an `OrgContext` whose `memberId` may be null.
-- Build every Server Action as `export const xAction = operatorAction("xAction", xSchema, async (ctx, input) => …)`, or with `memberAction`, both from `src/server/action-wrappers.ts`. The name literal equals the export name. `signInAction` and `signOutAction` are the only hand-written actions.
-- `src/server/enforcement.test.ts` checks this statically. A new `memberAction` also goes on `memberActionAllowList` in `src/server/enforcement.ts`.
-- Register every Operator action and query in `tests/integration/authorization/operator-registry.ts` in the same PR.
+- Pages call a guard from `src/server/guards.ts`: `requireMember()` in `(member)`, `requirePermission("<area>.<verb>", …)` in `(operator)`. Call it inside the `<Suspense>` boundary, because Cache Components is on. Only the shared panel chrome (`PanelNav`) calls `requireOrgContext()`: an Operator need not be a Member, so `requireMember()` there would loop on `/backoffice`.
+- Operator pages and actions are authorized by named actions (`Permission` in `src/server/permissions.ts`), never by the role. A new Operator page or action names the ones it needs; a new kind of Operator work adds a named action to `PERMISSIONS` and to the role map in `src/server/role-permissions.ts`. Pass named actions as string literals: a union, `Permission` or a plain array does not compile.
+- Ask about a role with `hasRole(ctx, "operator")` only for navigation and buttons, never by reading `memberId`. `requireMember()` and `memberAction` handlers get a `MemberContext`; `requirePermission()` and `operatorAction` handlers a `PermittedContext` whose `memberId` may be null.
+- Build every Server Action as `export const xAction = operatorAction("xAction", ["<area>.<verb>"], xSchema, async (ctx, input) => …)`, or with `memberAction("xAction", xSchema, …)`, both from `src/server/action-wrappers.ts`. The name literal equals the export name. `signInAction` and `signOutAction` are the only hand-written actions.
+- `src/server/enforcement.test.ts` checks this statically. A new `memberAction` also goes on `memberActionAllowList`, and a new Backoffice page on `backofficeRoutePermissions` with its named actions, both in `src/server/enforcement.ts`.
+- Register every Operator action, with its `permissions`, and every query in `tests/integration/authorization/operator-registry.ts` in the same PR.
 - Import the Prisma client only from `src/server/db.ts`. Look records up by `(ctx.organizationId, id)`.
-- Copy these: the guarded page `src/app/(operator)/backoffice/page.tsx`, and the scoped action and query in `tests/integration/authorization/fixtures.ts` (`fixtureRenameProfileAction`, `fixtureListProfileIds`; test-only until a real Operator action exists).
+- Copy these: the guarded page `src/app/(operator)/backoffice/transfers/[transferId]/edit/page.tsx`, the action `correctTransferAction` in `src/features/transfers/actions.ts` and the query `getTransferForEdit` in `src/features/transfers/queries.ts`.
 
 ## UI and design system
 

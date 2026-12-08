@@ -5,7 +5,7 @@ import {
   SettleQueueDone,
 } from "@/features/settlement/components/settle-page-parts";
 import { countUnsettledTransfers } from "@/features/transfers/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Koniec listy · Open Members" };
 
@@ -24,7 +24,7 @@ export default function SettleQueueDonePage({ searchParams }: Props) {
 }
 
 async function SettleQueueDoneView({ searchParams }: Pick<Props, "searchParams">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.settle");
   // `settled` is the literal `1` or ignored; it only shows the fixed notice.
   const settled = (await searchParams).settled === "1";
   const unsettled = await countUnsettledTransfers(ctx);

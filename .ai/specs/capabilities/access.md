@@ -56,17 +56,6 @@ The system SHALL send a visitor without a valid session to `/sign-in` from every
 
 Source: .ai/specs/implemented/2026-11-23-access-sign-in.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
 
-## Requirement: Operator panel requires the Operator role
-
-The system SHALL redirect a signed-in user without the Operator role in the configured Organization from `/backoffice` and every page under it to `/me`.
-
-### Scenario: Member opens the Operator panel
-
-- WHEN a Member, or an Operator of another Organization who is only a Member here, opens `/backoffice` or `/backoffice/transfers`
-- THEN they are redirected to `/me`
-
-Source: .ai/specs/implemented/2026-11-23-access-sign-in.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
-
 ## Requirement: No sign-up control
 
 The system SHALL show no sign-up control.
@@ -111,22 +100,6 @@ The system SHALL end the session on sign-out.
 
 Source: .ai/specs/implemented/2026-11-23-access-sign-in.md
 
-## Requirement: Operator actions require the Operator role
-
-The system SHALL refuse every Operator action called by a signed-in Member without the Operator role in the configured Organization with `auth.forbidden`, and SHALL change no data.
-
-### Scenario: Member posts to an Operator action directly
-
-- WHEN a Member of the configured Organization calls an Operator action with valid input, without using the UI
-- THEN the result is `{ ok: false, error: "auth.forbidden" }` and no row changes
-
-### Scenario: Operator elsewhere, Member here
-
-- WHEN an account that is an Operator in another Organization but only a Member in the configured one calls an Operator action
-- THEN the result is `auth.forbidden` and no row changes
-
-Source: .ai/specs/implemented/2026-11-23-access-operator-only.md
-
 ## Requirement: Actions require a membership session
 
 The system SHALL refuse every Member or Operator action from a caller without a valid session, or with neither a member profile nor the Operator role in the configured Organization, with `auth.unauthenticated`, and SHALL change no data.
@@ -170,9 +143,11 @@ The system's test suite SHALL fail in any of these cases:
 
 - a Server Action export is not built by `memberAction` or `operatorAction`, except `signInAction` and `signOutAction`;
 - a `memberAction` is not on the allow-list;
+- an `operatorAction` does not declare a non-empty list of named actions from the catalogue;
 - an `actions.ts` lacks `"use server"`, or `"use server"` appears elsewhere;
-- a page, a route handler or a data-loading panel layout is not classified with its guard;
-- an `operatorAction` is missing from the authorization registry.
+- a page, a route handler or a data-loading panel layout is not classified with its guard, or a Backoffice page or data-loading Backoffice layout does not call `requirePermission` with exactly the named actions assigned to it;
+- a named-action argument is wider than one named action per element;
+- an `operatorAction` is missing from the authorization registry, or its registry entry names different named actions than its source.
 
 ### Scenario: Contributor wraps an Operator action in memberAction
 
@@ -184,12 +159,17 @@ The system's test suite SHALL fail in any of these cases:
 - WHEN a `features/x/actions.ts` exports a plain async function
 - THEN `npm run check` fails and names the export
 
-### Scenario: Contributor adds an Operator page without the guard
+### Scenario: Contributor adds a Backoffice page without the guard
 
-- WHEN `app/(operator)/backoffice/x/page.tsx` does not call `requireOperator()`
+- WHEN `app/(operator)/backoffice/x/page.tsx` does not call `requirePermission(…)`, or calls it with named actions other than those assigned to its path
 - THEN `npm run check` fails and names the file
 
-Source: .ai/specs/implemented/2026-11-23-access-operator-only.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md
+### Scenario: Contributor adds an Operator action without named actions
+
+- WHEN a `features/x/actions.ts` exports `operatorAction("xAction", xSchema, …)` without a named-action list
+- THEN `npm run check` fails and names the export
+
+Source: .ai/specs/implemented/2026-11-23-access-operator-only.md, modified by .ai/specs/implemented/2026-11-27-operator-panel-backoffice.md and .ai/specs/2026-12-08-access-named-actions.md
 
 ## Requirement: A refused form submission says why
 
@@ -322,3 +302,61 @@ The system SHALL let an Operator without a Member profile in the configured Orga
 - THEN `/no-membership` is the landing and the action returns `auth.unauthenticated`.
 
 Source: .ai/specs/implemented/2026-11-29-application-layout.md
+
+## Requirement: Backoffice pages require their named actions
+
+The system SHALL redirect a signed-in user with a role in the configured Organization from a page under `/backoffice` to `/me` when they lack any of the page's named actions, and SHALL render the page for a user who holds them all.
+
+### Scenario: Member opens the Backoffice
+
+- WHEN a Member who is not an Operator, or an Operator of another Organization who is only a Member here, opens `/backoffice` or `/backoffice/transfers`
+- THEN they are redirected to `/me`
+
+### Scenario: Operator opens any Backoffice page
+
+- WHEN an Operator, with or without a member profile, opens any page under `/backoffice`
+- THEN the page renders as before
+
+### Scenario: A role lacks the page's named action
+
+- WHEN a role holds every named action except `transfers.view` and its holder opens `/backoffice/transfers`
+- THEN they are redirected to `/me`
+
+Source: .ai/specs/2026-12-08-access-named-actions.md
+
+## Requirement: Operator actions require their named actions
+
+The system SHALL refuse an Operator action with `auth.forbidden` when a signed-in caller with a role in the configured Organization lacks any of the action's named actions, before reading the input, and SHALL change no data.
+
+### Scenario: Member posts to an Operator action directly
+
+- WHEN a Member of the configured Organization who is not an Operator calls an Operator action with valid input, without using the UI
+- THEN the result is `{ ok: false, error: "auth.forbidden" }` and no row changes
+
+### Scenario: Operator elsewhere, Member here
+
+- WHEN an account that is an Operator in another Organization but only a Member in the configured one calls an Operator action
+- THEN the result is `auth.forbidden` and no row changes
+
+### Scenario: A role lacks one of two named actions
+
+- WHEN a role holds every named action except `transfers.settle` and its holder calls `createTransferAndSettleAction` with valid input
+- THEN the result is `auth.forbidden` and no Transfer is created
+
+Source: .ai/specs/2026-12-08-access-named-actions.md
+
+## Requirement: The Operator role holds every named action
+
+The system SHALL define the named actions `members.view`, `transfers.view`, `transfers.create`, `transfers.edit`, `transfers.delete`, `transfers.import`, `transfers.settle`, `organization.edit` and `rates.edit`, SHALL give the Operator role all of them, and SHALL give the Member role none.
+
+### Scenario: Operator after the change
+
+- WHEN an Operator uses any Backoffice page or Operator action that worked before this change
+- THEN it works exactly as before
+
+### Scenario: The role map
+
+- WHEN the role map is read
+- THEN `operator` holds the nine named actions, including `organization.edit` and `rates.edit`, and `member` holds none
+
+Source: .ai/specs/2026-12-08-access-named-actions.md

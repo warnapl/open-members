@@ -12,7 +12,7 @@ import {
 } from "@/features/settlement/components/settle-page-parts";
 import { SettleTransferForm } from "@/features/settlement/components/settle-transfer-form";
 import { getSettleForm } from "@/features/settlement/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Rozlicz przelew · Open Members" };
 
@@ -31,7 +31,7 @@ export default function SettleTransferPage({ params, searchParams }: Props) {
 }
 
 async function SettleTransfer({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.settle");
   const { transferId } = await params;
   // `getSettleForm` answers a malformed id with null, as for an unknown one.
   const form = await getSettleForm(ctx, transferId);

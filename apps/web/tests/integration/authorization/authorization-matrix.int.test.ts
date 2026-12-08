@@ -1,6 +1,9 @@
 // The authorization matrix (operator-only spec, section 4, and the role and ownership
 // matrix): every registry entry for every caller, scoped reads and writes for the Operator
-// of A, and registry completeness against the static scan of `src/features`.
+// of A, and registry completeness against the static scan of `src/features`. Each action
+// entry's named actions match its source, and the Operator of A is refused an action when
+// their role lacks any one of them (named-actions spec, section 5; D56's denied path).
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,10 +11,14 @@ import { db } from "@/server/db";
 import {
   findUnguardedExports,
   findUnregisteredOperatorActions,
+  operatorActionPermissionsIn,
   readSourceTree,
 } from "@/server/enforcement";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
+import { PERMISSIONS } from "@/server/permissions";
+import type * as RolePermissionsModule from "@/server/role-permissions";
 import { redirectTarget, testRequest } from "../support/next-request";
+import { operatorHoldsAllExcept, restoreRoleMap } from "../support/role-map";
 import { signInAs } from "../support/sessions";
 import { fixtureMemberEchoAction } from "./fixtures";
 import {
@@ -27,6 +34,12 @@ import {
   type Encoding,
 } from "./probes";
 import { buildWorld, type World } from "./world";
+
+vi.mock("@/server/role-permissions", async (importOriginal) => ({
+  rolePermissions: {
+    ...(await importOriginal<typeof RolePermissionsModule>()).rolePermissions,
+  },
+}));
 
 const appRoot = path.resolve(import.meta.dirname, "../../..");
 
@@ -140,6 +153,7 @@ let world: World;
 beforeEach(async () => {
   testRequest.reset();
   vi.restoreAllMocks();
+  restoreRoleMap();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   world = await buildWorld();
 });
@@ -176,8 +190,12 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
           });
         }
       } else {
-        // A query is reachable only through an `(operator)` page, whose guard redirects.
-        await expectRefused(() => redirectTarget(requireOperator()), caller.operatorPageRedirect);
+        // A query is reachable only through an `(operator)` page, whose guard redirects. Until
+        // queries name their own (Phase 2), the guard asks for every named action.
+        await expectRefused(
+          () => redirectTarget(requirePermission(...PERMISSIONS)),
+          caller.operatorPageRedirect,
+        );
       }
     });
 
@@ -185,7 +203,7 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
       it.each(operatorsOfA)("returns exactly A's rows to %s", async (_, operator) => {
         await signIn(operator(world));
 
-        await expectScopedRead(operation, world, await requireOperator());
+        await expectScopedRead(operation, world, await requirePermission(...PERMISSIONS));
       });
       return;
     }
@@ -216,6 +234,27 @@ describe.each(operatorOperations.map((operation) => [operation.key, operation] a
   },
 );
 
+/** Each action entry with each of its named actions. */
+const actionPermissionPairs = operatorOperations.flatMap((operation) =>
+  operation.kind === "action"
+    ? operation.permissions.map((permission) => [operation.key, permission, operation] as const)
+    : [],
+);
+
+describe("the Operator of A whose role lacks one of the action's named actions (E3)", () => {
+  it.each(actionPermissionPairs)(
+    "%s refuses them without %s and changes nothing",
+    async (_, permission, operation) => {
+      await signIn(world.a.operator);
+      operatorHoldsAllExcept(permission);
+
+      for (const input of refusedCallerInputs(operation)) {
+        await expectRefused(() => operation.action(input), { ok: false, error: "auth.forbidden" });
+      }
+    },
+  );
+});
+
 describe("memberAction (Q3)", () => {
   it.each(callers)("answers $name", async (caller) => {
     await caller.signIn(world);
@@ -243,6 +282,25 @@ describe("the Operator registry", () => {
         operatorOperations.map((operation) => operation.key),
       ),
     ).toEqual([]);
+  });
+
+  it("names each action entry's named actions exactly as its source lists them", () => {
+    const fromSource = (key: string) => {
+      const [modulePath = ""] = key.split("#");
+      const text = readFileSync(path.join(appRoot, modulePath), "utf8");
+      return operatorActionPermissionsIn({ path: modulePath, text })[key];
+    };
+    const { operatorActionPermissions } = findUnguardedExports(readSourceTree(appRoot));
+
+    for (const operation of operatorOperations) {
+      if (operation.kind !== "action") continue;
+      expect(operation.permissions, operation.key).toEqual(fromSource(operation.key));
+      if (operation.key.startsWith("src/")) {
+        expect(operation.permissions, operation.key).toEqual(
+          operatorActionPermissions[operation.key],
+        );
+      }
+    }
   });
 
   it("keys each entry by the module and export it holds", async () => {

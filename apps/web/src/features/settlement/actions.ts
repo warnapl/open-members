@@ -46,6 +46,7 @@ async function nextAfterSaveHref(
  */
 export const settleTransferAction = operatorAction(
   "settleTransferAction",
+  ["transfers.settle"],
   settleTransferInputSchema,
   async (ctx, input): Promise<ActionResult<never>> => {
     const saved = await saveSettlement(ctx, input, "settleTransferAction");

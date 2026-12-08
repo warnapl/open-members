@@ -9,7 +9,7 @@ import {
 } from "@/features/transfers/components/edit-transfer-parts";
 import { todayInWarsaw } from "@/features/transfers/dates";
 import { getTransferForEdit } from "@/features/transfers/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Edytuj przelew · Open Members" };
 
@@ -27,7 +27,7 @@ export default function EditTransferPage({ params }: Props) {
 }
 
 async function EditTransfer({ params }: Pick<Props, "params">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.edit");
   const { transferId } = await params;
   // `getTransferForEdit` answers a malformed id with null, as for an unknown one.
   const transfer = await getTransferForEdit(ctx, transferId);

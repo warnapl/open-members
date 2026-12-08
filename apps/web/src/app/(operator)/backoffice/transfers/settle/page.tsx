@@ -7,7 +7,7 @@ import {
   settleHref,
   settleQueueDoneHref,
 } from "@/features/transfers/routes";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Rozliczaj po kolei · Open Members" };
 
@@ -28,7 +28,7 @@ export default function SettleQueuePage({ searchParams }: Props) {
 }
 
 async function SettleQueue({ searchParams }: Pick<Props, "searchParams">): Promise<never> {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.settle");
   const params = await searchParams;
   // A repeated or malformed `after` is ignored: the run starts from the oldest.
   const after = typeof params.after === "string" ? params.after : undefined;

@@ -70,6 +70,72 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
   await expect(page).toHaveURL(/\/me$/);
 });
 
+// Every Backoffice page refuses a caller before it reads anything, so the Transfer pages
+// redirect even for an id that does not exist (named-actions spec, Delta › access).
+const missingTransferId = "00000000-0000-4000-8000-000000000000";
+const BACKOFFICE_PAGES = [
+  "/backoffice",
+  "/backoffice/members",
+  "/backoffice/transfers",
+  "/backoffice/transfers/new",
+  "/backoffice/transfers/import",
+  `/backoffice/transfers/${missingTransferId}/edit`,
+  `/backoffice/transfers/${missingTransferId}/delete`,
+  `/backoffice/transfers/${missingTransferId}/settle`,
+  "/backoffice/transfers/settle",
+  "/backoffice/transfers/settle/done",
+];
+
+async function expectEveryBackofficePageSendsTo(page: Page, landing: string): Promise<void> {
+  for (const path of BACKOFFICE_PAGES) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(atPath(landing));
+  }
+}
+
+test("an anonymous visitor is sent to /sign-in from every Backoffice page", async ({ page }) => {
+  await expectEveryBackofficePageSendsTo(page, "/sign-in");
+});
+
+test("a Member is sent to /me from every Backoffice page", async ({ page, signIn }) => {
+  await signIn(DEMO.ewa);
+  await expectEveryBackofficePageSendsTo(page, "/me");
+});
+
+// The run's server is configured for the demo club, so Kuba's Operator role in another
+// Organization grants nothing here: roles are per Organization (D37).
+test("an Operator of another Organization who is a Member here is sent to /me from every Backoffice page", async ({
+  page,
+  signIn,
+}) => {
+  const database = new Client({ connectionString: e2eEnv("databaseUrl") });
+  await database.connect();
+  try {
+    const { rows } = await database.query<{ id: string }>(
+      `INSERT INTO organizations (id, slug, name, updated_at)
+       VALUES (gen_random_uuid(), 'e2e-other-club', 'Inny klub', now())
+       RETURNING id`,
+    );
+    const otherOrganizationId = rows[0]!.id;
+    try {
+      await database.query(
+        `INSERT INTO organization_roles (id, organization_id, user_id, role)
+         SELECT gen_random_uuid(), $1, u.id, 'operator' FROM users u WHERE u.email = $2`,
+        [otherOrganizationId, DEMO.kuba],
+      );
+      await signIn(DEMO.kuba);
+      await expectEveryBackofficePageSendsTo(page, "/me");
+    } finally {
+      await database.query("DELETE FROM organization_roles WHERE organization_id = $1", [
+        otherOrganizationId,
+      ]);
+      await database.query("DELETE FROM organizations WHERE id = $1", [otherOrganizationId]);
+    }
+  } finally {
+    await database.end();
+  }
+});
+
 test("a Member lands on /me, and / and /sign-in keep them there", async ({ page, signIn }) => {
   await signIn(DEMO.ewa);
 

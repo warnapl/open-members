@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteTransferView } from "@/features/transfers/components/delete-transfer-parts";
 import { getTransferDeletion } from "@/features/transfers/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Usuń przelew · Open Members" };
 
@@ -22,7 +22,7 @@ export default function DeleteTransferPage({ params }: Props) {
 }
 
 async function DeleteTransfer({ params }: Pick<Props, "params">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.delete");
   const { transferId } = await params;
   // `getTransferDeletion` answers a malformed id with null, as for an unknown one.
   const deletion = await getTransferDeletion(ctx, transferId);

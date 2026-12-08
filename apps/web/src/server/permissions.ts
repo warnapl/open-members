@@ -60,12 +60,14 @@ export type PermissionList = readonly [Permission, ...Permission[]];
 
 /**
  * The context typed as checked when its roles hold every listed named action; otherwise
- * null. It answers from the real role map, so calling it cannot forge a context.
+ * null. It answers from the real role map, so calling it cannot forge a context. An empty
+ * list does not compile, and is refused at run time too: it would check nothing.
  */
 export function permit<const P extends PermissionList>(
   ctx: OrgContext,
   permissions: P & Exact<P>,
 ): PermittedContext<P[number]> | null {
+  if (permissions.length === 0) return null;
   if (!permissions.every((permission) => can(ctx, permission))) return null;
   return ctx as PermittedContext<P[number]>;
 }

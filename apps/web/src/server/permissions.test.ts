@@ -67,6 +67,13 @@ describe("permit", () => {
     expect(permit(context(["member"]), ["members.view"])).toBeNull();
     expect(permit(context([]), ["transfers.view", "transfers.settle"])).toBeNull();
   });
+
+  it("returns null for an empty list, which checks nothing, even for an Operator", () => {
+    const emptyList: readonly string[] = [];
+
+    // @ts-expect-error an empty list does not compile; this proves the run-time refusal
+    expect(permit(context(["operator"]), emptyList)).toBeNull();
+  });
 });
 
 // Type tests (section 5): never called, so Vitest runs nothing; `npm run typecheck` fails when

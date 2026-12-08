@@ -194,8 +194,8 @@ Pages and queries never compute dues years or periods; they use the core ledger'
   - Lookups use `(ctx.organizationId, id)`, so another organisation's id and a missing id take the same path.
   - A page answers another organisation's record with `notFound()`.
   - An action answers it with `{ ok: false, error: "<area>.not_found" }`, the same result as for a missing id. Actions never call `notFound()`.
-  - A member opening an Operator page is redirected to `/me`, as is anyone whose roles lack one of the page's named actions.
-  - A member calling an Operator action gets `{ ok: false, error: "auth.forbidden" }`, as does anyone whose roles lack one of the action's named actions.
+  - Anyone whose roles lack one of an Operator page's named actions is redirected to `/me`; today that is a Member who is not an Operator.
+  - Anyone whose roles lack one of an Operator action's named actions gets `{ ok: false, error: "auth.forbidden" }`; today that is a Member who is not an Operator.
   - `forbidden()` is experimental in Next.js 16.4 and is not used.
 - **DTOs, not rows.** Queries return only the fields the UI needs. Raw transfer titles are visible to Operators only. A member sees only the amount allocated to their own dues.
 - **The database enforces organisation consistency too.** Child tables reference parents through composite foreign keys that include `organization_id`.

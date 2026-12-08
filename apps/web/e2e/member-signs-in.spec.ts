@@ -70,6 +70,29 @@ test("a Member signs in to their panel and cannot open the Operator panel", asyn
   await expect(page).toHaveURL(/\/me$/);
 });
 
+// Every Backoffice page refuses a Member before it reads anything, so the Transfer pages
+// redirect even for an id that does not exist (named-actions spec, Delta › access).
+test("a Member is sent to /me from every Backoffice page", async ({ page, signIn }) => {
+  await signIn(DEMO.ewa);
+  const transferId = "00000000-0000-4000-8000-000000000000";
+
+  for (const path of [
+    "/backoffice",
+    "/backoffice/members",
+    "/backoffice/transfers",
+    "/backoffice/transfers/new",
+    "/backoffice/transfers/import",
+    `/backoffice/transfers/${transferId}/edit`,
+    `/backoffice/transfers/${transferId}/delete`,
+    `/backoffice/transfers/${transferId}/settle`,
+    "/backoffice/transfers/settle",
+    "/backoffice/transfers/settle/done",
+  ]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(atPath("/me"));
+  }
+});
+
 test("a Member lands on /me, and / and /sign-in keep them there", async ({ page, signIn }) => {
   await signIn(DEMO.ewa);
 

@@ -7,6 +7,7 @@ Supersedes: .ai/specs/implemented/2026-11-26-operator-panel-members-list.md — 
 
 - Issue: #127, with its task #135. Epic #121. Depends on #125 and its task #133 (named actions).
 - Status: approved by the product owner on 2026-12-08. Open Questions Q1–Q5 were answered by the product owner on 2026-12-08, Q6 the same day after review. Implementation is blocked until #133 (named actions) is merged.
+- Issues: #127, #135
 - Decisions in play: D60, D61, D09, D56, D37, D08, N02.
 
 ## 📝 TLDR

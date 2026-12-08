@@ -5,6 +5,8 @@ Extends: .ai/specs/implemented/2026-11-28-access-operator-without-membership.md
 
 Status: **Approved, 2026-12-08.** The owner answered Q1–Q6 in chat on 2026-12-08, defined "complex" (Unicode lowercase and uppercase letters count; a special character is a typical ASCII symbol), and approved the spec after two fresh-context reviews whose findings are applied (_"approve, open PR"_).
 
+Issues: #123
+
 Story: [#123](https://github.com/warnapl/open-members/issues/123) `club-setup/first-install` · Epic [#120](https://github.com/warnapl/open-members/issues/120) · Depends on: none
 Design authority: [product brief](product-brief.md) (Scope › S2; Key flows › F6 step 1; D37, D55, D57, D58, D59, D62) · [engineering standards](engineering-standards.md) (Configuration; Input validation; Data and migrations; Security and privacy)
 

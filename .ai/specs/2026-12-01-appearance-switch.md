@@ -2,6 +2,8 @@
 
 Status: **Proposed, 2026-12-01.** On issue #101 the product owner answered the ticket questions (kind of control, where it appears, storage per account) and accepted design revision 2. The four implementation defaults under Resolved assumptions are open for override on the spec PR.
 
+Issues: #101
+
 Issue: [#101](https://github.com/warnapl/open-members/issues/101). Depends on: [#86](https://github.com/warnapl/open-members/issues/86), shipped in `6c67b423`.
 
 Extends: .ai/specs/implemented/2026-11-29-application-layout.md

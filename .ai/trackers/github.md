@@ -741,6 +741,8 @@ gh label create qa-self-verified  --color 8fd19e --description "Self-QA exceptio
 gh label create in-progress       --color 1d76db --description "An automated skill is working on this"
 gh label create claim-reset      --color f9a03f --description "Human-only: retire older stalled claims after stopping the runner"
 gh label create ci-monitoring     --color d4c5f9 --description "Work complete and reported; agent is watching CI results"
+gh label create spec-in-progress  --color 1f6feb --description "A spec for this issue is being written or reviewed"
+gh label create spec-approved     --color 0e8a16 --description "An approved spec for this issue is on develop"
 gh label create do-not-close      --color f9a03f --description "Humans only: never auto-close this issue"
 gh label create "${AUTOFIX_LABEL:-cez-autofix}" --color 5319e7 --description "Human-confirmed issue ready for the configured autofix worker"
 gh label create "${AUTOMERGE_LABEL:-automerge}" --color 5319e7 --description "Human-confirmed: drive this PR to merge once every gate is green"

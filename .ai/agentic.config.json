@@ -31,7 +31,9 @@
       "qa-self-verified",
       "in-progress",
       "ci-monitoring",
-      "claim-reset"
+      "claim-reset",
+      "spec-in-progress",
+      "spec-approved"
     ],
     "priority": ["priority-low", "priority-medium", "priority-high", "priority-extreme"],
     "risk": ["risk-low", "risk-medium", "risk-high"]

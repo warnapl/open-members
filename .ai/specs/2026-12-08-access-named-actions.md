@@ -4,6 +4,8 @@ Supersedes: .ai/specs/implemented/2026-11-23-access-operator-only.md — section
 Supersedes: .ai/specs/implemented/2026-11-28-access-operator-without-membership.md — sections: Proposed Solution › 5. Guards, the `(operator)` → `requireOperator` pin and the `requireOperator()` bullet; 6. Wrappers, `operatorAction`'s role check
 
 Status: **Approved by the owner on 2026-12-08.** The owner answered Q1–Q4 on the skeleton the same day (see Resolved decisions). Two independent reviews' findings were applied before approval.
+
+Issues: #133
 Task: [#133](https://github.com/warnapl/open-members/issues/133) `club-setup/organization-name/named-actions` · Story: [#125](https://github.com/warnapl/open-members/issues/125) · Epic: [#120](https://github.com/warnapl/open-members/issues/120) · Decision: D56 · Depends on: none
 Design authority: [product brief](product-brief.md) · [engineering standards](engineering-standards.md) · [operator-only spec](implemented/2026-11-23-access-operator-only.md)
 

@@ -28,7 +28,7 @@ compose.yaml                    local PostgreSQL (service "postgres")
 .env.example                    every environment variable, with safe local values
 scripts/                        small cross-platform Node scripts (for example init-env.mjs)
 scripts/ci/                     CI helpers with node:test tests (change-scope.mjs classifies docs-only PRs)
-scripts/specs/                  spec housekeeping with node:test tests (move-implemented.mjs)
+scripts/specs/                  spec housekeeping with node:test tests (move-implemented.mjs; spec-labels.mjs, run by the Spec labels workflow)
 packages/core/                  @open-members/core: dues and membership rules (ADR-0002)
   src/<concept>.ts                one concept per file
   src/<concept>.test.ts           its unit tests, next to it

@@ -1,6 +1,7 @@
 # Application layout: distinct Member and Operator workspaces
 
 > ⚠️ Superseded by `.ai/specs/2026-12-01-appearance-switch.md` (2026-12-01) — sections: Architecture › Visual foundation, in part (no appearance switch; OS media query only). Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-12-08-members-register-add-edit.md` (2026-12-08) — sections: Delta › members-list › „Only Operators see the members list, and only their Organization's Members” (its „no … Member edit” clause); Page compositions and actions (its „No member details or new editing links” clause for `/backoffice/members`). Current state: see the new spec.
 
 Status: **Approved (revision 3), 2026-11-29.** The product owner approved revision 3 in chat on 2026-11-29 (“approve rev 3”), including the referenced design revision 2 and the workspace breakpoint.
 

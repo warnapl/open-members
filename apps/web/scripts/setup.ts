@@ -34,6 +34,7 @@ try {
       };
     },
     migrationNames: () => listMigrationNames(path.join(webRoot, "prisma/migrations")),
+    signals: process,
   });
 } catch (error) {
   // An unexpected error: its name only, never its message, which can hold values.

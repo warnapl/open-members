@@ -38,6 +38,7 @@ export class TerminalInput {
   // A character split across two chunks of bytes is joined before it is read.
   private readonly decoder = new StringDecoder("utf8");
   private ended = false;
+  private interrupted = false;
   private listening = false;
   private wake: (() => void) | undefined;
 
@@ -64,12 +65,23 @@ export class TerminalInput {
     this.stdin.resume();
   }
 
+  /**
+   * Ctrl+C at an echoed prompt: the terminal is in cooked mode there, so it raises SIGINT
+   * instead of sending "\u0003". The caller forwards the signal here; the pending read, or
+   * the next one, throws `PromptAbortedError`.
+   */
+  interrupt(): void {
+    this.interrupted = true;
+    this.wake?.();
+  }
+
   private async more(): Promise<void> {
-    if (this.ended) throw new PromptAbortedError();
+    if (this.ended || this.interrupted) throw new PromptAbortedError();
     await new Promise<void>((resolve) => {
       this.wake = resolve;
     });
     this.wake = undefined;
+    if (this.interrupted) throw new PromptAbortedError();
   }
 
   /** Shows the prompt and reads one line; the terminal echoes it. Ends with the stream: abort. */
@@ -77,6 +89,7 @@ export class TerminalInput {
     this.stdout.write(prompt);
     this.listen();
     for (;;) {
+      if (this.interrupted) throw new PromptAbortedError();
       const end = this.buffer.indexOf("\n");
       if (end >= 0) {
         const line = this.buffer.slice(0, end).replace(/\r$/, "");
@@ -104,6 +117,7 @@ export class TerminalInput {
     let typed: string[] = [];
     try {
       for (;;) {
+        if (this.interrupted) throw new PromptAbortedError();
         while (this.buffer.length > 0) {
           const [char = ""] = this.buffer;
           this.buffer = this.buffer.slice(char.length);

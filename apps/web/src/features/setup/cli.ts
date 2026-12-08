@@ -48,6 +48,14 @@ export interface SetupCliIo {
   openDatabase: (databaseUrl: string) => SetupDatabase;
   /** Stage 2: the committed migrations. */
   migrationNames: () => readonly string[];
+  /**
+   * Where SIGINT arrives (`process`). Ctrl+C at an echoed prompt raises it; listening turns
+   * it into the same abort as Ctrl+C at the hidden prompt: exit 130, nothing written.
+   */
+  signals: {
+    on(event: "SIGINT", listener: () => void): unknown;
+    off(event: "SIGINT", listener: () => void): unknown;
+  };
 }
 
 export const EXIT = { ok: 0, refused: 1, invalid: 2, aborted: 130 } as const;
@@ -352,6 +360,8 @@ function summary(setup: SetupInput): string {
 /** Runs the command and returns its exit code. */
 export async function runSetupCli(io: SetupCliIo): Promise<number> {
   const input = new TerminalInput(io.stdin, io.stdout);
+  const interrupt = () => input.interrupt();
+  io.signals.on("SIGINT", interrupt);
   let database: SetupDatabase | undefined;
   try {
     const given = parseParameters(io.argv);
@@ -414,6 +424,7 @@ export async function runSetupCli(io: SetupCliIo): Promise<number> {
     }
     throw error;
   } finally {
+    io.signals.off("SIGINT", interrupt);
     input.close();
     await database?.close();
   }

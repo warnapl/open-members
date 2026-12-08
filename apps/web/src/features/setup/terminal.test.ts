@@ -80,6 +80,18 @@ describe("TerminalInput.question and readAll", () => {
     await expect(t.input.question("Rate: ")).rejects.toBeInstanceOf(PromptAbortedError);
   });
 
+  it("aborts a pending read on interrupt, and every read after it", async () => {
+    const t = terminal();
+    const pending = t.input.question("Name: ");
+    t.input.interrupt();
+
+    await expect(pending).rejects.toBeInstanceOf(PromptAbortedError);
+    t.stdin.write("Klub\n");
+    await expect(t.input.question("Name: ")).rejects.toBeInstanceOf(PromptAbortedError);
+    await expect(t.input.hidden("Password: ")).rejects.toBeInstanceOf(PromptAbortedError);
+    expect(t.stdin.setRawMode).toHaveBeenLastCalledWith(false);
+  });
+
   it("reads all of stdin as it is", async () => {
     const t = terminal();
     t.stdin.end("Kaczka\n\n");

@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { HELP } from "./messages";
@@ -58,16 +59,19 @@ function harness(options: HarnessOptions = {}) {
     openDatabase: vi.fn(() => database),
     migrationNames: vi.fn(() => ["20261123_a"]),
   };
+  const signals = new EventEmitter();
   const io: SetupCliIo = {
     argv: options.argv ?? [],
     stdin,
     stdout: { write: (text: string) => out.push(text), isTTY: options.stdoutTTY ?? true },
     stderr: { write: (text: string) => err.push(text) },
     now: () => new Date("2026-12-08T10:00:00Z"),
+    signals,
     ...factories,
   };
   return {
     io,
+    signals,
     stdin,
     database,
     factories,
@@ -419,6 +423,30 @@ describe("stage 3 at a terminal", () => {
     expect(run.database.write).not.toHaveBeenCalled();
     expect(run.database.close).toHaveBeenCalled();
     expect(run.all()).not.toContain("Kacz");
+  });
+
+  it("exits 130 on Ctrl+C (SIGINT) at an echoed prompt and stops listening", async () => {
+    const run = harness();
+    const write = run.io.stdout.write.bind(run.io.stdout);
+    run.io.stdout.write = (text: string) => {
+      if (text === "Organization name: ") queueMicrotask(() => run.signals.emit("SIGINT"));
+      return write(text);
+    };
+
+    await expect(run.run()).resolves.toBe(130);
+
+    expect(run.errors()).toBe("setup.aborted: nothing was created.\n");
+    expect(run.database.write).not.toHaveBeenCalled();
+    expect(run.database.close).toHaveBeenCalled();
+    expect(run.signals.listenerCount("SIGINT")).toBe(0);
+  });
+
+  it("stops listening for SIGINT after a run without prompts", async () => {
+    const run = harness({ argv: ["--help"] });
+
+    await run.run();
+
+    expect(run.signals.listenerCount("SIGINT")).toBe(0);
   });
 
   it("exits 130 when stdin ends at a prompt (Ctrl+D)", async () => {

@@ -20,7 +20,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - A page calls its guard before it reads any protected data. The static check proves the call exists, not its order.
 - Every Server Action is built with `memberAction(name, schema, handler)` or `operatorAction(name, schema, handler)` from `src/server/action-wrappers.ts`, with the export name as the string literal. The only exceptions are the two hand-written `signInAction` and `signOutAction` in `src/features/auth/actions.ts`. A new route under `src/app/api/auth` is a **blocker**: the Better Auth HTTP surface is closed. Every `actions.ts` starts with `"use server"`, and `"use server"` appears nowhere else.
 - A new `memberAction` needs an entry in `memberActionAllowList` (`src/server/enforcement.ts`) naming the story that approved it. An Operator operation wrapped in `memberAction` is a **blocker**.
-- Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**.
+- Every data function takes `OrgContext` first and filters by `ctx.organizationId`. Member queries also filter by `ctx.memberId`. A query on an organisation-owned table without `organizationId` is a **blocker**. The one exception is `npm run setup` (`src/features/setup/run-setup.ts`), the bootstrap boundary: before any Organization or account exists it checks whether any exists, and it refuses once one does. Any other global query is a **blocker**.
 - Lookups use `(ctx.organizationId, id)`. No action schema declares `organizationId` or another Organization selector.
 - A page answers a record from another organisation with `notFound()`. An action answers it with `{ ok: false, error: "<area>.not_found" }`, the same result as for a missing id, and never calls `notFound()`. Neither answer is a 403 or an error that reveals the record exists.
 - An anonymous visitor goes to `/sign-in`, and an account with neither a member profile nor a stored role goes to `/no-membership`. A Member without the Operator role goes to `/me` when opening an Operator page. An Operator without a member profile goes to `/backoffice` when opening a Member page. Actions never redirect a refusal. They return `{ ok: false, error: "auth.unauthenticated" }` without a session or any role, and `{ ok: false, error: "auth.forbidden" }` when the caller lacks the action's required role.
@@ -41,7 +41,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 ### Input validation
 
 - Server Action input, route handler bodies, search params, dynamic params, CSV rows and environment variables are parsed with Zod 4, never cast with `as`.
-- Only `src/server/env.ts` reads server secrets.
+- Only `src/server/env.ts` reads server secrets. The exception is the setup command, which reads `DATABASE_URL`, `OPEN_MEMBERS_ORG_SLUG` and `BETTER_AUTH_URL` itself with the schemas in `src/server/env-schemas.ts`.
 - Form errors come back as typed results (`{ ok: false, formErrors, fieldErrors }`). They are not thrown.
 
 ### Database and migrations (`apps/web/prisma`)
@@ -52,7 +52,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - `CHECK` constraints that Prisma cannot model (for example `amount_minor > 0`) are added to the migration SQL by hand.
 - Domain primary keys are UUID v7. Timestamps are `Timestamptz(3)`. Calendar dates are `@db.Date`.
 - Multi-row writes use `db.$transaction(...)`. Concurrent edits are guarded with a `version` column.
-- The Prisma client is imported only in `src/server/db.ts`, and in the demo seed runner `prisma/seed.ts`, which runs outside Next.js.
+- The Prisma client is imported only in `src/server/db.ts`, and in two command entries that run outside Next.js: the demo seed runner `prisma/seed.ts` and the setup command's `scripts/setup-database.ts`.
 
 ### Next.js 16.4 specifics
 
@@ -60,7 +60,7 @@ Review in this order. A finding higher on the list outweighs any number of findi
 - Server Components are the default. A Client Component needs a reason (interactivity) and minimal props.
 - With Cache Components enabled, request-time data streams behind `<Suspense>`, and a request-time route handler calls `connection()`.
 - `forbidden()` is experimental and is not used.
-- Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`.
+- Every module in `src/server` and every feature `queries.ts` starts with `import "server-only"`, except `src/server/env-schemas.ts` and `src/server/safe-error.ts`, which the setup command imports outside Next.js. Neither may hold secrets or I/O.
 
 ### Privacy and supply chain
 

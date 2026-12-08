@@ -44,9 +44,11 @@ export {
 } from "./dues-year.ts";
 export {
   rateSchedule,
+  yearlyRateFromMonthly,
   type RateSchedule,
   type RateScheduleError,
   type RateStep,
+  type YearlyRateError,
 } from "./rate-schedule.ts";
 export {
   duesLedger,

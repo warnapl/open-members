@@ -31,7 +31,7 @@ There are two levels of "EU":
 ## What the app must provide for easy hosting
 
 - A multi-architecture image (amd64 and arm64) on GHCR. It runs as non-root, is configured only through environment variables, and exposes `/healthz`.
-- Migrations on start when a flag is set, and a first-run screen that creates the first Operator account.
+- Migrations on start when a flag is set, and a first-run screen that creates the first Operator account. Until packaging brings that screen (D57), an install is set up from a shell with `npm run db:migrate:deploy` and then `npm run setup`, which creates the Organization, its Rate and the first Operator ([development guide](development.md#set-up-a-real-install)). It needs the dev dependencies, as the demo seed does.
 - Works within 512 MB of memory. No services beyond PostgreSQL.
 - No mandatory email server: an Operator can generate password-reset links.
 - A built-in backup command and a documented restore drill.

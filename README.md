@@ -78,6 +78,17 @@ Open [localhost:3000](http://localhost:3000). For demo sign-in, troubleshooting,
 
 To try the fictional club Klub Gumowej Kaczki, seed it and follow the [demo guide](docs/demo.md).
 
+### Set up a real install
+
+For a real club, start from an empty database, set `OPEN_MEMBERS_ORG_SLUG` to the club's slug, then run:
+
+```sh
+npm run db:migrate:deploy
+npm run setup
+```
+
+`npm run setup` asks for the Organization's name, currency and monthly Rate, and the first Operator's name, email and password, then creates them. The Operator signs in to „Zaplecze”. Setup runs only on an empty database; to start over, recreate the database. Parameters, scripted use and the Git Bash note are in the [development guide](docs/development.md#set-up-a-real-install).
+
 ## 🤝 Contributing
 
 See the [contributing guide](CONTRIBUTING.md) for the CLA and pull request workflow.

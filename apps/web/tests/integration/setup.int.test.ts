@@ -3,8 +3,7 @@
 // migrated database. The first Operator then signs in through `signInAction`, so a Better
 // Auth change to the credential row fails here rather than on an install.
 import path from "node:path";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { duesYearFromNumber } from "@open-members/core";
+import { duesYearFromNumber, type Money } from "@open-members/core";
 import { Client } from "pg";
 import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { signInAction } from "@/features/auth/actions";
@@ -18,11 +17,11 @@ import {
   type SetupDatabaseRefusal,
 } from "@/features/setup/run-setup";
 import type { SetupInput } from "@/features/setup/schemas";
-import { PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { serverEnv } from "@/server/env";
 import { requireOperator } from "@/server/guards";
 import type { OrgContext } from "@/server/org-context";
+import { openSetupDatabase } from "../../scripts/setup-database";
 import { snapshotDatabase } from "./authorization/probes";
 import { buildOrganization } from "./builders/organizations";
 import { buildUser } from "./builders/users";
@@ -38,7 +37,7 @@ function input(): SetupInput {
     slug: serverEnv().OPEN_MEMBERS_ORG_SLUG,
     organizationName: "Klub Testowy",
     currency: "PLN" as SetupInput["currency"],
-    rate: { monthly: 1_000n, yearly: 12_000n },
+    rate: { monthlyMinor: 1_000 as Money, yearlyMinor: 12_000 as Money },
     firstName: "Ola",
     lastName: "Zając",
     email: "ola@example.org",
@@ -239,15 +238,16 @@ describe("setup refuses a database that is not migrated", () => {
     await admin.query(`CREATE DATABASE "${name}"`);
     const url = new URL(adminUrl);
     url.pathname = `/${name}`;
-    const fresh = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
+    // The command's own client: the test's `db` reaches only this file's migrated database.
+    const fresh = openSetupDatabase(url.toString());
     try {
-      await expect(refusalOf(checkSetupDatabase(fresh, MIGRATIONS))).resolves.toEqual({
+      await expect(refusalOf(fresh.check(MIGRATIONS))).resolves.toEqual({
         code: "setup.not_migrated",
       });
     } finally {
       // Not dropped: DROP DATABASE forces a checkpoint that takes seconds while the other
       // files write, and the container is thrown away after the run, as every file's is.
-      await fresh.$disconnect();
+      await fresh.close();
       await admin.end();
     }
   });

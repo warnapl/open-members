@@ -72,9 +72,16 @@ describe("TerminalInput.question and readAll", () => {
     expect(t.stdin.setRawMode).not.toHaveBeenCalled();
   });
 
-  it("returns a last line without a line break, then aborts at the end", async () => {
+  it("aborts when stdin ends before Enter, dropping what was typed", async () => {
     const t = terminal();
-    t.stdin.end("PLN");
+    t.stdin.end("y");
+
+    await expect(t.input.question("Create? [y/N] ")).rejects.toBeInstanceOf(PromptAbortedError);
+  });
+
+  it("reads the lines before the end, then aborts", async () => {
+    const t = terminal();
+    t.stdin.end("PLN\n");
 
     await expect(t.input.question("Currency: ")).resolves.toBe("PLN");
     await expect(t.input.question("Rate: ")).rejects.toBeInstanceOf(PromptAbortedError);

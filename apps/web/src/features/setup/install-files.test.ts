@@ -15,23 +15,43 @@ afterEach(() => {
 });
 
 describe("loadInstallEnv", () => {
-  it("prefers set variables, then .env.local, then .env", () => {
-    writeFileSync(path.join(root, ".env.local"), "A=local\nB=local\n");
-    writeFileSync(path.join(root, ".env"), "A=env\nB=env\nC=env\n");
+  const NAMES = ["OM_SETUP_TEST_A", "OM_SETUP_TEST_B", "OM_SETUP_TEST_C"];
 
-    const env = loadInstallEnv(root, { A: "set" });
-
-    expect(env).toMatchObject({ A: "set", B: "local", C: "env" });
+  afterEach(() => {
+    for (const name of NAMES) delete process.env[name];
   });
 
-  it("reads only what exists and leaves the given environment untouched", () => {
-    writeFileSync(path.join(root, ".env"), "C=env\n");
-    const given = { A: "set" };
+  it("prefers set variables, then .env.local, then .env, as the app does", () => {
+    writeFileSync(path.join(root, ".env.local"), "OM_SETUP_TEST_A=local\nOM_SETUP_TEST_B=local\n");
+    writeFileSync(
+      path.join(root, ".env"),
+      "OM_SETUP_TEST_A=env\nOM_SETUP_TEST_B=env\nOM_SETUP_TEST_C=env\n",
+    );
+    process.env.OM_SETUP_TEST_A = "set";
 
-    expect(loadInstallEnv(root, given)).toEqual({ A: "set", C: "env" });
-    expect(given).toEqual({ A: "set" });
-    expect(loadInstallEnv(path.join(root, "missing"), given)).toEqual({ A: "set" });
+    const env = loadInstallEnv(root);
+
+    expect(env).toBe(process.env);
+    expect(env).toMatchObject({
+      OM_SETUP_TEST_A: "set",
+      OM_SETUP_TEST_B: "local",
+      OM_SETUP_TEST_C: "env",
+    });
   });
+
+  it("skips the files that do not exist", () => {
+    expect(loadInstallEnv(path.join(root, "missing")).OM_SETUP_TEST_C).toBeUndefined();
+  });
+
+  it.runIf(process.platform === "win32")(
+    "lets a variable set in another letter case win on Windows, as it does for the app",
+    () => {
+      writeFileSync(path.join(root, ".env"), "OM_SETUP_TEST_A=env\n");
+      process.env.om_setup_test_a = "set";
+
+      expect(loadInstallEnv(root).OM_SETUP_TEST_A).toBe("set");
+    },
+  );
 });
 
 describe("listMigrationNames", () => {

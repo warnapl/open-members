@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
+import type { Money } from "@open-members/core";
 import { describe, expect, it, vi } from "vitest";
 import { HELP } from "./messages";
 import { runSetupCli, type SetupCliIo, type SetupDatabase } from "./cli";
@@ -91,7 +92,7 @@ const EXPECTED: SetupInput = {
   slug: "klub-testowy",
   organizationName: "Klub Testowy",
   currency: "PLN" as SetupInput["currency"],
-  rate: { monthly: 1_000n, yearly: 12_000n },
+  rate: { monthlyMinor: 1_000 as Money, yearlyMinor: 12_000 as Money },
   firstName: "Ola",
   lastName: "Zając",
   email: "ola@example.org",
@@ -111,23 +112,34 @@ describe("stage 0: parameters", () => {
     expect(run.factories.migrationNames).not.toHaveBeenCalled();
   });
 
-  it.each([[["--password", "secret"]], [["--password=secret"]], [["secret"]]])(
-    "refuses %j as an unknown parameter without echoing the value",
-    async (argv) => {
-      const run = harness({ argv });
+  it.each([
+    [["--password", "Sekret-2026"]],
+    [["--password=Sekret-2026"]],
+    [["Sekret-2026"]],
+    [["--Sekret-2026"]],
+    [["-Sekret-2026"]],
+  ])("refuses %j without echoing any of it", async (argv) => {
+    const run = harness({ argv });
 
-      await expect(run.run()).resolves.toBe(2);
+    await expect(run.run()).resolves.toBe(2);
 
-      expect(run.errors()).toMatch(/^setup\.invalid_input: /);
-      expect(run.all()).not.toContain("secret");
-      expect(run.factories.loadEnv).not.toHaveBeenCalled();
-    },
-  );
+    expect(run.errors()).toMatch(
+      /^setup\.invalid_input: an (unknown parameter|unexpected argument)/,
+    );
+    for (const part of ["password", "ekret", "2026", "--S", "--e"]) {
+      expect(run.all()).not.toContain(part);
+    }
+    expect(run.factories.loadEnv).not.toHaveBeenCalled();
+  });
 
-  it("names an unknown parameter", async () => {
-    const run = harness({ argv: ["--password=secret"] });
-    await run.run();
-    expect(run.errors()).toContain("unknown parameter --password");
+  it("says once that a parameter is unknown, however many are", async () => {
+    const run = harness({ argv: ["--imie", "Ola", "-xyz"] });
+
+    await expect(run.run()).resolves.toBe(2);
+    expect(run.errors()).toBe(
+      "setup.invalid_input: an unknown parameter; see `npm run setup -- --help`; " +
+        "an unexpected argument; every answer is a named parameter\n",
+    );
   });
 
   it("refuses a parameter without its value", async () => {
@@ -147,16 +159,6 @@ describe("stage 0: parameters", () => {
     expect(run.errors()).not.toContain("10,505");
     expect(run.factories.loadEnv).not.toHaveBeenCalled();
   });
-
-  it("refuses --password-stdin from a terminal before reading anything", async () => {
-    const run = harness({ argv: [...ALL_PARAMETERS, "--password-stdin"], stdinTTY: true });
-
-    await expect(run.run()).resolves.toBe(2);
-
-    expect(run.errors()).toContain("setup.invalid_input: --password-stdin needs piped input");
-    expect(run.factories.loadEnv).not.toHaveBeenCalled();
-    expect(run.stdin.setRawMode).not.toHaveBeenCalled();
-  });
 });
 
 describe("stage 1: environment", () => {
@@ -171,6 +173,17 @@ describe("stage 1: environment", () => {
     expect(run.errors()).toContain("OPEN_MEMBERS_ORG_SLUG");
     expect(run.errors()).not.toContain("db-secret");
     expect(run.errors()).not.toContain("Zły Slug");
+    expect(run.factories.openDatabase).not.toHaveBeenCalled();
+  });
+
+  it("refuses a BETTER_AUTH_URL that is set but not a URL, as the app does", async () => {
+    const run = harness({ env: { ...ENV, BETTER_AUTH_URL: "klub testowy" } });
+
+    await expect(run.run()).resolves.toBe(2);
+
+    expect(run.errors()).toBe(
+      "setup.invalid_environment: BETTER_AUTH_URL is not a URL. See .env.example.\n",
+    );
     expect(run.factories.openDatabase).not.toHaveBeenCalled();
   });
 });
@@ -236,6 +249,29 @@ describe("stage 3 without a terminal", () => {
     await expect(run.run()).resolves.toBe(2);
     expect(run.errors()).toContain("setup.missing_input: --org-name, --currency");
     expect(run.output()).toBe("");
+  });
+
+  it("lists the missing parameters with --password-stdin, even on a terminal (E9)", async () => {
+    const run = harness({ argv: ["--password-stdin", "--email", "ola@example.org"] });
+
+    await expect(run.run()).resolves.toBe(2);
+
+    expect(run.errors()).toMatch(
+      /^setup\.missing_input: --org-name, --currency, --monthly-rate, --first-name, --last-name\n/,
+    );
+    expect(run.output()).toBe("");
+    expect(run.stdin.setRawMode).not.toHaveBeenCalled();
+  });
+
+  it("refuses --password-stdin from a terminal before reading the password", async () => {
+    const run = harness({ argv: [...ALL_PARAMETERS, "--password-stdin"], stdinTTY: true });
+
+    await expect(run.run()).resolves.toBe(2);
+
+    expect(run.errors()).toBe("setup.invalid_input: --password-stdin needs piped input\n");
+    expect(run.stdin.listenerCount("data")).toBe(0);
+    expect(run.stdin.setRawMode).not.toHaveBeenCalled();
+    expect(run.database.write).not.toHaveBeenCalled();
   });
 
   it("asks nothing with --password-stdin, even with a terminal on stdout", async () => {
@@ -348,7 +384,7 @@ describe("stage 3 at a terminal", () => {
     await expect(run.run()).resolves.toBe(0);
 
     expect(run.output()).toContain("The amount has too many decimal places.\nMonthly Rate");
-    expect(run.written[0]?.rate).toEqual({ monthly: 1_000n, yearly: 12_000n });
+    expect(run.written[0]?.rate).toEqual({ monthlyMinor: 1_000, yearlyMinor: 12_000 });
   });
 
   it("names every rule a typed password breaks and asks again", async () => {
@@ -478,6 +514,21 @@ describe("stage 3 at a terminal", () => {
     await expect(run.run()).resolves.toBe(130);
     expect(run.database.write).not.toHaveBeenCalled();
   });
+
+  it("exits 130 when stdin ends after y but before Enter at the confirmation (E7)", async () => {
+    const run = harness({ argv: ALL_PARAMETERS });
+    run.type(`${PASSWORD}\r${PASSWORD}\r`);
+    const write = run.io.stdout.write.bind(run.io.stdout);
+    run.io.stdout.write = (text: string) => {
+      if (text === "Create? [y/N] ") run.stdin.end("y");
+      return write(text);
+    };
+
+    await expect(run.run()).resolves.toBe(130);
+
+    expect(run.errors()).toBe("setup.aborted: nothing was created.\n");
+    expect(run.database.write).not.toHaveBeenCalled();
+  });
 });
 
 describe("stage 5: write", () => {
@@ -511,5 +562,22 @@ describe("stage 5: write", () => {
     await expect(run.run()).resolves.toBe(1);
     expect(run.errors()).toContain("setup.failed: PrismaClientKnownRequestError P2002.");
     expect(run.errors()).not.toContain("ola@example.org");
+  });
+
+  it("drops a name or code that could carry a value", async () => {
+    const run = harness({
+      argv: [...ALL_PARAMETERS, "--password-stdin"],
+      stdinTTY: false,
+      write: async () => {
+        throw Object.assign(new Error("failed"), {
+          name: "Error for ola@example.org",
+          code: "ola@example.org",
+        });
+      },
+    });
+    run.stdin.end(PASSWORD);
+
+    await expect(run.run()).resolves.toBe(1);
+    expect(run.errors()).toMatch(/^setup\.failed: unknown\. /);
   });
 });

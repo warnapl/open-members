@@ -1,10 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { databaseUrlSchema, orgSlugSchema } from "./env-schemas";
+import { authUrlSchema, databaseUrlSchema, orgSlugSchema } from "./env-schemas";
 
 const serverEnvSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-  BETTER_AUTH_URL: z.url(),
+  BETTER_AUTH_URL: authUrlSchema,
   // The one Organization this deployment serves (MVP). Never falls back to "any organization".
   OPEN_MEMBERS_ORG_SLUG: orgSlugSchema,
   // "1" only behind a reverse proxy that overwrites x-forwarded-for. Off by default.

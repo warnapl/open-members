@@ -6,12 +6,15 @@
 import {
   currencyFromCode,
   minorUnitDigits,
+  moneyFromMinorUnits,
+  yearlyRateFromMonthly,
   type CurrencyCode,
   type CurrencyError,
+  type Money,
+  type YearlyRateError,
 } from "@open-members/core";
 import { z } from "zod";
 import {
-  MAX_MINOR_UNITS,
   parseAmountText,
   toMinorUnits,
   type AmountConversionError,
@@ -35,22 +38,19 @@ export type SetupAnswerError =
   | CurrencyError
   | AmountParseError
   | AmountConversionError
-  | "rate.not_positive"
-  | "rate.yearly_too_large";
+  | YearlyRateError;
 
 const CONTROL = /\p{Cc}/u;
-
-function code(error: SetupAnswerError): string {
-  return error;
-}
 
 /** The Operator's first or last name: trimmed, 1–100 characters, no control characters. */
 export const personNameSchema = z
   .string()
   .trim()
-  .min(1, code("person.name_required"))
-  .max(PERSON_NAME_MAX_LENGTH, code("person.name_too_long"))
-  .refine((name) => !CONTROL.test(name), { message: code("person.name_control_character") });
+  .min(1, "person.name_required" satisfies SetupAnswerError)
+  .max(PERSON_NAME_MAX_LENGTH, "person.name_too_long" satisfies SetupAnswerError)
+  .refine((name) => !CONTROL.test(name), {
+    message: "person.name_control_character" satisfies SetupAnswerError,
+  });
 
 /**
  * The Operator's email, the sign-in: trimmed, valid as in the sign-in form, at most 254
@@ -59,9 +59,9 @@ export const personNameSchema = z
 export const operatorEmailSchema = z
   .string()
   .trim()
-  .min(1, code("email.required"))
-  .max(EMAIL_MAX_LENGTH, code("email.too_long"))
-  .pipe(z.email({ error: code("email.invalid") }))
+  .min(1, "email.required" satisfies SetupAnswerError)
+  .max(EMAIL_MAX_LENGTH, "email.too_long" satisfies SetupAnswerError)
+  .pipe(z.email({ error: "email.invalid" satisfies SetupAnswerError }))
   .transform((email) => email.toLowerCase());
 
 /** A currency from the core's table, in any letter case: `pln` → `PLN`. */
@@ -71,21 +71,22 @@ export const currencySchema = z
   .transform((text, ctx): CurrencyCode => {
     const currency = currencyFromCode(text.toUpperCase());
     if (!currency.ok) {
-      ctx.addIssue({ code: "custom", message: code(currency.error) });
+      ctx.addIssue({ code: "custom", message: currency.error satisfies SetupAnswerError });
       return z.NEVER;
     }
     return currency.value;
   });
 
-/** The Rate as entered per month, and the yearly Rate stored (D58), in minor units. */
+/** The Rate as entered per month, and the yearly Rate stored (D58). */
 export interface MonthlyRate {
-  monthly: bigint;
-  yearly: bigint;
+  monthlyMinor: Money;
+  yearlyMinor: Money;
 }
 
 /**
- * The monthly Rate as typed (`10`, `10,50`, `10.50`) in the currency's minor units: positive,
- * with twelve times it within `MAX_MINOR_UNITS`, the range `dues_rates.amount_minor` holds.
+ * The monthly Rate as typed (`10`, `10,50`, `10.50`) in the currency's minor units. The
+ * core's `yearlyRateFromMonthly` refuses a Rate that is not positive or whose twelvefold
+ * `dues_rates.amount_minor` cannot hold.
  */
 export function monthlyRateSchema(currency: CurrencyCode) {
   return z
@@ -93,18 +94,19 @@ export function monthlyRateSchema(currency: CurrencyCode) {
     .trim()
     .transform((text, ctx): MonthlyRate => {
       const fail = (error: SetupAnswerError) => {
-        ctx.addIssue({ code: "custom", message: code(error) });
+        ctx.addIssue({ code: "custom", message: error });
         return z.NEVER;
       };
       const parsed = parseAmountText(text);
       if (!parsed.ok) return fail(parsed.error);
       const minor = toMinorUnits(parsed.value, minorUnitDigits(currency));
       if (!minor.ok) return fail(minor.error);
-      if (minor.value === 0) return fail("rate.not_positive");
-      const monthly = BigInt(minor.value);
-      const yearly = monthly * 12n;
-      if (yearly > MAX_MINOR_UNITS) return fail("rate.yearly_too_large");
-      return { monthly, yearly };
+      // `toMinorUnits` already refused a negative or unsafe amount.
+      const monthlyMinor = moneyFromMinorUnits(minor.value);
+      if (!monthlyMinor.ok) return fail("amount.too_large");
+      const yearlyMinor = yearlyRateFromMonthly(monthlyMinor.value);
+      if (!yearlyMinor.ok) return fail(yearlyMinor.error);
+      return { monthlyMinor: monthlyMinor.value, yearlyMinor: yearlyMinor.value };
     });
 }
 

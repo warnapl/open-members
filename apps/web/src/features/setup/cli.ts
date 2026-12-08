@@ -6,11 +6,11 @@
 //   2 check the database (1) · 3 collect the answers (missing_input 2; Ctrl+C/D 130)
 //   4 confirm (cancelled 1) · 5 write (already_set_up or failed 1)
 import { parseArgs } from "node:util";
-import type { CurrencyCode } from "@open-members/core";
+import type { CurrencyCode, Money } from "@open-members/core";
 import type { z } from "zod";
 import { newPasswordProblems } from "../auth/password-policy";
 import { formatMoney } from "../money/format";
-import { databaseUrlSchema, orgSlugSchema } from "../../server/env-schemas";
+import { authUrlSchema, databaseUrlSchema, orgSlugSchema } from "../../server/env-schemas";
 import { answerMessage, errorSummary, HELP, passwordMessage, refusalMessage } from "./messages";
 import { SetupRefusedError } from "./run-setup";
 import {
@@ -95,9 +95,9 @@ class Stop extends Error {
 }
 
 /**
- * Stage 0. Parses without echoing anything given: an unknown parameter is named by its name
- * only (`--password=secret` reads `--password`) and a stray argument not at all, since it
- * could be a password typed in the wrong place.
+ * Stage 0. Parses without echoing anything given. An unknown parameter or a stray argument is
+ * not named: either could be a password typed in the wrong place (`--Kaczka-2026!`). Known
+ * parameters are named, by their names in `OPTIONS` only.
  */
 function parseParameters(argv: readonly string[]): Given {
   const { tokens } = parseArgs({
@@ -108,20 +108,20 @@ function parseParameters(argv: readonly string[]): Given {
     tokens: true,
   });
   const given: Given = { passwordStdin: false, yes: false, help: false };
-  const problems: string[] = [];
+  const problems = new Set<string>();
   for (const token of tokens) {
     if (token.kind === "option-terminator") continue;
     if (token.kind === "positional") {
-      problems.push("unexpected argument; every answer is a named parameter");
+      problems.add("an unexpected argument; every answer is a named parameter");
       continue;
     }
     if (!Object.hasOwn(OPTIONS, token.name)) {
-      problems.push(`unknown parameter --${token.name}`);
+      problems.add("an unknown parameter; see `npm run setup -- --help`");
       continue;
     }
     const name = token.name as keyof typeof OPTIONS;
     if (OPTIONS[name].type === "boolean") {
-      if (token.value !== undefined) problems.push(`--${name} takes no value`);
+      if (token.value !== undefined) problems.add(`--${name} takes no value`);
       else if (name === "password-stdin") given.passwordStdin = true;
       else if (name === "yes") given.yes = true;
       else given.help = true;
@@ -129,14 +129,14 @@ function parseParameters(argv: readonly string[]): Given {
     }
     // `--email --yes` would read `--yes` as the email; a value starting with "-" needs "=".
     if (token.value === undefined || (!token.inlineValue && token.value.startsWith("-"))) {
-      problems.push(`--${name} needs a value`);
+      problems.add(`--${name} needs a value`);
       continue;
     }
     given[name as TextOption] = token.value;
   }
   if (given.help) return given;
-  if (problems.length > 0) {
-    throw new Stop(EXIT.invalid, `setup.invalid_input: ${problems.join("; ")}`);
+  if (problems.size > 0) {
+    throw new Stop(EXIT.invalid, `setup.invalid_input: ${[...problems].join("; ")}`);
   }
   return given;
 }
@@ -149,6 +149,20 @@ function check<T>(schema: z.ZodType<T>, text: string): Parse<T> {
     ? { ok: true, value: result.data }
     : { ok: false, message: answerMessage(result.error.issues[0]?.message) };
 }
+
+/**
+ * How each answer is read, the same for a parameter (stage 0) and a prompt (stage 3). The
+ * Rate's rule depends on the currency.
+ */
+const READ = {
+  "org-name": (text: string) => check(organizationNameSchema, text),
+  currency: (text: string) => check(currencySchema, text),
+  "monthly-rate": (currency: CurrencyCode) => (text: string) =>
+    check(monthlyRateSchema(currency), text),
+  "first-name": (text: string) => check(personNameSchema, text),
+  "last-name": (text: string) => check(personNameSchema, text),
+  email: (text: string) => check(operatorEmailSchema, text),
+} as const satisfies Record<TextOption, unknown>;
 
 interface Answers {
   organizationName?: string;
@@ -170,39 +184,15 @@ function checkGiven(given: Given): Answers {
     if (parsed.ok) set(parsed.value);
     else problems.push(`--${option}: ${parsed.message}`);
   };
-  take(
-    "org-name",
-    (t) => check(organizationNameSchema, t),
-    (v) => (answers.organizationName = v),
-  );
-  take(
-    "currency",
-    (t) => check(currencySchema, t),
-    (v) => (answers.currency = v),
-  );
+  take("org-name", READ["org-name"], (v) => (answers.organizationName = v));
+  take("currency", READ.currency, (v) => (answers.currency = v));
   // The Rate is read in the given currency, or the default one the prompt would offer; a
   // currency typed later at the prompt reads it again (stage 3).
   const rateCurrency = answers.currency ?? currencySchema.parse(DEFAULT_CURRENCY);
-  take(
-    "monthly-rate",
-    (t) => check(monthlyRateSchema(rateCurrency), t),
-    (v) => (answers.rate = v),
-  );
-  take(
-    "first-name",
-    (t) => check(personNameSchema, t),
-    (v) => (answers.firstName = v),
-  );
-  take(
-    "last-name",
-    (t) => check(personNameSchema, t),
-    (v) => (answers.lastName = v),
-  );
-  take(
-    "email",
-    (t) => check(operatorEmailSchema, t),
-    (v) => (answers.email = v),
-  );
+  take("monthly-rate", READ["monthly-rate"](rateCurrency), (v) => (answers.rate = v));
+  take("first-name", READ["first-name"], (v) => (answers.firstName = v));
+  take("last-name", READ["last-name"], (v) => (answers.lastName = v));
+  take("email", READ.email, (v) => (answers.email = v));
   if (problems.length > 0) {
     throw new Stop(EXIT.invalid, `setup.invalid_input: ${problems.join("; ")}`);
   }
@@ -215,7 +205,10 @@ interface Config {
   signInUrl: string;
 }
 
-/** Stage 1. Names a broken variable, never its value. */
+/**
+ * Stage 1. Names a broken variable, never its value. `BETTER_AUTH_URL` may be unset (the
+ * success message then says `/sign-in`), but a set one must be a URL, as the app requires.
+ */
 function readConfig(env: Record<string, string | undefined>): Config {
   const problems: string[] = [];
   const databaseUrl = databaseUrlSchema.safeParse(env.DATABASE_URL);
@@ -224,13 +217,16 @@ function readConfig(env: Record<string, string | undefined>): Config {
   if (!slug.success) {
     problems.push("OPEN_MEMBERS_ORG_SLUG is missing or not a lowercase kebab-case slug");
   }
-  if (!databaseUrl.success || !slug.success) {
+  const authUrl =
+    env.BETTER_AUTH_URL === undefined ? undefined : authUrlSchema.safeParse(env.BETTER_AUTH_URL);
+  if (authUrl?.success === false) problems.push("BETTER_AUTH_URL is not a URL");
+  if (!databaseUrl.success || !slug.success || authUrl?.success === false) {
     throw new Stop(
       EXIT.invalid,
       `setup.invalid_environment: ${problems.join("; ")}. See .env.example.`,
     );
   }
-  const base = env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "") ?? "";
+  const base = authUrl?.data.replace(/\/+$/, "") ?? "";
   return { databaseUrl: databaseUrl.data, slug: slug.data, signInUrl: `${base}/sign-in` };
 }
 
@@ -292,7 +288,10 @@ const REQUIRED: readonly TextOption[] = [
   "email",
 ];
 
-/** Stage 3. Without a terminal, every missing answer is listed and nothing is asked. */
+/**
+ * Stage 3. Without a terminal, or with `--password-stdin` (stdin then holds the password),
+ * every missing answer is listed and nothing is asked (E9).
+ */
 async function collect(
   io: SetupCliIo,
   input: TerminalInput,
@@ -314,32 +313,32 @@ async function collect(
           "--password-stdin. See `npm run setup -- --help`.",
       );
     }
+    // Refused before reading: a terminal would echo the password typed into it.
+    if (given.passwordStdin && io.stdin.isTTY) {
+      throw new Stop(EXIT.invalid, "setup.invalid_input: --password-stdin needs piped input");
+    }
   }
 
   const organizationName =
-    answers.organizationName ??
-    (await ask(input, io, "org-name", (t) => check(organizationNameSchema, t)));
+    answers.organizationName ?? (await ask(input, io, "org-name", READ["org-name"]));
   const currency =
     answers.currency ??
     (await ask(input, io, "currency", (t) =>
-      check(currencySchema, t.trim() === "" ? DEFAULT_CURRENCY : t),
+      READ.currency(t.trim() === "" ? DEFAULT_CURRENCY : t),
     ));
   let rate = answers.rate;
   if (given["monthly-rate"] !== undefined) {
     // Read again in the currency now known; with the default currency this changes nothing.
-    const parsed = check(monthlyRateSchema(currency), given["monthly-rate"]);
+    const parsed = READ["monthly-rate"](currency)(given["monthly-rate"]);
     if (!parsed.ok) {
       throw new Stop(EXIT.invalid, `setup.invalid_input: --monthly-rate: ${parsed.message}`);
     }
     rate = parsed.value;
   }
-  rate ??= await ask(input, io, "monthly-rate", (t) => check(monthlyRateSchema(currency), t));
-  const firstName =
-    answers.firstName ?? (await ask(input, io, "first-name", (t) => check(personNameSchema, t)));
-  const lastName =
-    answers.lastName ?? (await ask(input, io, "last-name", (t) => check(personNameSchema, t)));
-  const email =
-    answers.email ?? (await ask(input, io, "email", (t) => check(operatorEmailSchema, t)));
+  rate ??= await ask(input, io, "monthly-rate", READ["monthly-rate"](currency));
+  const firstName = answers.firstName ?? (await ask(input, io, "first-name", READ["first-name"]));
+  const lastName = answers.lastName ?? (await ask(input, io, "last-name", READ["last-name"]));
+  const email = answers.email ?? (await ask(input, io, "email", READ.email));
   const password = given.passwordStdin
     ? await passwordFromStdin(input)
     : await askPassword(input, io);
@@ -349,12 +348,12 @@ async function collect(
 
 /** Stage 4: what will be created, never the password. */
 function summary(setup: SetupInput): string {
-  const money = (amount: bigint) => formatMoney(amount, setup.currency);
+  const money = (amount: Money) => formatMoney(amount, setup.currency);
   return [
     "",
     "Setup will create:",
     `  Organization  ${setup.organizationName} (slug ${setup.slug}, currency ${setup.currency})`,
-    `  Rate          ${money(setup.rate.monthly)} a month, ${money(setup.rate.yearly)} a year, for every dues year`,
+    `  Rate          ${money(setup.rate.monthlyMinor)} a month, ${money(setup.rate.yearlyMinor)} a year, for every dues year`,
     `  Operator      ${setup.firstName} ${setup.lastName}, ${setup.email}, not a Member`,
     "",
   ].join("\n");
@@ -372,10 +371,6 @@ export async function runSetupCli(io: SetupCliIo): Promise<number> {
       return EXIT.ok;
     }
     const answers = checkGiven(given);
-    // Refused before reading, so a password typed at a terminal is never echoed.
-    if (given.passwordStdin && io.stdin.isTTY) {
-      throw new Stop(EXIT.invalid, "setup.invalid_input: --password-stdin needs piped input");
-    }
 
     const config = readConfig(io.loadEnv());
 

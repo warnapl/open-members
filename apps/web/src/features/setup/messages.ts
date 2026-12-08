@@ -4,6 +4,7 @@
 import { MAX_SIGN_IN_PASSWORD_LENGTH, MIN_NEW_PASSWORD_LENGTH } from "../auth/password-policy";
 import type { NewPasswordProblem } from "../auth/password-policy";
 import { ORGANIZATION_NAME_MAX_LENGTH } from "../organization/schemas";
+import { safeErrorLabel } from "../../server/safe-error";
 import type { SetupDatabaseRefusal } from "./run-setup";
 import { EMAIL_MAX_LENGTH, PERSON_NAME_MAX_LENGTH, type SetupAnswerError } from "./schemas";
 
@@ -82,13 +83,20 @@ export function refusalMessage(refusal: SetupDatabaseRefusal): string {
   }
 }
 
-/** An unexpected error: its name and code only, never its message, which can hold values. */
+// Node's system error codes, such as `ECONNREFUSED` for an unreachable database (E2).
+const SYSTEM_ERROR_CODE = /^E[A-Z]{2,31}$/;
+
+/**
+ * An unexpected error by `safeErrorLabel` (a well-formed name and a Prisma or SQLSTATE code)
+ * or a Node system error code, never its message, which can hold values.
+ */
 export function errorSummary(error: unknown): string {
-  if (!(error instanceof Error)) return "unknown";
-  const code = (error as { code?: unknown }).code;
-  return typeof code === "string" || typeof code === "number"
-    ? `${error.name} ${code}`
-    : error.name;
+  const label = safeErrorLabel(error);
+  const raw =
+    typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
+  const code =
+    label.code ?? (typeof raw === "string" && SYSTEM_ERROR_CODE.test(raw) ? raw : undefined);
+  return code === undefined ? label.name : `${label.name} ${code}`;
 }
 
 export const HELP = `Usage: npm run setup -- [parameters]

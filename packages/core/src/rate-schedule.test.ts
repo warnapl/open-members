@@ -3,7 +3,12 @@ import { calendarDateFromIso, type CalendarDate } from "./calendar-date.ts";
 import { currencyFromCode, type CurrencyCode } from "./currency.ts";
 import { duesYearFromNumber, type DuesYear } from "./dues-year.ts";
 import { moneyFromMinorUnits, type Money } from "./money.ts";
-import { rateSchedule, type RateSchedule, type RateStep } from "./rate-schedule.ts";
+import {
+  rateSchedule,
+  yearlyRateFromMonthly,
+  type RateSchedule,
+  type RateStep,
+} from "./rate-schedule.ts";
 
 const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T => {
   if (!result.ok) throw new Error(String(result.error));
@@ -71,5 +76,24 @@ describe("rateSchedule", () => {
     ],
   ])("refuses %s", (_case, steps, error) => {
     expect(rateSchedule(steps)).toEqual({ ok: false, error });
+  });
+});
+
+describe("yearlyRateFromMonthly", () => {
+  it.each([
+    [1, 12],
+    [1_000, 12_000],
+    [1_050, 12_600],
+    [Math.floor(Number.MAX_SAFE_INTEGER / 12), Math.floor(Number.MAX_SAFE_INTEGER / 12) * 12],
+  ])("stores %d a month as %d a year (D58)", (monthly, yearly) => {
+    expect(yearlyRateFromMonthly(money(monthly))).toEqual({ ok: true, value: yearly });
+  });
+
+  it.each([
+    [0, "rate.not_positive"],
+    [Math.floor(Number.MAX_SAFE_INTEGER / 12) + 1, "rate.yearly_too_large"],
+    [Number.MAX_SAFE_INTEGER, "rate.yearly_too_large"],
+  ])("refuses %d a month with %s", (monthly, error) => {
+    expect(yearlyRateFromMonthly(money(monthly))).toEqual({ ok: false, error });
   });
 });

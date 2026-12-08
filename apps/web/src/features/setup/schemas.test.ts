@@ -71,12 +71,12 @@ describe("monthlyRateSchema", () => {
   const schema = monthlyRateSchema(PLN);
 
   it.each([
-    ["10", 1_000n],
-    ["10,50", 1_050n],
-    ["10.50", 1_050n],
-    [" 1 234,5 ", 123_450n],
-  ])("reads %j as %d minor units a month", (text, monthly) => {
-    expect(schema.parse(text)).toEqual({ monthly, yearly: monthly * 12n });
+    ["10", 1_000],
+    ["10,50", 1_050],
+    ["10.50", 1_050],
+    [" 1 234,5 ", 123_450],
+  ])("reads %j as %d minor units a month, twelve times it a year", (text, monthly) => {
+    expect(schema.parse(text)).toEqual({ monthlyMinor: monthly, yearlyMinor: monthly * 12 });
   });
 
   it.each([
@@ -93,7 +93,7 @@ describe("monthlyRateSchema", () => {
   it("refuses an amount whose twelvefold exceeds MAX_MINOR_UNITS", () => {
     const largest = MAX_MINOR_UNITS / 12n;
     const asText = (minor: bigint) => `${minor / 100n},${String(minor % 100n).padStart(2, "0")}`;
-    expect(schema.parse(asText(largest)).yearly).toBe(largest * 12n);
+    expect(schema.parse(asText(largest)).yearlyMinor).toBe(Number(largest * 12n));
     expect(errorOf(schema, asText(largest + 1n))).toBe("rate.yearly_too_large");
   });
 });

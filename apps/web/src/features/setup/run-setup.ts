@@ -130,7 +130,7 @@ export async function runSetup(
       data: {
         organizationId: organization.id,
         validFrom: new Date(`${year}-01-01T00:00:00.000Z`),
-        amountMinor: input.rate.yearly,
+        amountMinor: BigInt(input.rate.yearlyMinor),
         currency: input.currency,
       },
     });

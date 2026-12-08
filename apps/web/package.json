@@ -16,7 +16,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "jiti prisma/seed.ts",
-    "setup": "jiti scripts/setup.ts",
+    "setup": "node scripts/setup.mjs",
     "postinstall": "prisma generate",
     "cloudflare:build": "node scripts/build-cloudflare.mjs",
     "cloudflare:preview": "wrangler dev",

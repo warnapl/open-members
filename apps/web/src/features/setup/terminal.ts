@@ -84,7 +84,11 @@ export class TerminalInput {
     if (this.interrupted) throw new PromptAbortedError();
   }
 
-  /** Shows the prompt and reads one line; the terminal echoes it. Ends with the stream: abort. */
+  /**
+   * Shows the prompt and reads one line; the terminal echoes it. Only Enter ends the line: if
+   * the stream ends first (Ctrl+D, even after typing `y`), the text is dropped and the read
+   * aborts (E7).
+   */
   async question(prompt: string): Promise<string> {
     this.stdout.write(prompt);
     this.listen();
@@ -94,11 +98,6 @@ export class TerminalInput {
       if (end >= 0) {
         const line = this.buffer.slice(0, end).replace(/\r$/, "");
         this.buffer = this.buffer.slice(end + 1);
-        return line;
-      }
-      if (this.ended && this.buffer.length > 0) {
-        const line = this.buffer;
-        this.buffer = "";
         return line;
       }
       await this.more();

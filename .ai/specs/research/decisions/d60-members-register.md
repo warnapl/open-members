@@ -33,4 +33,5 @@
   - The members list gets search by name and number. Filters and a register export stay out.
   - Pending applicants and confirmation are later work (S8).
 - Consequences, and what would make us revisit it: this answers Q05. It supersedes N02's clauses on a real member register, editing contact details and search; filters and register export stay excluded. Whether six fields fit a real club's register is untested (A04). Filed as #118 (closed), then as epic #121.
+- Refined 2026-12-08 by the product owner (#127 spec, `.ai/specs/2026-12-08-members-register-add-edit.md`, Q6): the rule leaving out rows whose „Członek od” is later than „Składki od” compares years, so a Member who joined during the year their dues start from is accepted.
 - Status: active.

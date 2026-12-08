@@ -130,28 +130,10 @@ function valueImports(source: ts.SourceFile, moduleName: string): Map<string, st
   return bindings;
 }
 
-function callsIdentifier(source: ts.SourceFile, localName: string): boolean {
-  let found = false;
-  const visit = (node: ts.Node): void => {
-    if (found) return;
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === localName
-    ) {
-      found = true;
-      return;
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return found;
-}
-
 /** Imports `guard` from `@/server/guards` as a value and calls it somewhere in the file. */
 function callsGuard(source: ts.SourceFile, guard: string): boolean {
   for (const [local, imported] of valueImports(source, GUARDS_MODULE)) {
-    if (imported === guard && callsIdentifier(source, local)) return true;
+    if (imported === guard && callArguments(source, local).length > 0) return true;
   }
   return false;
 }

@@ -691,9 +691,11 @@ describe("the real tree", () => {
     });
   });
 
+  // Pins the spec's pages only. A data-loading layout, or a later page, adds its own entry;
+  // `findUnguardedRouteFiles` checks that every entry has a file and every file an entry.
   it("gives each Backoffice page the named actions the spec assigns it (section 2)", () => {
     const backoffice = "src/app/(operator)/backoffice";
-    expect(backofficeRoutePermissions).toEqual({
+    expect(backofficeRoutePermissions).toMatchObject({
       [`${backoffice}/page.tsx`]: ["transfers.view"],
       [`${backoffice}/members/page.tsx`]: ["members.view"],
       [`${backoffice}/transfers/page.tsx`]: ["transfers.view"],
@@ -708,7 +710,10 @@ describe("the real tree", () => {
     const operatorPages = files
       .filter((file) => classifyRouteFile(file).kind === "operator page")
       .map((file) => file.path);
-    expect(operatorPages.sort()).toEqual(Object.keys(backofficeRoutePermissions).sort());
+    const pageEntries = Object.keys(backofficeRoutePermissions).filter((path) =>
+      path.endsWith("/page.tsx"),
+    );
+    expect(operatorPages.sort()).toEqual(pageEntries.sort());
   });
 
   it('has "use server" only at the top of actions modules', () => {

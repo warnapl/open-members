@@ -2,6 +2,7 @@
 
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-27-operator-panel-backoffice.md` (2026-11-27) — sections: the `/operator` URL and the `app/(operator)/operator/…` paths, wherever they appear. Current state: see the new spec.
 > ⚠️ Superseded by `.ai/specs/implemented/2026-11-28-access-operator-without-membership.md` (2026-11-28) — sections: Applicable domain rules rule 1 ("An Operator is also a Member"), the `OrgContext` with a required `memberId` and a single `role`, and the wrapper's step 1 refusal "no member profile". Current state: see the new spec.
+> ⚠️ Superseded by `.ai/specs/2026-12-08-access-named-actions.md` (2026-12-08) — sections: Proposed Solution › 2. Action wrappers, step 2 (the `operatorAction` role check); 3. Enforcement tests, the `app/(operator)/**/page.tsx` row (`requireOperator`); 4. Authorization matrix harness, the limit that query registration cannot be enforced. Current state: see the new spec.
 
 Extends: .ai/specs/implemented/2026-11-23-access-sign-in.md
 

@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ustawienia · Klub Gumowej Kaczki</title>
+    <style>
+      /* Tokens copied from the accepted #86/#101 prototypes (apps/web/src/app/globals.css). */
+      :root {
+        color-scheme: light;
+        --background: #f5f7f8;
+        --card: #fff;
+        --rail: #fafbfc;
+        --foreground: #172126;
+        --muted: #eef2f3;
+        --muted-foreground: #4c5c64;
+        --primary: oklch(0.52 0.105 223.128);
+        --primary-foreground: oklch(0.984 0.019 200.873);
+        --accent: #dfedf0;
+        --accent-foreground: #13546b;
+        --border: #dbe2e5;
+        --input: #829097;
+        --ring: #146780;
+        --success: #176044;
+        --destructive: #a02732;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --background: #101619;
+          --card: #182125;
+          --rail: #141d21;
+          --foreground: #eef5f7;
+          --muted: #222d32;
+          --muted-foreground: #b0bfc6;
+          --primary: oklch(0.715 0.143 215.221);
+          --primary-foreground: oklch(0.302 0.056 229.695);
+          --accent: #213d48;
+          --accent-foreground: #a1e4f6;
+          --border: #344147;
+          --input: #71838c;
+          --ring: #80d5eb;
+          --success: #a0dfba;
+          --destructive: #ffb1b8;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        background: var(--background);
+        color: var(--foreground);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* Review panel: not part of the design. */
+      .review {
+        border-bottom: 1px dashed var(--border);
+        background: var(--muted);
+        padding: 12px 16px;
+        font-size: 14px;
+      }
+      .review summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .review .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 8px;
+      }
+      .review fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+      }
+      .review legend {
+        font-weight: 600;
+        float: left;
+        margin-right: 8px;
+      }
+
+      /* The stage: a frame of the chosen width. */
+      .stage {
+        padding: 16px;
+        display: flex;
+        justify-content: center;
+      }
+      .frame {
+        width: 100%;
+        max-width: 1440px;
+        min-height: 640px;
+        background: var(--background);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .frame[data-width="390"] {
+        max-width: 390px;
+      }
+      .frame[data-width="360"] {
+        max-width: 360px;
+      }
+
+      /* Brand: WorkspaceBrand with the Organization's name (one line in headers, two in the rail). */
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        min-width: 0;
+      }
+      .mark {
+        display: flex;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .brand-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rail .brand-name {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 1.3;
+      }
+
+      /* Operator shell: rail at >= 1024 px, header + drawer below. */
+      .shell {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        min-height: 640px;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        border-right: 1px solid var(--border);
+        background: var(--rail);
+        padding: 16px;
+      }
+      .rail nav,
+      .drawer nav {
+        display: grid;
+        gap: 4px;
+      }
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: var(--radius);
+        color: inherit;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .nav-link[aria-current="page"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .rail-footer {
+        margin-top: auto;
+        display: grid;
+        gap: 8px;
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+      }
+      .top {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+        padding: 12px 16px;
+      }
+      .top .brand {
+        margin-right: auto;
+      }
+      .frame:not([data-width="1440"]) .shell {
+        display: block;
+      }
+      .frame:not([data-width="1440"]) .rail {
+        display: none;
+      }
+      .frame:not([data-width="1440"]) .top {
+        display: flex;
+      }
+      .drawer {
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+        padding: 12px 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .drawer[hidden] {
+        display: none;
+      }
+
+      /* Member header (appearance-switch narrow header). */
+      .member-top {
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+      }
+      .member-top .inner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+      }
+      .frame[data-width="360"] .member-top .inner {
+        gap: 4px;
+        padding: 12px 8px;
+      }
+      .member-top .brand {
+        margin-right: auto;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .btn.icon {
+        width: 44px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        border-color: var(--primary);
+      }
+      .btn.block {
+        justify-content: flex-start;
+        width: 100%;
+      }
+
+      main {
+        display: grid;
+        gap: 24px;
+        align-content: start;
+        padding: 40px 32px;
+        min-width: 0;
+      }
+      .frame:not([data-width="1440"]) main {
+        padding: 24px 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .card {
+        display: grid;
+        gap: 16px;
+        max-width: 40rem;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 24px;
+      }
+      .frame:not([data-width="1440"]) .card {
+        padding: 16px;
+      }
+      .status {
+        margin: 0;
+        color: var(--success);
+        font-weight: 500;
+      }
+      .form-error {
+        margin: 0;
+        color: var(--destructive);
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+      .field label {
+        font-weight: 500;
+      }
+      .field input {
+        min-height: 44px;
+        width: 100%;
+        border: 1px solid var(--input);
+        border-radius: var(--radius);
+        background: var(--card);
+        color: inherit;
+        font: inherit;
+        padding: 0 12px;
+      }
+      .field input[aria-invalid="true"] {
+        border-color: var(--destructive);
+      }
+      .field-error {
+        margin: 0;
+        color: var(--destructive);
+        font-size: 14px;
+      }
+      .hint {
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 14px;
+      }
+      .readonly {
+        display: grid;
+        gap: 2px;
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+      }
+      .readonly p {
+        margin: 0;
+      }
+      .member-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 20px;
+        color: var(--muted-foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <details class="review" open>
+      <summary>Makieta #125 · zmiana nazwy organizacji (rewizja 1)</summary>
+      <div class="controls">
+        <fieldset>
+          <legend>Widok</legend>
+          <label
+            ><input type="radio" name="view" value="operator-1440" checked /> Zaplecze, 1440
+            px</label
+          >
+          <label><input type="radio" name="view" value="operator-390" /> Zaplecze, 390 px</label>
+          <label
+            ><input type="radio" name="view" value="member-360" /> Mój panel, 360 px (Członek i
+            Operator)</label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Nazwa</legend>
+          <label
+            ><input type="radio" name="preset" value="short" checked /> Klub Gumowej Kaczki</label
+          >
+          <label><input type="radio" name="preset" value="long" /> 120 znaków</label>
+          <label><input type="radio" name="preset" value="percent" /> zawiera „%s”</label>
+        </fieldset>
+      </div>
+    </details>
+
+    <div class="stage">
+      <div class="frame" id="frame" data-width="1440"></div>
+    </div>
+
+    <template id="operator">
+      <div class="shell">
+        <aside class="rail">
+          <span class="brand"
+            ><span class="mark" data-icon="card"></span><span class="brand-name" data-name></span
+          ></span>
+          <nav aria-label="Zaplecze" data-nav></nav>
+          <div class="rail-footer">
+            <a class="btn block" href="#">Mój panel</a>
+            <button class="btn block" type="button">Wygląd: systemowy</button>
+            <button class="btn block" type="button">Wyloguj</button>
+          </div>
+        </aside>
+        <header class="top">
+          <span class="brand"
+            ><span class="mark" data-icon="card"></span><span class="brand-name" data-name></span
+          ></span>
+          <a class="btn" href="#">Mój panel</a>
+          <button
+            class="btn icon"
+            type="button"
+            aria-expanded="false"
+            aria-controls="drawer"
+            aria-label="Menu"
+            data-menu
+            data-icon="menu"
+          ></button>
+        </header>
+        <div class="drawer" id="drawer" hidden>
+          <nav aria-label="Zaplecze" data-nav></nav>
+          <button class="btn block" type="button">Wygląd: systemowy</button>
+          <button class="btn block" type="button">Wyloguj</button>
+        </div>
+        <main id="main">
+          <h1>Ustawienia</h1>
+          <section class="card" aria-labelledby="org-title">
+            <h2 id="org-title">Organizacja</h2>
+            <p class="status" role="status" data-status></p>
+            <form class="field-form" novalidate data-form>
+              <div class="field">
+                <label for="name">Nazwa organizacji</label>
+                <input
+                  id="name"
+                  name="name"
+                  autocomplete="organization"
+                  maxlength="120"
+                  required
+                  aria-describedby="name-hint name-error"
+                />
+                <p class="hint" id="name-hint">
+                  Widać ją w nagłówku aplikacji i w tytułach kart przeglądarki.
+                </p>
+                <p class="field-error" id="name-error" data-error></p>
+              </div>
+              <p style="margin: 16px 0 0">
+                <button class="btn primary" type="submit">Zapisz nazwę</button>
+              </p>
+            </form>
+            <div class="readonly">
+              <p>Waluta: PLN</p>
+              <p class="hint">Waluty nie można zmienić w aplikacji.</p>
+            </div>
+          </section>
+        </main>
+      </div>
+    </template>
+
+    <template id="member">
+      <header class="member-top">
+        <div class="inner">
+          <span class="brand"
+            ><span class="mark" data-icon="card"></span><span class="brand-name" data-name></span
+          ></span>
+          <a class="btn icon" href="#" aria-label="Zaplecze" data-icon="transfer"></a>
+          <button
+            class="btn icon"
+            type="button"
+            aria-label="Wygląd: systemowy"
+            data-icon="system"
+          ></button>
+          <button class="btn icon" type="button" aria-label="Wyloguj" data-icon="logout"></button>
+        </div>
+      </header>
+      <main id="main">
+        <h1>Mój panel</h1>
+        <div class="member-card">Karta członkowska bez zmian (#21).</div>
+      </main>
+    </template>
+
+    <script>
+      const ICONS = {
+        card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4m-4 4h8"/>',
+        home: '<path d="m3 10 9-7 9 7v10H3zm6 10v-6h6v6"/>',
+        users:
+          '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m4 9v-2a4 4 0 0 0-3-4"/>',
+        transfer: '<path d="M3 8h17m-4-4 4 4-4 4m5 4H4m4-4-4 4 4 4"/>',
+        // New: „Ustawienia” (a sliders glyph in the same 24 px, 1.65 stroke style).
+        settings:
+          '<path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        system: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/>',
+        logout: '<path d="M10 4H4v16h6m4-12 4 4-4 4m-5-4h9"/>',
+      };
+      const NAV = [
+        ["Zaplecze", "home"],
+        ["Członkowie", "users"],
+        ["Przelewy", "transfer"],
+        ["Ustawienia", "settings"],
+      ];
+      const PRESETS = {
+        short: "Klub Gumowej Kaczki",
+        long: "Stowarzyszenie Miłośników Gumowych Kaczek, Łódek Papierowych i Innych Pływających Zabawek Ogrodowych w Krakowie",
+        percent: "Klub 100%s Kaczki",
+      };
+      PRESETS.long = PRESETS.long.padEnd(120, ".").slice(0, 120);
+
+      let saved = PRESETS.short;
+      let state = { status: "", error: "", draft: saved };
+
+      const frame = document.getElementById("frame");
+      const svg = (name) =>
+        `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+
+      // Page titles are composed whole, never through a "%s" template, so a name
+      // containing "%s" shows literally (spec: Architecture, Reading the name).
+      function title(page) {
+        return `${page} · ${saved}`;
+      }
+
+      function validate(raw) {
+        const name = raw.trim();
+        if (/[\u0000-\u001f\u007f]/.test(raw))
+          return [null, "Nazwa nie może zawierać znaków sterujących."];
+        if (name.length === 0) return [null, "Podaj nazwę organizacji."];
+        if (name.length > 120) return [null, "Nazwa może mieć najwyżej 120 znaków."];
+        return [name, ""];
+      }
+
+      function render() {
+        const view = document.querySelector('input[name="view"]:checked').value;
+        const [workspace, width] = view.split("-");
+        frame.dataset.width = width;
+        frame.replaceChildren(document.getElementById(workspace).content.cloneNode(true));
+        frame.querySelectorAll("[data-icon]").forEach((el) => {
+          el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
+        });
+        frame.querySelectorAll("[data-name]").forEach((el) => (el.textContent = saved));
+        frame.querySelectorAll("[data-nav]").forEach((nav) => {
+          nav.innerHTML = NAV.map(
+            ([label, icon]) =>
+              `<a class="nav-link" href="#"${label === "Ustawienia" ? ' aria-current="page"' : ""}>${svg(icon)}${label}</a>`,
+          ).join("");
+        });
+        document.title = title(workspace === "member" ? "Mój panel" : "Ustawienia");
+
+        const menu = frame.querySelector("[data-menu]");
+        if (menu) {
+          menu.addEventListener("click", () => {
+            const drawer = frame.querySelector("#drawer");
+            drawer.hidden = !drawer.hidden;
+            menu.setAttribute("aria-expanded", String(!drawer.hidden));
+          });
+        }
+
+        const form = frame.querySelector("[data-form]");
+        if (!form) return;
+        const input = form.querySelector("input");
+        const error = form.querySelector("[data-error]");
+        input.value = state.draft;
+        error.textContent = state.error;
+        input.setAttribute("aria-invalid", String(Boolean(state.error)));
+        error.hidden = !state.error;
+        frame.querySelector("[data-status]").textContent = state.status;
+        frame.querySelector("[data-status]").hidden = !state.status;
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const [name, message] = validate(input.value);
+          if (message) {
+            state = { status: "", error: message, draft: input.value };
+          } else {
+            // Stands in for renameOrganizationAction → redirect to ?saved=name, which
+            // re-renders the brand and the tab title with the new name.
+            saved = name;
+            state = { status: "Zapisano nazwę organizacji.", error: "", draft: name };
+          }
+          render();
+          (message
+            ? frame.querySelector("#name")
+            : frame.querySelector("[data-status]")
+          )?.focus?.();
+        });
+      }
+
+      document
+        .querySelectorAll('input[name="view"]')
+        .forEach((el) => el.addEventListener("change", render));
+      document.querySelectorAll('input[name="preset"]').forEach((el) =>
+        el.addEventListener("change", () => {
+          saved = PRESETS[el.value];
+          state = { status: "", error: "", draft: saved };
+          render();
+        }),
+      );
+      render();
+    </script>
+  </body>
+</html>

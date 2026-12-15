@@ -24,6 +24,7 @@ import {
  */
 export const createTransferAction = operatorAction(
   "createTransferAction",
+  ["transfers.create"],
   createTransferInputSchema,
   async (ctx, fields): Promise<ActionResult<never>> => {
     const inserted = await insertTransfer(ctx, fields, "createTransferAction");
@@ -40,6 +41,7 @@ export const createTransferAction = operatorAction(
  */
 export const createTransferAndSettleAction = operatorAction(
   "createTransferAndSettleAction",
+  ["transfers.create", "transfers.settle"],
   createTransferInputSchema,
   async (ctx, fields): Promise<ActionResult<never>> => {
     const inserted = await insertTransfer(ctx, fields, "createTransferAndSettleAction");
@@ -55,6 +57,7 @@ export const createTransferAndSettleAction = operatorAction(
  */
 export const correctTransferAction = operatorAction(
   "correctTransferAction",
+  ["transfers.edit"],
   correctTransferInputSchema,
   async (ctx, input): Promise<ActionResult<never>> => {
     const corrected = await correctTransfer(ctx, input, "correctTransferAction");
@@ -72,6 +75,7 @@ export const correctTransferAction = operatorAction(
  */
 export const deleteTransferAction = operatorAction(
   "deleteTransferAction",
+  ["transfers.delete"],
   deleteTransferInputSchema,
   async (ctx, input): Promise<ActionResult<never>> => {
     const deleted = await deleteTransfer(ctx, input, "deleteTransferAction");

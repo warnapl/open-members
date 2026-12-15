@@ -34,6 +34,7 @@ type RenameProfileResult = ActionResult<{ profileId: string }>;
 /** Renames a profile of the caller's Organization, found by `(ctx.organizationId, id)`. */
 export const fixtureRenameProfileAction = operatorAction(
   "fixtureRenameProfileAction",
+  ["members.view"],
   renameProfileSchema,
   async (ctx, input): Promise<RenameProfileResult> => {
     const { count } = await db.memberProfile.updateMany({
@@ -74,6 +75,7 @@ export async function fixtureUnscopedListProfileIds(
 /** Finds the target by `id` only, so it can rename another Organization's profile. */
 export const fixtureUnscopedRenameAction = operatorAction(
   "fixtureUnscopedRenameAction",
+  ["members.view"],
   renameProfileSchema,
   async (_ctx, input: RenameProfileInput): Promise<RenameProfileResult> => {
     const { count } = await db.memberProfile.updateMany({
@@ -89,6 +91,7 @@ export const fixtureUnscopedRenameAction = operatorAction(
 /** Reports success without writing anything. */
 export const fixtureNoopRenameAction = operatorAction(
   "fixtureNoopRenameAction",
+  ["members.view"],
   renameProfileSchema,
   async (_ctx, input: RenameProfileInput): Promise<RenameProfileResult> => ({
     ok: true,
@@ -99,6 +102,7 @@ export const fixtureNoopRenameAction = operatorAction(
 /** Redirects as a successful save would, without saving anything. */
 export const fixtureNoopSaveTransferAction = operatorAction(
   "fixtureNoopSaveTransferAction",
+  ["transfers.create"],
   createTransferInputSchema,
   async (): Promise<ActionResult<never>> => {
     redirect(transferSavedHref(randomUUID()));
@@ -108,6 +112,7 @@ export const fixtureNoopSaveTransferAction = operatorAction(
 /** Saves the Transfer, then redirects to a different id. */
 export const fixtureMisdirectTransferAction = operatorAction(
   "fixtureMisdirectTransferAction",
+  ["transfers.create"],
   createTransferInputSchema,
   async (ctx, fields): Promise<ActionResult<never>> => {
     const checked = checkTransfer(fields, await organizationCurrency(ctx), todayInWarsaw());

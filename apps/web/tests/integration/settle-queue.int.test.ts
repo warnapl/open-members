@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getSettleForm, resolveSettleQueue } from "@/features/settlement/queries";
 import { QUEUE_PANE_SIDE, queueCursorOf } from "@/features/settlement/queue";
 import { db } from "@/server/db";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 import type { OrgContext } from "@/server/org-context";
 import { buildAllocation } from "./builders/allocations";
 import {
@@ -31,7 +31,7 @@ beforeEach(async () => {
   orgB = (await buildOrganization()).id;
   const operator = await buildMember(org.id, { role: "operator" });
   await signInAs(operator.user.email, operator.password);
-  ctx = await requireOperator();
+  ctx = await requirePermission("transfers.settle");
 });
 
 afterAll(async () => {

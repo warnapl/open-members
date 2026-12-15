@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MEMBERS_PATH } from "@/features/members/routes";
 import { OutstandingTransfers } from "@/features/transfers/components/outstanding-transfers";
 import { NEW_TRANSFER_PATH, TRANSFER_IMPORT_PATH } from "@/features/transfers/routes";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Zaplecze · Open Members" };
 
@@ -18,7 +18,7 @@ export default function OperatorHomePage() {
 }
 
 async function OperatorHome() {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.view");
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Zaplecze</h1>

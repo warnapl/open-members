@@ -1,3 +1,6 @@
+// Without `import "server-only"`: the setup command imports it outside Next.js, where that
+// import throws (engineering standards, Dependency direction). Keep it free of I/O.
+
 /**
  * What a handler may log about an error it caught: the error's name and, when present, a
  * Prisma (`P2002`) or PostgreSQL SQLSTATE (`23514`) code. Never its message, `meta`,

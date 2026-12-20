@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { MembersList } from "@/features/members/components/members-list";
 import { parseMembersPageParams } from "@/features/members/page-params";
 import { listMembers } from "@/features/members/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Członkowie · Open Members" };
 
@@ -20,7 +20,7 @@ export default function MembersPage({ searchParams }: PageProps<"/backoffice/mem
 }
 
 async function Members({ searchParams }: Pick<PageProps<"/backoffice/members">, "searchParams">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("members.view");
   const list = await listMembers(ctx, parseMembersPageParams(await searchParams));
   return (
     <>

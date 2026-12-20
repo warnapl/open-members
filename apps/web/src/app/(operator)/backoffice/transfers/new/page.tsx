@@ -6,7 +6,7 @@ import { AddTransferForm } from "@/features/transfers/components/add-transfer-fo
 import { todayInWarsaw } from "@/features/transfers/dates";
 import { organizationCurrency } from "@/features/transfers/queries";
 import { TRANSFERS_PATH } from "@/features/transfers/routes";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Dodaj przelew · Open Members" };
 
@@ -21,7 +21,7 @@ export default function NewTransferPage() {
 }
 
 async function NewTransfer() {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.create");
   const currency = await organizationCurrency(ctx);
   return (
     <>

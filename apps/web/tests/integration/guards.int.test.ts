@@ -1,13 +1,15 @@
-// Guard rows of the sign-in spec's role and ownership matrix, plus E5a, E5b and E10, and the
-// five kinds of account of the operator-without-membership spec (Implementation Plan step 3).
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+// Guard rows of the sign-in spec's role and ownership matrix, plus E5a, E5b and E10, the
+// five kinds of account of the operator-without-membership spec (Implementation Plan step 3),
+// and requirePermission with a replaced role map (named-actions spec, section 5).
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
+import type * as RolePermissionsModule from "@/server/role-permissions";
 import {
   landingPath,
   redirectIfSignedIn,
   requireMember,
-  requireOperator,
+  requirePermission,
   requireOrgContext,
   requireSession,
 } from "@/server/guards";
@@ -20,7 +22,14 @@ import {
 } from "./builders/organizations";
 import { buildUserWithPassword } from "./builders/users";
 import { redirectTarget, testRequest } from "./support/next-request";
+import { operatorHoldsAllExcept, restoreRoleMap } from "./support/role-map";
 import { signInAs } from "./support/sessions";
+
+vi.mock("@/server/role-permissions", async (importOriginal) => ({
+  rolePermissions: {
+    ...(await importOriginal<typeof RolePermissionsModule>()).rolePermissions,
+  },
+}));
 
 let configuredOrgId: string;
 let otherOrgId: string;
@@ -64,7 +73,12 @@ async function currentSessionIds(userId: string): Promise<string[]> {
 }
 
 describe("without a valid session", () => {
-  const guards = { requireSession, requireOrgContext, requireMember, requireOperator };
+  const guards = {
+    requireSession,
+    requireOrgContext,
+    requireMember,
+    requirePermission: () => requirePermission("transfers.view"),
+  };
 
   it.each(Object.entries(guards))("%s sends an anonymous visitor to /sign-in", async (_, guard) => {
     await expect(redirectTarget(guard())).resolves.toBe("/sign-in");
@@ -223,11 +237,11 @@ describe("requireMember", () => {
   });
 });
 
-describe("requireOperator", () => {
-  it("returns the Operator's OrgContext (AC2)", async () => {
+describe("requirePermission (named-actions spec, section 2)", () => {
+  it("returns the Operator's context (AC2)", async () => {
     const operator = await signedInMember("operator");
 
-    await expect(requireOperator()).resolves.toMatchObject({
+    await expect(requirePermission("transfers.view")).resolves.toMatchObject({
       organizationId: configuredOrgId,
       memberId: operator.profile.id,
       roles: ["member", "operator"],
@@ -237,7 +251,7 @@ describe("requireOperator", () => {
   it("accepts an Operator without a profile (D37)", async () => {
     const operator = await signedInOperatorWithoutProfile();
 
-    await expect(requireOperator()).resolves.toEqual({
+    await expect(requirePermission("members.view")).resolves.toEqual({
       organizationId: configuredOrgId,
       userId: operator.user.id,
       roles: ["operator"],
@@ -248,13 +262,15 @@ describe("requireOperator", () => {
   it("sends an account whose only role is in another Organization to /no-membership (E7)", async () => {
     await signedInOperatorOfOtherOrganizationOnly();
 
-    await expect(redirectTarget(requireOperator())).resolves.toBe("/no-membership");
+    await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe(
+      "/no-membership",
+    );
   });
 
   it("sends a Member to /me", async () => {
     await signedInMember();
 
-    await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
+    await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe("/me");
   });
 
   it("sends an Operator of another Organization who is only a Member here to /me", async () => {
@@ -262,7 +278,7 @@ describe("requireOperator", () => {
     await buildMemberProfile(configuredOrgId, { userId: person.user.id });
     await signInAs(person.user.email, person.password);
 
-    await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
+    await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe("/me");
     await expect(requireMember()).resolves.toMatchObject({ roles: ["member"] });
   });
 
@@ -270,18 +286,60 @@ describe("requireOperator", () => {
     const { user, password } = await buildUserWithPassword();
     await signInAs(user.email, password);
 
-    await expect(redirectTarget(requireOperator())).resolves.toBe("/no-membership");
+    await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe(
+      "/no-membership",
+    );
   });
 
   it("applies a downgrade on the next request and keeps the session (E5a)", async () => {
     const operator = await signedInMember("operator");
-    await expect(requireOperator()).resolves.toMatchObject({ roles: ["member", "operator"] });
+    await expect(requirePermission("transfers.view")).resolves.toMatchObject({
+      roles: ["member", "operator"],
+    });
 
     await db.organizationRole.deleteMany({ where: { userId: operator.user.id } });
 
-    await expect(redirectTarget(requireOperator())).resolves.toBe("/me");
+    await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe("/me");
     await expect(requireMember()).resolves.toMatchObject({ roles: ["member"] });
     expect(await currentSessionIds(operator.user.id)).toHaveLength(1);
+  });
+
+  describe("with the role map replaced", () => {
+    afterEach(() => {
+      restoreRoleMap();
+    });
+
+    // Each row calls the guard with its own literals: a table of alternative lists would not
+    // compile, because the context's type would claim every named action of every row.
+    it.each([
+      ["the only listed named action", "transfers.view", () => requirePermission("transfers.view")],
+      [
+        "one of two listed named actions",
+        "transfers.settle",
+        () => requirePermission("transfers.create", "transfers.settle"),
+      ],
+    ] as const)("sends an Operator whose role lacks %s to /me", async (_, missing, guard) => {
+      await signedInMember("operator");
+      operatorHoldsAllExcept(missing);
+
+      await expect(redirectTarget(guard())).resolves.toBe("/me");
+    });
+
+    it("sends an Operator without a profile whose role lacks the named action to /me", async () => {
+      await signedInOperatorWithoutProfile();
+      operatorHoldsAllExcept("transfers.view");
+
+      await expect(redirectTarget(requirePermission("transfers.view"))).resolves.toBe("/me");
+    });
+
+    it("returns the context when the role holds every listed named action", async () => {
+      const operator = await signedInMember("operator");
+      operatorHoldsAllExcept("members.view", "rates.edit");
+
+      await expect(
+        requirePermission("transfers.create", "transfers.settle"),
+      ).resolves.toMatchObject({ memberId: operator.profile.id, roles: ["member", "operator"] });
+    });
   });
 });
 

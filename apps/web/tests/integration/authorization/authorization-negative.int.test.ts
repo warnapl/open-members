@@ -2,7 +2,7 @@
 // change cannot quietly turn a check off. None of these fixtures is in the registry.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/db";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 import { testRequest } from "../support/next-request";
 import { signInAs } from "../support/sessions";
 import {
@@ -69,13 +69,15 @@ describe("the negative fixtures", () => {
 
 describe("expectScopedRead", () => {
   it("passes the scoped query", async () => {
-    await expectScopedRead(listEntry, world, await requireOperator());
+    await expectScopedRead(listEntry, world, await requirePermission("members.view"));
   });
 
   it("fails a query without the Organization filter", async () => {
     const unscoped = { ...listEntry, run: fixtureUnscopedListProfileIds };
 
-    await expectProbeToFail(expectScopedRead(unscoped, world, await requireOperator()));
+    await expectProbeToFail(
+      expectScopedRead(unscoped, world, await requirePermission("members.view")),
+    );
   });
 
   it("fails a leak even when the expected rows include it", async () => {
@@ -88,7 +90,9 @@ describe("expectScopedRead", () => {
           .sort((left, right) => (left.id < right.id ? -1 : 1)),
     };
 
-    await expectProbeToFail(expectScopedRead(unscoped, world, await requireOperator()));
+    await expectProbeToFail(
+      expectScopedRead(unscoped, world, await requirePermission("members.view")),
+    );
   });
 });
 

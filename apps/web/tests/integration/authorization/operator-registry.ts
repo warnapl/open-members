@@ -1,7 +1,8 @@
 // Every Operator action and query, keyed by `module#export` (operator-only spec, section 4).
 // Each entry holds the callable imported from that module, so the key and the function
-// cannot drift apart. authorization-matrix.int.test.ts runs every entry for every caller,
-// and fails when an `operatorAction` in `src/features` has no entry here.
+// cannot drift apart, and each action entry its named actions, checked against its source
+// (named-actions spec, section 5). authorization-matrix.int.test.ts runs every entry for
+// every caller, and fails when an `operatorAction` in `src/features` has no entry here.
 //
 // An Operator story adds its actions and queries here in the same PR (CODE_REVIEW.md).
 import { randomUUID } from "node:crypto";
@@ -53,6 +54,7 @@ import {
 } from "@open-members/core";
 import type { ActionResult, WrappedAction } from "@/server/action-wrappers";
 import type { OrgContext } from "@/server/org-context";
+import type { Permission } from "@/server/permissions";
 import { csvFile, utf8Bytes } from "../../support/bank-exports";
 import { fixtureListProfileIds, fixtureRenameProfileAction } from "./fixtures";
 import type { Row, Snapshot } from "./probes";
@@ -65,6 +67,12 @@ export interface ActionOperation {
   kind: "action";
   key: string;
   action: WrappedAction<unknown>;
+  /**
+   * The action's named actions, exactly as its `operatorAction` call lists them (named-actions
+   * spec, section 5). The matrix checks this list against the source and refuses a caller who
+   * lacks any one of them.
+   */
+  permissions: readonly [Permission, ...Permission[]];
   validInput(world: World): ActionInput;
   /** Asserts the exact successful change, so a no-op cannot pass as success. */
   expectEffect(world: World, before: Snapshot, after: Snapshot): void;
@@ -336,6 +344,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${FIXTURES}#fixtureRenameProfileAction`,
     action: fixtureRenameProfileAction,
+    permissions: ["members.view"],
     validInput: (world) => ({ profileId: firstRow(world.a.rows), firstName: RENAMED_TO }),
     expectEffect(world, before, after) {
       const target = firstRow(world.a.rows);
@@ -352,6 +361,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFERS}/actions.ts#createTransferAction`,
     action: createTransferAction,
+    permissions: ["transfers.create"],
     // Dated in the past, so it never fails the no-future-date rule. Padded, to prove the
     // saved Sender and title are the trimmed ones. A's values never contain `B-`.
     validInput: () => ({
@@ -390,6 +400,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFERS}/actions.ts#createTransferAndSettleAction`,
     action: createTransferAndSettleAction,
+    permissions: ["transfers.create", "transfers.settle"],
     validInput: () => ({
       transferDate: "2026-11-20",
       amount: "240,00",
@@ -439,6 +450,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFERS}/actions.ts#correctTransferAction`,
     action: correctTransferAction,
+    permissions: ["transfers.edit"],
     validInput: correctInputOfA,
     expectEffect(world, before, after) {
       const transferId = firstRow(world.a.transfers);
@@ -487,6 +499,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFERS}/actions.ts#deleteTransferAction`,
     action: deleteTransferAction,
+    permissions: ["transfers.delete"],
     validInput: (world) => ({ transferId: firstRow(world.a.transfers), version: "1" }),
     expectEffect(world, before, after) {
       // The world's Transfers are unsettled: only A's first `transfers` row goes (D26).
@@ -521,6 +534,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${SETTLEMENT}/actions.ts#settleTransferAction`,
     action: settleTransferAction,
+    permissions: ["transfers.settle"],
     validInput: settleInputOfA,
     expectEffect(world, before, after) {
       const transferId = firstRow(world.a.transfers);
@@ -609,6 +623,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFER_IMPORT}/actions.ts#previewTransferImportAction`,
     action: previewTransferImportAction,
+    permissions: ["transfers.import"],
     validInput: importPreviewInputOfA,
     // A read: nothing changes.
     expectEffect(_world, before, after) {
@@ -647,6 +662,7 @@ export const operatorOperations: OperatorOperation[] = [
     kind: "action",
     key: `${TRANSFER_IMPORT}/actions.ts#importTransfersAction`,
     action: importTransfersAction,
+    permissions: ["transfers.import"],
     validInput: importRowsOfA,
     expectEffect(world, before, after) {
       const added = addedTransferRows(before, after);

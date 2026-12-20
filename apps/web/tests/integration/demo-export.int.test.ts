@@ -22,7 +22,7 @@ import { leftOutSummary } from "@/features/transfers/import/left-out-summary";
 import type { ImportPreview, ImportPreviewRow } from "@/features/transfers/import/preview";
 import { db } from "@/server/db";
 import { serverEnv } from "@/server/env";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 import type { OrgContext } from "@/server/org-context";
 import { DEMO_OPERATOR, DEMO_ORGANIZATION, runDemoSeed } from "../../prisma/demo-seed";
 import { csvFile } from "../support/bank-exports";
@@ -53,7 +53,7 @@ beforeEach(async () => {
     data: { slug: serverEnv().OPEN_MEMBERS_ORG_SLUG },
   });
   await signInAs(DEMO_OPERATOR.email, password);
-  ctx = await requireOperator();
+  ctx = await requirePermission("transfers.settle");
 });
 
 afterAll(async () => {

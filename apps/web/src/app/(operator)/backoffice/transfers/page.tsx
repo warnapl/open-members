@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { TransferRegister } from "@/features/transfers/components/transfer-register";
 import { parseTransfersPageParams } from "@/features/transfers/page-params";
 import { listTransfers } from "@/features/transfers/queries";
-import { requireOperator } from "@/server/guards";
+import { requirePermission } from "@/server/guards";
 
 export const metadata: Metadata = { title: "Przelewy · Open Members" };
 
@@ -21,7 +21,7 @@ export default function TransfersPage({ searchParams }: PageProps<"/backoffice/t
 async function Register({
   searchParams,
 }: Pick<PageProps<"/backoffice/transfers">, "searchParams">) {
-  const ctx = await requireOperator();
+  const ctx = await requirePermission("transfers.view");
   const register = await listTransfers(ctx, parseTransfersPageParams(await searchParams));
   return (
     <>

@@ -66,3 +66,17 @@ export function rateSchedule(steps: readonly RateStep[]): Result<RateSchedule, R
     },
   });
 }
+
+export type YearlyRateError = "rate.not_positive" | "rate.yearly_too_large";
+
+/**
+ * The yearly Rate stored for a Rate entered per month (D58): twelve times it. Refuses a
+ * monthly Rate that is not positive, and one whose twelvefold is not a safe integer, the
+ * range `Money` and `dues_rates.amount_minor` hold (ADR-0004).
+ */
+export function yearlyRateFromMonthly(monthlyMinor: Money): Result<Money, YearlyRateError> {
+  if (monthlyMinor <= 0) return err("rate.not_positive");
+  const yearlyMinor = monthlyMinor * 12;
+  if (!Number.isSafeInteger(yearlyMinor)) return err("rate.yearly_too_large");
+  return ok(yearlyMinor as Money);
+}

@@ -44,6 +44,27 @@ Running the seed again verifies the demo rows and preserves passwords and roles.
 
 A demo database seeded before Ola stopped being a Member (D44) stops the seed with `seed.conflict: legacy`. The seed never changes existing rows, so recreate the local demo database: drop it, run `npm run db:migrate`, then `npm run db:seed`. Do not use `prisma migrate reset` on a database other worktrees share.
 
+## Set up a real install
+
+A real club's install starts from an empty database. `npm run setup` creates the club's Organization, its Rate and the first Operator, who signs in to „Zaplecze” and is not a Member. Never run the demo seed on it.
+
+1. Set `OPEN_MEMBERS_ORG_SLUG` to the club's slug, a lowercase kebab-case name such as `klub-testowy`. It is fixed for good: the app serves only the Organization with this slug.
+2. Run `npm run db:migrate:deploy`. Setup does not migrate, and it stops with `setup.not_migrated` on a database that is missing a migration.
+3. Run `npm run setup` in PowerShell, Windows Terminal, macOS or Linux. It asks for the Organization's name, the currency (`PLN`), the monthly Rate (such as `10` or `10,50`), and the first Operator's first name, last name, email and password, then shows what it will create and asks `Create? [y/N]`. The password is typed twice and never shown. It needs 16 to 128 characters with a lowercase and an uppercase letter, a digit and a special character such as `!`, `#` or `-`.
+4. Sign in at the address setup prints, with the email and password you gave.
+
+Setup reads the same configuration as the app: variables already set, then the root `.env.local`, then `.env`. It connects with `DATABASE_URL`.
+
+Any answer can be a parameter instead; setup asks only for the rest. `npm run setup -- --help` lists them. The password is never a parameter, because npm prints the parameters and the shell keeps them in its history. A script pipes the password to `--password-stdin`, gives every other answer as a parameter, and uses `npm run --silent` so npm does not print the command:
+
+```sh
+npm run --silent setup -- --org-name "Klub Testowy" --currency PLN --monthly-rate 10 --first-name Ola --last-name Zając --email ola@example.org --password-stdin < password-file
+```
+
+Without a terminal, setup asks nothing and does not confirm, so it stops with `setup.missing_input` and lists the parameters it lacks. Git Bash (mintty) on Windows does not give Node a terminal: use PowerShell or Windows Terminal, or give every answer as a parameter.
+
+Setup runs once. It refuses with `setup.already_set_up` when the database holds any Organization or any account, the demo club included. Whoever can run commands on the install can set it up, which is why it refuses once anything exists. To start over, recreate the database: drop it, run `npm run db:migrate:deploy`, then `npm run setup`.
+
 ## Development commands
 
 | Command                                                      | What it does                                                                                 |

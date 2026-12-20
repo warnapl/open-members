@@ -23,6 +23,6 @@ With 0.1.0 released on 2026-11-29, `main` is what self-hosters clone. The mainta
 
 - The repository's front page shows unreleased code. Self-hosters use the latest release tag (`git checkout v0.1.0`) or `main`.
 - Squash-merging a release would make `main` and `develop` diverge, so release PRs must use a merge commit. Requiring linear history on `main` is dropped for the same reason.
-- CI runs on pushes to both branches. The hosted demo (`cloudflare-demo.yml`) is run from `main` or a release tag, not from `develop`.
+- CI runs on pushes to both branches. (The hosted demo workflow, `cloudflare-demo.yml`, was run from `main` or a release tag. It was removed on 2026-12-20.)
 - A merged migration is one merged into `develop`. It is never edited afterwards.
 - Release branches (`release/x.y`) are not used: with one maintainer, `develop` is stabilised before the release PR.

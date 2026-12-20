@@ -19,14 +19,13 @@ Built-in tools are not restricted by the repository. With default settings both 
 
 ### GitHub Actions
 
-| Workflow                                | `GITHUB_TOKEN` permissions | Notes                                                                                                                          |
-| --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `.github/workflows/ci.yml`              | `contents: read`           | Triggers on `push` to `develop` and `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
-| `.github/workflows/pr-title.yml`        | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.                 |
-| `.github/workflows/cloudflare-demo.yml` | `contents: read`           | Manual (`workflow_dispatch`) only. Secrets reach only the deploy steps, through the `aitl-demo` environment.                   |
-| `.github/dependabot.yml`                | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.                  |
+| Workflow                         | `GITHUB_TOKEN` permissions | Notes                                                                                                                          |
+| -------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `.github/workflows/ci.yml`       | `contents: read`           | Triggers on `push` to `develop` and `main` and `pull_request` (not `pull_request_target`). Actions pinned to full commit SHAs. |
+| `.github/workflows/pr-title.yml` | none (`permissions: {}`)   | The untrusted PR title and author reach the script only through `env`, never by interpolation into the script.                 |
+| `.github/dependabot.yml`         | not a workflow             | Weekly npm and GitHub Actions updates with a 7-day cooldown. No private registries, so no Dependabot secrets.                  |
 
-Only `cloudflare-demo.yml` references `secrets.*` or `vars.*`, and only in the steps that run when its deploy input is on (see [Cloudflare demo](#cloudflare-demo)).
+No workflow references `secrets.*` or `vars.*`.
 
 ### Local services
 
@@ -70,7 +69,7 @@ The integration job starts its own PostgreSQL through Testcontainers with test-o
 
 ### Deployment
 
-**Location:** the hosting platform's environment variables or secret settings. There is no self-hosted deployment yet. [hosting-options.md](hosting-options.md) plans a container image that is configured only through environment variables, with deployment files to come in `deploy/`. The only deployment files in the repository are for the [Cloudflare demo](#cloudflare-demo), and they hold no secrets.
+**Location:** the hosting platform's environment variables or secret settings. There is no self-hosted deployment yet. [hosting-options.md](hosting-options.md) plans a container image that is configured only through environment variables, with deployment files to come in `deploy/`. The only deployment files in the repository are for the [Cloudflare demo](cloudflare-demo.md), and they hold no secrets.
 
 | Variable                                                     | Secret | Notes                                                                               |
 | ------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------- |
@@ -80,19 +79,6 @@ The integration job starts its own PostgreSQL through Testcontainers with test-o
 | `OPEN_MEMBERS_ORG_SLUG`                                      | No     | The one Organization the deployment serves                                          |
 | `OPEN_MEMBERS_TRUST_PROXY`                                   | No     | `1` only behind a reverse proxy that overwrites `X-Forwarded-For`                   |
 | `OPEN_MEMBERS_ALLOW_DEMO_SEED`, `OPEN_MEMBERS_DEMO_PASSWORD` | —      | Never set on a deployment: they create demo accounts with a known password          |
-
-### Cloudflare demo
-
-**Location:** the `aitl-demo` GitHub environment, read only by the deploy steps of `.github/workflows/cloudflare-demo.yml`. The Worker receives `BETTER_AUTH_SECRET` as a Wrangler secret from a temporary file, never on the command line. The packaging and smoke-test steps use plain-text placeholders and a throwaway PostgreSQL service ([guide](cloudflare-demo.md)).
-
-| Name                    | Kind     | Notes                                                            |
-| ----------------------- | -------- | ---------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | Secret   | Deploys the Worker                                               |
-| `DATABASE_URL_UNPOOLED` | Secret   | Direct Neon connection for `prisma migrate deploy`               |
-| `BETTER_AUTH_SECRET`    | Secret   | At least 32 characters, checked before deployment                |
-| `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account                                               |
-| `HYPERDRIVE_ID`         | Variable | Hyperdrive configuration; the Worker gets the connection from it |
-| `BETTER_AUTH_URL`       | Variable | HTTPS origin of the demo, checked before deployment              |
 
 ## Prompt injection attempt
 

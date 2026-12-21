@@ -41,7 +41,7 @@
     "@playwright/test": "1.65.1",
     "@tailwindcss/turbopack": "4.3.5",
     "@testcontainers/postgresql": "12.2.2",
-    "@types/papaparse": "5.5.2",
+    "@types/papaparse": "5.5.3",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

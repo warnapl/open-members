@@ -37,7 +37,7 @@
     "@neon/config": "1.14.17",
     "@types/node": "26.6.11",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.1",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
